@@ -1,21 +1,21 @@
 # Vértice — prototipo 1
 
 Este repo es el sistema de registro de un negocio informal que compra y vende
-chocolate a granel. La v1 captura por Telegram, con un núcleo determinístico en
+tabaco a granel. La v1 captura por Telegram, con un núcleo determinístico en
 Python y SQLite. No hay IA ni web todavía.
 
 ## Comandos
 
 ```bash
 python3 crear_db.py                              # crea negocio.db
-python3 -m unittest discover -s tests -t . -v     # pruebas
+python3 -m unittest discover -s tests -t . -v     # 27 pruebas
 ```
 
 Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
 
 ## Estructura
 
-- `esquema.sql` — la verdad del modelo: 11 tablas, 8 vistas, 5 triggers.
+- `esquema.sql` — la verdad del modelo: 11 tablas, 9 vistas, 7 triggers.
 - `nucleo.py` — toda la lectura y escritura. El bot no tiene SQL.
 - `tests/` — pruebas del núcleo.
 - `bitacora/` — por qué está así.
@@ -24,12 +24,15 @@ Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
 
 - Un solo producto; las cantidades van en **gramos enteros**.
 - La venta es `gramos + monto`; el costo se congela al confirmar.
+- `fecha` es la venta real; `fecha_entrega` es la promesa del pedido.
 - `borrador` se edita; `confirmada` no; `anulada` no cuenta.
-- La venta es ingreso; el pago es caja. Fiado = venta sin pago.
+- La venta es ingreso; el pago es caja. Fiado exige cliente.
+- La compra no es gasto; el gasto personal no es gasto del negocio.
+- La merma es una pérdida y entra en la ganancia.
+- Todo movimiento de plata se anula con motivo; nada se borra.
 - El stock es una suma: compras − ventas confirmadas ± ajustes.
 - El costo del gramo es el promedio de las compras.
 - El reparto es sobre la ganancia; la reinversión se deriva.
-- Nada se borra: se anula o se marca.
 
 ## Cómo trabajar acá
 
@@ -46,3 +49,4 @@ Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
   (`deploy/agente/AGENTS.md.tmpl`), no un `AGENTS.md` de este árbol.
 - No hay IA: el bot es 100% determinístico.
 - No hay web ni dashboard.
+- No emite boletas ni facturas.

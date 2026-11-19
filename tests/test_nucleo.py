@@ -14,6 +14,7 @@ class Base(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.ruta = Path(self.tmp.name) / "negocio.db"
         con = sqlite3.connect(self.ruta)
+        con.execute("PRAGMA foreign_keys = ON")
         con.executescript((RAIZ / "esquema.sql").read_text(encoding="utf-8"))
         con.executescript((RAIZ / "datos_iniciales.sql").read_text(encoding="utf-8"))
         con.commit()
@@ -24,22 +25,31 @@ class Base(unittest.TestCase):
         self.n.cerrar()
         self.tmp.cleanup()
 
+    def persona(self, alias="Cami"):
+        r = self.n.crear_persona(alias)
+        self.assertTrue(r["ok"], r)
+        return r["persona"]["id"]
+
 
 class Personas(Base):
-    def test_no_duplica_por_alias(self):
-        a = self.n.crear_persona("Cami", "universidad", "@cami")
-        self.assertTrue(a["ok"])
-        self.assertTrue(a["creada"])
-        b = self.n.crear_persona("cami")
-        self.assertTrue(b["ok"])
+    def test_alias_con_tildes_es_la_misma_persona(self):
+        a = self.n.crear_persona("María")
+        b = self.n.crear_persona("maria")
+        self.assertTrue(a["ok"] and b["ok"])
         self.assertFalse(b["creada"])
         self.assertEqual(a["persona"]["id"], b["persona"]["id"])
 
-    def test_buscar_por_alias_y_contacto(self):
-        self.n.crear_persona("Cami", "amigo", "Cami WhatsApp")
-        self.assertEqual(len(self.n.buscar_persona("cami")), 1)
+    def test_buscar_y_listar(self):
+        self.n.crear_persona("Álvaro", "amigo", "Alvaro WhatsApp")
+        self.n.crear_persona("Cami", "universidad")
+        self.assertEqual(len(self.n.buscar_persona("alvaro")), 1)
         self.assertEqual(len(self.n.buscar_persona("whatsapp")), 1)
-        self.assertEqual(len(self.n.buscar_persona("nadie")), 0)
+        lista = self.n.listar_personas(por_pagina=1)
+        self.assertEqual(lista["total"], 2)
+        self.assertEqual(lista["paginas"], 2)
+
+    def test_alias_vacio_falla(self):
+        self.assertFalse(self.n.crear_persona("   ")["ok"])
 
 
 class Ventas(Base):
@@ -50,9 +60,10 @@ class Ventas(Base):
 
     def test_venta_directa(self):
         r = self.n.registrar_venta(gramos=300, monto=6000, fecha="2026-11-05")
-        self.assertTrue(r["ok"])
+        self.assertTrue(r["ok"], r)
         self.assertEqual(r["costo_total_clp"], 2400)
         self.assertEqual(r["margen_clp"], 3600)
+        self.assertEqual(r["numero_mes"], 1)
         self.assertEqual(self.n.stock()["gramos"], 700)
         self.assertEqual(self.n.ganancia("2026-11")["ganancia"], 3600)
         self.assertEqual(self.n.caja("2026-11")["caja"], -2000)
@@ -62,22 +73,48 @@ class Ventas(Base):
         self.assertTrue(r["ok"])
         self.assertIsNone(self.n.venta(r["venta_id"])["persona_id"])
 
-    def test_pedido_no_cuenta_hasta_confirmar(self):
-        p = self.n.crear_pedido(gramos=150, monto=3000, fecha="2026-11-06")
+    def test_numero_del_mes(self):
+        a = self.n.registrar_venta(gramos=100, monto=2000, fecha="2026-11-05")
+        b = self.n.registrar_venta(gramos=100, monto=2000, fecha="2026-11-06")
+        c = self.n.registrar_venta(gramos=100, monto=2000, fecha="2026-12-01")
+        self.assertEqual(a["numero_mes"], 1)
+        self.assertEqual(b["numero_mes"], 2)
+        self.assertEqual(c["numero_mes"], 1)
+
+    def test_aviso_de_stock_y_costo(self):
+        grande = self.n.calcular_venta(1500, 3000)
+        self.assertTrue(grande["excede_stock"])
+        chica = self.n.calcular_venta(500, 1000)
+        self.assertFalse(chica["excede_stock"])
+        self.assertTrue(chica["hay_costo"])
+        self.n.anular_compra(1, "prueba")
+        sin_compra = self.n.calcular_venta(100, 2000)
+        self.assertFalse(sin_compra["hay_costo"])
+
+    def test_fiado_exige_cliente(self):
+        r = self.n.registrar_venta(gramos=300, monto=6000,
+                                   forma_pago="fiado", fecha="2026-11-05")
+        self.assertFalse(r["ok"])
+        pid = self.persona()
+        r = self.n.registrar_venta(persona_id=pid, gramos=300, monto=6000,
+                                   forma_pago="fiado", fecha="2026-11-05")
+        self.assertTrue(r["ok"])
+        self.assertEqual(self.n.caja("2026-11")["caja"], -8000)
+        self.assertEqual(self.n.deudas_total(), 6000)
+
+    def test_pago_parcial_y_medio(self):
+        pid = self.persona()
+        r = self.n.registrar_venta(persona_id=pid, gramos=300, monto=6000,
+                                   forma_pago="fiado", fecha="2026-11-05")
+        p = self.n.registrar_pago(r["venta_id"], 2000, fecha="2026-11-10")
         self.assertTrue(p["ok"])
-        self.assertEqual(self.n.stock()["gramos"], 1000)
-        self.assertEqual(self.n.ganancia("2026-11")["ganancia"], 0)
-        self.assertEqual(len(self.n.ventas_pendientes()), 1)
-
-        e = self.n.editar_pedido(p["venta_id"], gramos=200, monto=4000)
-        self.assertTrue(e["ok"])
-        self.assertEqual(e["costo_total_clp"], 1600)
-
-        c = self.n.confirmar_pedido(p["venta_id"], forma_pago="efectivo")
-        self.assertTrue(c["ok"])
-        self.assertEqual(self.n.stock()["gramos"], 800)
-        self.assertEqual(self.n.ganancia("2026-11")["ganancia"], 2400)
-        self.assertEqual(self.n.venta(p["venta_id"])["pagado"], 4000)
+        self.assertEqual(p["saldo"], 4000)
+        self.assertFalse(self.n.registrar_pago(r["venta_id"], 5000)["ok"])
+        self.assertFalse(self.n.registrar_pago(r["venta_id"], 100, medio="fiado")["ok"])
+        deuda = self.n.listar_deudas()["items"]
+        self.assertEqual(len(deuda), 1)
+        self.assertEqual(deuda[0]["saldo"], 4000)
+        self.assertEqual(deuda[0]["persona_id"], pid)
 
     def test_venta_confirmada_no_se_edita(self):
         r = self.n.registrar_venta(gramos=300, monto=6000, fecha="2026-11-05")
@@ -86,34 +123,15 @@ class Ventas(Base):
                              (r["venta_id"],))
         self.n.c.rollback()
 
-    def test_fiado_no_es_caja(self):
-        r = self.n.registrar_venta(gramos=300, monto=6000, fecha="2026-11-05",
-                                   forma_pago="fiado")
-        self.assertTrue(r["ok"])
-        self.assertEqual(self.n.caja("2026-11")["caja"], -8000)
-        self.assertEqual(self.n.ganancia("2026-11")["ganancia"], 3600)
-        pendientes = self.n.por_cobrar()
-        self.assertEqual(len(pendientes), 1)
-        self.assertEqual(pendientes[0]["saldo"], 6000)
-
-    def test_pago_parcial(self):
-        r = self.n.registrar_venta(gramos=300, monto=6000, fecha="2026-11-05",
-                                   forma_pago="fiado")
-        p = self.n.registrar_pago(r["venta_id"], 2000, fecha="2026-11-10")
-        self.assertTrue(p["ok"])
-        self.assertEqual(p["saldo"], 4000)
-        self.assertFalse(self.n.registrar_pago(r["venta_id"], 5000)["ok"])
-        self.assertEqual(self.n.por_cobrar()[0]["saldo"], 4000)
-
-    def test_anular_sin_pagos(self):
-        r = self.n.registrar_venta(gramos=300, monto=6000, fecha="2026-11-05",
-                                   forma_pago="fiado")
-        self.assertTrue(self.n.anular_venta(r["venta_id"], "se cayó")["ok"])
-        self.assertEqual(self.n.stock()["gramos"], 1000)
-
-    def test_no_se_anula_con_pagos(self):
+    def test_anular_venta_con_pago_anula_el_pago(self):
         r = self.n.registrar_venta(gramos=300, monto=6000, fecha="2026-11-05")
-        self.assertFalse(self.n.anular_venta(r["venta_id"], "error")["ok"])
+        a = self.n.anular_venta(r["venta_id"], "error de tipeo")
+        self.assertTrue(a["ok"], a)
+        self.assertEqual(self.n.stock()["gramos"], 1000)
+        self.assertEqual(self.n.caja("2026-11")["caja"], -8000)
+        self.assertEqual(self.n.deudas_total(), 0)
+        self.assertEqual(self.n.ganancia("2026-11")["ganancia"], 0)
+        self.assertFalse(self.n.anular_venta(r["venta_id"])["ok"])
 
     def test_compra_mueve_el_promedio_sin_tocar_ventas_pasadas(self):
         v1 = self.n.registrar_venta(gramos=300, monto=6000, fecha="2026-11-05")
@@ -123,50 +141,151 @@ class Ventas(Base):
         self.assertEqual(self.n.venta(v1["venta_id"])["costo_total_clp"], 2400)
         self.assertEqual(self.n.venta(v2["venta_id"])["costo_total_clp"], 3000)
 
-    def test_ajustes_de_inventario(self):
-        self.assertTrue(self.n.registrar_ajuste("faltante", 200, "merma")["ok"])
+    def test_anular_compra(self):
+        self.n.anular_compra(1, "mala carga")
+        self.assertEqual(self.n.stock()["gramos"], 0)
+        self.assertEqual(self.n.costo_promedio(), 0)
+        self.assertEqual(self.n.caja("2026-11")["caja"], 0)
+
+    def test_fecha_invalida(self):
+        self.assertFalse(self.n.registrar_venta(
+            gramos=100, monto=2000, fecha="ayer")["ok"])
+        self.assertFalse(self.n.registrar_compra(
+            gramos=100, monto=2000, fecha="2026-13-01")["ok"])
+
+    def test_ajustes_de_inventario_y_merma(self):
+        self.n.registrar_venta(gramos=300, monto=6000, fecha="2026-11-05")
+        a = self.n.registrar_ajuste("faltante", 100, "me lo fumé", "2026-11-06")
+        self.assertTrue(a["ok"])
+        self.assertEqual(a["costo_total_clp"], 800)
+        self.assertEqual(self.n.stock()["gramos"], 600)
+        g = self.n.ganancia("2026-11")
+        self.assertEqual(g["merma"], 800)
+        self.assertEqual(g["ganancia"], 2800)
+        self.assertTrue(self.n.anular_ajuste(a["id"], "era otro")["ok"])
+        self.assertEqual(self.n.ganancia("2026-11")["ganancia"], 3600)
+
+    def test_donde_esta_la_plata(self):
+        self.n.registrar_venta(gramos=300, monto=6000, fecha="2026-11-05")
+        d = self.n.donde_esta_la_plata()
+        self.assertEqual(d["caja"], -2000)
+        self.assertEqual(d["stock"], 5600)
+        self.assertEqual(d["por_cobrar"], 0)
+        self.assertEqual(d["total"], 3600)
+
+
+class Pedidos(Base):
+    def setUp(self):
+        super().setUp()
+        self.n.registrar_compra(gramos=1000, monto=8000, fecha="2026-11-01")
+        self.pid = self.persona()
+
+    def test_pedido_necesita_cliente(self):
+        r = self.n.crear_pedido(gramos=100, monto=2000)
+        self.assertFalse(r["ok"])
+
+    def test_pedido_no_cuenta_hasta_confirmar(self):
+        p = self.n.crear_pedido(persona_id=self.pid, gramos=150, monto=3000,
+                                fecha_entrega="2026-12-05", fecha="2026-11-19")
+        self.assertTrue(p["ok"], p)
+        self.assertEqual(self.n.stock()["gramos"], 1000)
+        self.assertEqual(self.n.ganancia("2026-11")["ganancia"], 0)
+        self.assertEqual(self.n.pedidos()["total"], 1)
+
+        e = self.n.editar_pedido(p["venta_id"], gramos=200, monto=4000,
+                                 fecha_entrega="2026-12-06")
+        self.assertTrue(e["ok"])
+        c = self.n.confirmar_pedido(p["venta_id"], "efectivo",
+                                    fecha_venta="2026-12-05")
+        self.assertTrue(c["ok"], c)
+
+        v = self.n.venta(p["venta_id"])
+        self.assertEqual(v["fecha"], "2026-12-05")
+        self.assertEqual(v["fecha_entrega"], "2026-12-06")
+        self.assertEqual(v["costo_total_clp"], 1600)
         self.assertEqual(self.n.stock()["gramos"], 800)
-        self.assertTrue(self.n.registrar_ajuste("sobrante", 50, "recuento")["ok"])
-        self.assertEqual(self.n.stock()["gramos"], 850)
+        self.assertEqual(self.n.ganancia("2026-12")["ganancia"], 2400)
+        self.assertEqual(self.n.caja("2026-12")["caja"], 4000)
+        self.assertEqual(self.n.caja("2026-11")["caja"], -8000)
+        self.assertEqual(self.n.pedidos()["total"], 0)
+
+    def test_concretar_fiado(self):
+        p = self.n.crear_pedido(persona_id=self.pid, gramos=100, monto=2000,
+                                fecha_entrega="2026-11-20", fecha="2026-11-19")
+        c = self.n.confirmar_pedido(p["venta_id"], "fiado",
+                                    fecha_venta="2026-11-19")
+        self.assertTrue(c["ok"])
+        self.assertEqual(self.n.deudas_total(), 2000)
+        self.assertEqual(self.n.caja("2026-11")["caja"], -8000)
 
 
 class Finanzas(Base):
     def setUp(self):
         super().setUp()
         self.n.registrar_compra(gramos=1000, monto=8000, fecha="2026-11-01")
-        self.n.registrar_venta(gramos=300, monto=6000, fecha="2026-11-05")
 
     def test_gasto_personal_no_afecta_la_ganancia(self):
-        self.n.registrar_gasto("delivery", 1000, fecha="2026-11-06")
-        antes = self.n.ganancia("2026-11")["ganancia"]
-        self.assertEqual(antes, 2600)
+        self.n.registrar_venta(gramos=300, monto=6000, fecha="2026-11-05")
+        self.n.registrar_gasto("transporte", 1000, fecha="2026-11-06")
+        self.assertEqual(self.n.ganancia("2026-11")["ganancia"], 2600)
         self.n.registrar_gasto_personal("ocio", 5000, fecha="2026-11-06")
-        self.assertEqual(self.n.ganancia("2026-11")["ganancia"], antes)
+        self.assertEqual(self.n.ganancia("2026-11")["ganancia"], 2600)
 
     def test_ingreso_extra_no_afecta_la_ganancia(self):
-        antes = self.n.ganancia("2026-11")["ganancia"]
+        self.n.registrar_venta(gramos=300, monto=6000, fecha="2026-11-05")
         self.n.registrar_ingreso("trabajo", 50000, fecha="2026-11-07")
-        self.assertEqual(self.n.ganancia("2026-11")["ganancia"], antes)
-
-    def test_distribucion_baja_la_caja_no_la_ganancia(self):
-        antes_caja = self.n.caja("2026-11")["caja"]
-        self.n.distribuir("retiro", 1000, fecha="2026-11-08")
-        self.n.distribuir("ahorro", 500, fecha="2026-11-08")
-        self.assertEqual(self.n.caja("2026-11")["caja"], antes_caja - 1500)
         self.assertEqual(self.n.ganancia("2026-11")["ganancia"], 3600)
+
+    def test_resumen_personal(self):
+        self.n.registrar_gasto_personal("comida", 3000, fecha="2026-11-06")
+        self.n.registrar_ingreso("trabajo", 20000, fecha="2026-11-07")
+        self.n.distribuir("retiro", 5000, fecha="2026-11-08")
+        self.n.distribuir("ahorro", 2000, fecha="2026-11-08")
+        r = self.n.resumen_personal("2026-11")
+        self.assertEqual(r["ingresos"], 20000)
+        self.assertEqual(r["retiros"], 5000)
+        self.assertEqual(r["ahorro"], 2000)
+        self.assertEqual(r["gastos"], 3000)
+        self.assertEqual(r["bolsillo_clp"], 22000)
+
+    def test_distribucion_y_caja(self):
+        self.n.registrar_venta(gramos=800, monto=20000, fecha="2026-11-05")
+        d = self.n.distribuir("retiro", 1000, fecha="2026-11-08")
+        self.assertTrue(d["ok"])
+        self.assertFalse(d["excede_caja"])
+        self.assertTrue(self.n.distribuir("ahorro", 500, fecha="2026-11-08")["ok"])
+        self.assertEqual(self.n.ganancia("2026-11")["ganancia"], 13600)
         self.assertEqual(self.n.donde_esta_la_plata()["ahorro"], 500)
 
-    def test_donde_esta_la_plata(self):
-        d = self.n.donde_esta_la_plata()
-        self.assertEqual(d["caja"], -2000)
-        self.assertEqual(d["stock"], 5600)
-        self.assertEqual(d["por_cobrar"], 0)
+    def test_anular_gasto_y_distribucion(self):
+        self.n.registrar_venta(gramos=800, monto=20000, fecha="2026-11-05")
+        g = self.n.registrar_gasto("transporte", 1000, fecha="2026-11-06")
+        self.assertEqual(self.n.ganancia("2026-11")["ganancia"], 12600)
+        self.assertTrue(self.n.anular_gasto(g["id"], "no era")["ok"])
+        self.assertEqual(self.n.ganancia("2026-11")["ganancia"], 13600)
 
     def test_caja_de_mes_sin_pagos(self):
-        # La compra existe aunque no haya ventas ni pagos ese mes.
-        c = self.n.caja("2026-10")
-        self.assertEqual(c["compras"], 0)
         self.assertEqual(self.n.caja("2026-11")["compras"], 8000)
+        self.assertEqual(self.n.caja("2026-11")["caja"], -8000)
+        self.assertEqual(self.n.caja("2026-10")["caja"], 0)
+
+    def test_resumen_menu(self):
+        hoy = self.n.hoy()
+        pid = self.persona()
+        self.n.registrar_venta(gramos=300, monto=6000, fecha=hoy)
+        self.n.crear_pedido(persona_id=pid, gramos=100, monto=2000,
+                            fecha_entrega=hoy, fecha=hoy)
+        r = self.n.resumen_menu()
+        self.assertEqual(r["ventas_hoy"], 1)
+        self.assertEqual(r["pedidos_hoy"], 1)
+        self.assertEqual(r["pedidos_pendientes"], 1)
+
+    def test_foreign_keys_activas(self):
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.n.c.execute(
+                "INSERT INTO pagos (venta_id, fecha, monto_clp, medio) "
+                "VALUES (999, '2026-11-05', 1000, 'efectivo')")
+        self.n.c.rollback()
 
 
 if __name__ == "__main__":

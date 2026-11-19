@@ -29,6 +29,10 @@ def main():
     DESTINO.mkdir(parents=True, exist_ok=True)
     if DB.exists():
         DB.unlink()
+    for sufijo in ("-wal", "-shm"):
+        extra = Path(str(DB) + sufijo)
+        if extra.exists():
+            extra.unlink()
 
     con = sqlite3.connect(DB)
     con.execute("PRAGMA foreign_keys = ON")
@@ -47,6 +51,7 @@ def main():
     print(f"Base creada: {DB}")
     print(f"  {tablas} tablas, {vistas} vistas")
     con.close()
+    os.chmod(DB, 0o600)
     return 0
 
 

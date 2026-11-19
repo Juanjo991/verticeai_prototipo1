@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -19,11 +20,28 @@ AQUI = Path(__file__).resolve().parent
 
 ORIGENES = (None, "universidad", "amigo", "otro")
 FORMAS_PAGO = ("efectivo", "transferencia", "fiado")
-CATEGORIAS_GASTO = ("delivery", "packaging", "arriendo", "insumos",
-                    "marketing", "inversion", "otro")
+MEDIOS_PAGO = ("efectivo", "transferencia")
+CATEGORIAS_GASTO = ("transporte", "packaging", "otro")
 CATEGORIAS_PERSONAL = ("comida", "transporte", "ocio", "salud", "ropa", "otro")
 TIPOS_INGRESO = ("trabajo", "regalo", "otro")
+TIPOS_AJUSTE = ("faltante", "sobrante")
 TIPOS_DISTRIBUCION = ("retiro", "ahorro")
+
+# Tablas que se pueden anular. La lista es cerrada a propósito.
+TABLAS_ANULABLES = (
+    "compras", "gastos", "gastos_personales",
+    "ingresos", "ajustes", "distribuciones", "pagos",
+)
+
+
+def normalizar_alias(texto):
+    """Minúsculas, sin tildes y con espacios simples.
+
+    Se usa para comparar y buscar: 'María' y 'maria' son la misma persona.
+    """
+    base = unicodedata.normalize("NFKD", texto or "")
+    base = base.encode("ascii", "ignore").decode("ascii")
+    return " ".join(base.lower().split())
 
 
 class Nucleo:
@@ -41,18 +59,59 @@ class Nucleo:
         self.c.row_factory = sqlite3.Row
         self.c.execute("PRAGMA foreign_keys = ON")
         self.c.execute("PRAGMA busy_timeout = 5000")
+        self._validar_config()
 
     def cerrar(self):
         self.c.close()
 
     # ------------------------------------------------------------------
-    # Ayudas internas
+    # Configuración y ayudas internas
     # ------------------------------------------------------------------
     def _cfg(self, clave, defecto=None):
         fila = self.c.execute(
             "SELECT valor FROM config WHERE clave = ?", (clave,)
         ).fetchone()
         return fila["valor"] if fila else defecto
+
+    def _cfg_int(self, clave, defecto=0):
+        valor = self._cfg(clave, str(defecto))
+        try:
+            return int(valor)
+        except (TypeError, ValueError) as ex:
+            raise ValueError(f"config.{clave} no es un número: {valor}") from ex
+
+    def _validar_config(self):
+        tz = self._cfg("zona_horaria")
+        if not tz:
+            raise ValueError("Falta config.zona_horaria")
+        try:
+            ZoneInfo(tz)
+        except Exception as ex:
+            raise ValueError(f"zona_horaria inválida: {tz}") from ex
+        for clave in ("precio_referencia_gramo", "stock_minimo_g"):
+            if self._cfg(clave) is None:
+                raise ValueError(f"Falta config.{clave}")
+            self._cfg_int(clave)
+
+    @staticmethod
+    def _error(texto):
+        return {"ok": False, "error": texto}
+
+    @staticmethod
+    def _fecha_valida(fecha):
+        if not isinstance(fecha, str) or len(fecha) != 10:
+            return False
+        try:
+            datetime.strptime(fecha, "%Y-%m-%d")
+            return True
+        except ValueError:
+            return False
+
+    def _dias_desde(self, fecha):
+        if not fecha:
+            return None
+        return (datetime.fromisoformat(self.hoy())
+                - datetime.fromisoformat(fecha)).days
 
     def _persona_existe(self, persona_id):
         return self.c.execute(
@@ -65,12 +124,23 @@ class Nucleo:
             "SELECT * FROM ventas WHERE id = ?", (venta_id,)
         ).fetchone()
 
-    @staticmethod
-    def _error(texto):
-        return {"ok": False, "error": texto}
+    def _anular(self, tabla, registro_id, motivo):
+        if tabla not in TABLAS_ANULABLES:
+            return self._error(f"Tabla no anulable: {tabla}")
+        ahora = datetime.now().isoformat(timespec="seconds")
+        cur = self.c.execute(
+            f"UPDATE {tabla} SET anulada_en = ?, motivo_anulacion = ? "
+            "WHERE id = ? AND anulada_en IS NULL",
+            (ahora, motivo, registro_id),
+        )
+        if cur.rowcount == 0:
+            self.c.rollback()
+            return self._error("No existe o ya está anulado")
+        self.c.commit()
+        return {"ok": True, "id": registro_id}
 
     # ------------------------------------------------------------------
-    # Tiempo y configuración
+    # Tiempo
     # ------------------------------------------------------------------
     def hoy(self):
         """La fecha de hoy en la zona horaria del negocio, no la del servidor."""
@@ -78,10 +148,9 @@ class Nucleo:
         return datetime.now(ZoneInfo(tz)).date().isoformat()
 
     def alerta_stock(self):
-        """Devuelve el aviso de stock bajo, o None si no aplica."""
         if self._cfg("alerta_stock", "1") != "1":
             return None
-        minimo = int(self._cfg("stock_minimo_g", "0") or 0)
+        minimo = self._cfg_int("stock_minimo_g")
         if minimo <= 0:
             return None
         gramos = self.stock()["gramos"]
@@ -93,15 +162,59 @@ class Nucleo:
     def buscar_persona(self, texto):
         if not texto or not str(texto).strip():
             return []
-        patron = f"%{str(texto).strip().lower()}%"
+        patron = f"%{normalizar_alias(str(texto))}%"
         filas = self.c.execute(
             "SELECT id, alias, origen, contacto FROM personas "
             "WHERE eliminado_en IS NULL "
-            "  AND (lower(alias) LIKE ? OR lower(COALESCE(contacto, '')) LIKE ?) "
-            "ORDER BY alias LIMIT 10",
-            (patron, patron),
+            "  AND (alias_normalizado LIKE ? OR lower(COALESCE(contacto, '')) LIKE ?) "
+            "ORDER BY alias_normalizado LIMIT 10",
+            (patron, patron.lower()),
         ).fetchall()
         return [dict(f) for f in filas]
+
+    def listar_personas(self, pagina=1, por_pagina=6, filtro=None):
+        pagina = max(1, int(pagina))
+        where = "p.eliminado_en IS NULL"
+        params = []
+        if filtro:
+            patron = f"%{normalizar_alias(str(filtro))}%"
+            where += " AND (p.alias_normalizado LIKE ? OR lower(COALESCE(p.contacto, '')) LIKE ?)"
+            params += [patron, patron.lower()]
+
+        total = self.c.execute(
+            f"SELECT COUNT(*) FROM personas p WHERE {where}", params
+        ).fetchone()[0]
+        filas = self.c.execute(
+            "SELECT r.* FROM v_resumen_cliente r "
+            "JOIN personas p ON p.id = r.persona_id "
+            f"WHERE {where} "
+            "ORDER BY p.alias_normalizado LIMIT ? OFFSET ?",
+            params + [por_pagina, (pagina - 1) * por_pagina],
+        ).fetchall()
+
+        items = []
+        for fila in filas:
+            d = dict(fila)
+            d["dias_sin_comprar"] = self._dias_desde(d["ultima_compra"])
+            d["ticket_promedio"] = (
+                round(d["total_clp"] / d["compras"]) if d["compras"] else 0
+            )
+            items.append(d)
+
+        return {
+            "items": items,
+            "total": total,
+            "pagina": pagina,
+            "paginas": max(1, (total + por_pagina - 1) // por_pagina),
+        }
+
+    def persona(self, persona_id):
+        fila = self.c.execute(
+            "SELECT id, alias, origen, contacto, notas, creada_en "
+            "FROM personas WHERE id = ? AND eliminado_en IS NULL",
+            (persona_id,),
+        ).fetchone()
+        return dict(fila) if fila else None
 
     def crear_persona(self, alias, origen=None, contacto=None):
         alias = (alias or "").strip()
@@ -109,28 +222,31 @@ class Nucleo:
             return self._error("El alias no puede estar vacío")
         if origen not in ORIGENES:
             return self._error(f"Origen desconocido: {origen}")
+        normalizado = normalizar_alias(alias)
+        if not normalizado:
+            return self._error("El alias necesita al menos una letra o número")
 
         existente = self.c.execute(
             "SELECT id, alias, origen, contacto FROM personas "
-            "WHERE lower(alias) = lower(?) AND eliminado_en IS NULL",
-            (alias,),
+            "WHERE alias_normalizado = ? AND eliminado_en IS NULL",
+            (normalizado,),
         ).fetchone()
         if existente:
             return {"ok": True, "creada": False, "persona": dict(existente)}
 
         try:
             cur = self.c.execute(
-                "INSERT INTO personas (alias, origen, contacto) VALUES (?,?,?)",
-                (alias, origen, (contacto or "").strip() or None),
+                "INSERT INTO personas (alias, alias_normalizado, origen, contacto) "
+                "VALUES (?,?,?,?)",
+                (alias, normalizado, origen, (contacto or "").strip() or None),
             )
             self.c.commit()
         except sqlite3.IntegrityError:
-            # Otro proceso la creó entre la búsqueda y el insert.
             self.c.rollback()
             existente = self.c.execute(
                 "SELECT id, alias, origen, contacto FROM personas "
-                "WHERE lower(alias) = lower(?) AND eliminado_en IS NULL",
-                (alias,),
+                "WHERE alias_normalizado = ? AND eliminado_en IS NULL",
+                (normalizado,),
             ).fetchone()
             if existente:
                 return {"ok": True, "creada": False, "persona": dict(existente)}
@@ -157,8 +273,7 @@ class Nucleo:
             return self._error("Los gramos tienen que ser mayores que cero")
 
         if monto is None:
-            referencia = int(self._cfg("precio_referencia_gramo", "0") or 0)
-            monto = gramos * referencia
+            monto = gramos * self._cfg_int("precio_referencia_gramo")
         try:
             monto = int(monto)
         except (TypeError, ValueError):
@@ -168,6 +283,7 @@ class Nucleo:
 
         costo_gramo = self.costo_promedio()
         costo_total = gramos * costo_gramo
+        stock = self.stock()["gramos"]
         return {
             "ok": True,
             "gramos": gramos,
@@ -175,6 +291,9 @@ class Nucleo:
             "costo_gramo_clp": costo_gramo,
             "costo_total_clp": costo_total,
             "margen_clp": monto - costo_total,
+            "stock_gramos": stock,
+            "excede_stock": gramos > stock,
+            "hay_costo": costo_gramo > 0,
         }
 
     def registrar_venta(self, persona_id=None, gramos=None, monto=None,
@@ -184,24 +303,31 @@ class Nucleo:
             return self._error("Estado inválido para una venta nueva")
         if forma_pago is not None and forma_pago not in FORMAS_PAGO:
             return self._error(f"Forma de pago desconocida: {forma_pago}")
+        if estado == "confirmada" and forma_pago is None:
+            forma_pago = "efectivo"
+        if estado == "confirmada" and forma_pago == "fiado" and persona_id is None:
+            return self._error("Para fiar necesito saber a quién")
         if persona_id is not None and not self._persona_existe(persona_id):
             return self._error("No existe esa persona")
+
+        fecha = fecha or self.hoy()
+        if not self._fecha_valida(fecha):
+            return self._error(f"Fecha inválida: {fecha}")
 
         calc = self.calcular_venta(gramos, monto)
         if not calc["ok"]:
             return calc
 
-        fecha = fecha or self.hoy()
         try:
             cur = self.c.execute(
-                "INSERT INTO ventas (persona_id, fecha, gramos, monto_clp, "
-                "costo_total_clp, forma_pago, estado) VALUES (?,?,?,?,?,?,?)",
-                (persona_id, fecha, calc["gramos"], calc["monto_clp"],
+                "INSERT INTO ventas (persona_id, fecha, fecha_entrega, gramos, "
+                "monto_clp, costo_total_clp, forma_pago, estado) "
+                "VALUES (?,?,?,?,?,?,?,?)",
+                (persona_id, fecha, None, calc["gramos"], calc["monto_clp"],
                  calc["costo_total_clp"],
                  forma_pago if estado == "confirmada" else None, estado),
             )
             venta_id = cur.lastrowid
-            # Una venta confirmada que no es fiada ya tiene su pago.
             if estado == "confirmada" and forma_pago != "fiado" and calc["monto_clp"] > 0:
                 self.c.execute(
                     "INSERT INTO pagos (venta_id, fecha, monto_clp, medio) "
@@ -213,15 +339,53 @@ class Nucleo:
             self.c.rollback()
             return self._error(str(ex))
 
-        return {"ok": True, "venta_id": venta_id, **calc}
+        return {"ok": True, "venta_id": venta_id,
+                "numero_mes": self.numero_mes(venta_id), **calc}
 
-    def crear_pedido(self, persona_id=None, gramos=None, monto=None, fecha=None):
-        return self.registrar_venta(persona_id=persona_id, gramos=gramos,
-                                    monto=monto, fecha=fecha,
-                                    estado="borrador")
+    def numero_mes(self, venta_id):
+        v = self._venta(venta_id)
+        if not v or v["estado"] != "confirmada":
+            return None
+        return self.c.execute(
+            "SELECT COUNT(*) FROM ventas "
+            "WHERE estado = 'confirmada' AND substr(fecha, 1, 7) = ? AND id <= ?",
+            (v["fecha"][:7], venta_id),
+        ).fetchone()[0]
+
+    def crear_pedido(self, persona_id=None, gramos=None, monto=None,
+                     fecha_entrega=None, fecha=None):
+        if persona_id is None:
+            return self._error("El pedido necesita un cliente")
+        if not self._persona_existe(persona_id):
+            return self._error("No existe esa persona")
+        if fecha_entrega is not None and not self._fecha_valida(fecha_entrega):
+            return self._error(f"Fecha de entrega inválida: {fecha_entrega}")
+
+        fecha = fecha or self.hoy()
+        if not self._fecha_valida(fecha):
+            return self._error(f"Fecha inválida: {fecha}")
+
+        calc = self.calcular_venta(gramos, monto)
+        if not calc["ok"]:
+            return calc
+
+        try:
+            cur = self.c.execute(
+                "INSERT INTO ventas (persona_id, fecha, fecha_entrega, gramos, "
+                "monto_clp, costo_total_clp, forma_pago, estado) "
+                "VALUES (?,?,?,?,?,?,NULL,'borrador')",
+                (persona_id, fecha, fecha_entrega, calc["gramos"],
+                 calc["monto_clp"], calc["costo_total_clp"]),
+            )
+            self.c.commit()
+        except sqlite3.IntegrityError as ex:
+            self.c.rollback()
+            return self._error(str(ex))
+
+        return {"ok": True, "venta_id": cur.lastrowid, **calc}
 
     def editar_pedido(self, venta_id, gramos=None, monto=None,
-                      persona_id=None, fecha=None):
+                      persona_id=None, fecha_entrega=None, fecha=None):
         v = self._venta(venta_id)
         if not v:
             return self._error("No existe esa venta")
@@ -229,6 +393,10 @@ class Nucleo:
             return self._error("Solo se edita un pedido en borrador")
         if persona_id is not None and not self._persona_existe(persona_id):
             return self._error("No existe esa persona")
+        if fecha_entrega is not None and not self._fecha_valida(fecha_entrega):
+            return self._error(f"Fecha de entrega inválida: {fecha_entrega}")
+        if fecha is not None and not self._fecha_valida(fecha):
+            return self._error(f"Fecha inválida: {fecha}")
 
         nuevos_gramos = v["gramos"] if gramos is None else gramos
         nuevo_monto = v["monto_clp"] if monto is None else monto
@@ -238,13 +406,14 @@ class Nucleo:
 
         try:
             self.c.execute(
-                "UPDATE ventas SET persona_id = ?, fecha = ?, gramos = ?, "
-                "monto_clp = ?, costo_total_clp = ?, actualizada_en = ? "
+                "UPDATE ventas SET persona_id = ?, fecha = ?, fecha_entrega = ?, "
+                "gramos = ?, monto_clp = ?, costo_total_clp = ?, actualizada_en = ? "
                 "WHERE id = ?",
                 (v["persona_id"] if persona_id is None else persona_id,
-                 fecha or v["fecha"], calc["gramos"], calc["monto_clp"],
-                 calc["costo_total_clp"], datetime.now().isoformat(timespec="seconds"),
-                 venta_id),
+                 fecha or v["fecha"],
+                 v["fecha_entrega"] if fecha_entrega is None else fecha_entrega,
+                 calc["gramos"], calc["monto_clp"], calc["costo_total_clp"],
+                 datetime.now().isoformat(timespec="seconds"), venta_id),
             )
             self.c.commit()
         except sqlite3.IntegrityError as ex:
@@ -253,7 +422,7 @@ class Nucleo:
 
         return {"ok": True, "venta_id": venta_id, **calc}
 
-    def confirmar_pedido(self, venta_id, forma_pago="efectivo"):
+    def confirmar_pedido(self, venta_id, forma_pago="efectivo", fecha_venta=None):
         v = self._venta(venta_id)
         if not v:
             return self._error("No existe esa venta")
@@ -262,6 +431,10 @@ class Nucleo:
         if forma_pago not in FORMAS_PAGO:
             return self._error(f"Forma de pago desconocida: {forma_pago}")
 
+        fecha = fecha_venta or self.hoy()
+        if not self._fecha_valida(fecha):
+            return self._error(f"Fecha inválida: {fecha}")
+
         # El costo se congela al confirmar, no al anotar el pedido.
         calc = self.calcular_venta(v["gramos"], v["monto_clp"])
         if not calc["ok"]:
@@ -269,23 +442,25 @@ class Nucleo:
 
         try:
             self.c.execute(
-                "UPDATE ventas SET estado = 'confirmada', costo_total_clp = ?, "
-                "forma_pago = ?, actualizada_en = ? WHERE id = ?",
-                (calc["costo_total_clp"], forma_pago,
+                "UPDATE ventas SET fecha = ?, estado = 'confirmada', "
+                "costo_total_clp = ?, forma_pago = ?, actualizada_en = ? "
+                "WHERE id = ?",
+                (fecha, calc["costo_total_clp"], forma_pago,
                  datetime.now().isoformat(timespec="seconds"), venta_id),
             )
             if forma_pago != "fiado" and v["monto_clp"] > 0:
                 self.c.execute(
                     "INSERT INTO pagos (venta_id, fecha, monto_clp, medio) "
                     "VALUES (?,?,?,?)",
-                    (venta_id, self.hoy(), v["monto_clp"], forma_pago),
+                    (venta_id, fecha, v["monto_clp"], forma_pago),
                 )
             self.c.commit()
         except sqlite3.IntegrityError as ex:
             self.c.rollback()
             return self._error(str(ex))
 
-        return {"ok": True, "venta_id": venta_id, **calc}
+        return {"ok": True, "venta_id": venta_id,
+                "numero_mes": self.numero_mes(venta_id), **calc}
 
     def anular_venta(self, venta_id, motivo=None):
         v = self._venta(venta_id)
@@ -305,6 +480,75 @@ class Nucleo:
             return self._error(str(ex))
         return {"ok": True, "venta_id": venta_id}
 
+    def venta(self, venta_id):
+        fila = self.c.execute(
+            "SELECT v.*, p.alias, "
+            "  (SELECT COALESCE(SUM(monto_clp), 0) FROM pagos "
+            "   WHERE venta_id = v.id AND anulada_en IS NULL) AS pagado "
+            "FROM ventas v LEFT JOIN personas p ON p.id = v.persona_id "
+            "WHERE v.id = ?",
+            (venta_id,),
+        ).fetchone()
+        if not fila:
+            return None
+        datos = dict(fila)
+        datos["saldo"] = datos["monto_clp"] - datos["pagado"]
+        return datos
+
+    def pedidos(self, pagina=1, por_pagina=6):
+        pagina = max(1, int(pagina))
+        total = self.c.execute(
+            "SELECT COUNT(*) FROM ventas WHERE estado = 'borrador'"
+        ).fetchone()[0]
+        filas = self.c.execute(
+            "SELECT * FROM v_pedidos "
+            "ORDER BY fecha_entrega IS NULL, fecha_entrega, id "
+            "LIMIT ? OFFSET ?",
+            (por_pagina, (pagina - 1) * por_pagina),
+        ).fetchall()
+        hoy = self.hoy()
+        items = []
+        for fila in filas:
+            d = dict(fila)
+            d["dias_para_entrega"] = self._dias_desde(d["fecha_entrega"])
+            d["atrasado"] = bool(d["fecha_entrega"] and d["fecha_entrega"] < hoy)
+            items.append(d)
+        return {
+            "items": items,
+            "total": total,
+            "pagina": pagina,
+            "paginas": max(1, (total + por_pagina - 1) // por_pagina),
+        }
+
+    def pedidos_del_dia(self):
+        hoy = self.hoy()
+        filas = self.c.execute(
+            "SELECT * FROM v_pedidos "
+            "WHERE fecha_entrega IS NOT NULL AND fecha_entrega <= ? "
+            "ORDER BY fecha_entrega, id",
+            (hoy,),
+        ).fetchall()
+        return [dict(f) for f in filas]
+
+    def ventas_hoy(self):
+        hoy = self.hoy()
+        fila = self.c.execute(
+            "SELECT COUNT(*) AS ventas, COALESCE(SUM(gramos), 0) AS gramos, "
+            "       COALESCE(SUM(monto_clp), 0) AS monto "
+            "FROM ventas WHERE estado = 'confirmada' AND fecha = ?",
+            (hoy,),
+        ).fetchone()
+        return dict(fila)
+
+    def pagos_hoy(self):
+        hoy = self.hoy()
+        fila = self.c.execute(
+            "SELECT COUNT(*) AS pagos, COALESCE(SUM(monto_clp), 0) AS monto "
+            "FROM pagos WHERE anulada_en IS NULL AND fecha = ?",
+            (hoy,),
+        ).fetchone()
+        return dict(fila)
+
     # ------------------------------------------------------------------
     # Pagos
     # ------------------------------------------------------------------
@@ -321,20 +565,27 @@ class Nucleo:
         if monto <= 0:
             return self._error("El pago tiene que ser mayor que cero")
 
+        fecha = fecha or self.hoy()
+        if not self._fecha_valida(fecha):
+            return self._error(f"Fecha inválida: {fecha}")
+        medio = medio or ("transferencia" if v["forma_pago"] == "transferencia" else "efectivo")
+        if medio not in MEDIOS_PAGO:
+            return self._error(f"Medio de pago desconocido: {medio}")
+
         pagado = self.c.execute(
-            "SELECT COALESCE(SUM(monto_clp), 0) FROM pagos WHERE venta_id = ?",
+            "SELECT COALESCE(SUM(monto_clp), 0) FROM pagos "
+            "WHERE venta_id = ? AND anulada_en IS NULL",
             (venta_id,),
         ).fetchone()[0]
         saldo = v["monto_clp"] - pagado
         if monto > saldo:
-            return self._error(f"El pago supera el saldo (${saldo:,.0f})".replace(",", "."))
+            return self._error(f"El pago supera el saldo (${saldo})")
 
         try:
             self.c.execute(
                 "INSERT INTO pagos (venta_id, fecha, monto_clp, medio) "
                 "VALUES (?,?,?,?)",
-                (venta_id, fecha or self.hoy(), monto,
-                 medio or v["forma_pago"] or "efectivo"),
+                (venta_id, fecha, monto, medio),
             )
             self.c.commit()
         except sqlite3.IntegrityError as ex:
@@ -343,11 +594,29 @@ class Nucleo:
 
         return {"ok": True, "venta_id": venta_id, "saldo": saldo - monto}
 
-    def por_cobrar(self):
+    def anular_pago(self, pago_id, motivo=None):
+        return self._anular("pagos", pago_id, motivo)
+
+    def listar_deudas(self, pagina=1, por_pagina=6):
+        pagina = max(1, int(pagina))
+        total = self.c.execute(
+            "SELECT COUNT(*) FROM v_por_cobrar"
+        ).fetchone()[0]
         filas = self.c.execute(
-            "SELECT * FROM v_por_cobrar ORDER BY fecha"
+            "SELECT * FROM v_por_cobrar ORDER BY fecha LIMIT ? OFFSET ?",
+            (por_pagina, (pagina - 1) * por_pagina),
         ).fetchall()
-        return [dict(f) for f in filas]
+        return {
+            "items": [dict(f) for f in filas],
+            "total": total,
+            "pagina": pagina,
+            "paginas": max(1, (total + por_pagina - 1) // por_pagina),
+        }
+
+    def deudas_total(self):
+        return self.c.execute(
+            "SELECT COALESCE(SUM(saldo), 0) FROM v_por_cobrar"
+        ).fetchone()[0]
 
     # ------------------------------------------------------------------
     # Compras, gastos, ingresos, ajustes, distribuciones
@@ -361,35 +630,64 @@ class Nucleo:
             return self._error("Los gramos tienen que ser mayores que cero")
         if monto <= 0:
             return self._error("El monto tiene que ser mayor que cero")
+        fecha = fecha or self.hoy()
+        if not self._fecha_valida(fecha):
+            return self._error(f"Fecha inválida: {fecha}")
+
         cur = self.c.execute(
             "INSERT INTO compras (fecha, gramos, monto_clp, proveedor, nota) "
             "VALUES (?,?,?,?,?)",
-            (fecha or self.hoy(), gramos, monto, proveedor, nota),
+            (fecha, gramos, monto, (proveedor or "").strip() or None, nota),
         )
         self.c.commit()
         return {"ok": True, "compra_id": cur.lastrowid}
+
+    def anular_compra(self, compra_id, motivo=None):
+        return self._anular("compras", compra_id, motivo)
+
+    def proveedores_recientes(self, limite=2):
+        filas = self.c.execute(
+            "SELECT proveedor, MAX(fecha) AS ultima FROM compras "
+            "WHERE anulada_en IS NULL AND proveedor IS NOT NULL AND proveedor <> '' "
+            "GROUP BY proveedor ORDER BY ultima DESC LIMIT ?",
+            (limite,),
+        ).fetchall()
+        return [f["proveedor"] for f in filas]
 
     def registrar_gasto(self, categoria, monto, fecha=None, nota=None):
         if categoria not in CATEGORIAS_GASTO:
             return self._error(f"Categoría desconocida: {categoria}")
         return self._registrar_salida("gastos", categoria, monto, fecha, nota)
 
+    def anular_gasto(self, gasto_id, motivo=None):
+        return self._anular("gastos", gasto_id, motivo)
+
     def registrar_gasto_personal(self, categoria, monto, fecha=None, nota=None):
         if categoria not in CATEGORIAS_PERSONAL:
             return self._error(f"Categoría desconocida: {categoria}")
         return self._registrar_salida("gastos_personales", categoria, monto, fecha, nota)
 
+    def anular_gasto_personal(self, gasto_id, motivo=None):
+        return self._anular("gastos_personales", gasto_id, motivo)
+
     def _registrar_salida(self, tabla, categoria, monto, fecha, nota):
+        # La tabla viene de una lista cerrada; no se interpola entrada de usuario.
+        if tabla not in ("gastos", "gastos_personales"):
+            return self._error("Tabla no permitida")
         try:
             monto = int(monto)
         except (TypeError, ValueError):
             return self._error("El monto tiene que ser un número entero")
         if monto <= 0:
             return self._error("El monto tiene que ser mayor que cero")
+        fecha = fecha or self.hoy()
+        if not self._fecha_valida(fecha):
+            return self._error(f"Fecha inválida: {fecha}")
+
         cur = self.c.execute(
             f"INSERT INTO {tabla} (fecha, categoria, monto_clp, nota) "
             "VALUES (?,?,?,?)",
-            (fecha or self.hoy(), categoria, monto, nota),
+            (fecha, categoria, monto, nota),
         )
         self.c.commit()
         return {"ok": True, "id": cur.lastrowid}
@@ -403,15 +701,22 @@ class Nucleo:
             return self._error("El monto tiene que ser un número entero")
         if monto <= 0:
             return self._error("El monto tiene que ser mayor que cero")
+        fecha = fecha or self.hoy()
+        if not self._fecha_valida(fecha):
+            return self._error(f"Fecha inválida: {fecha}")
+
         cur = self.c.execute(
             "INSERT INTO ingresos (fecha, tipo, monto_clp, nota) VALUES (?,?,?,?)",
-            (fecha or self.hoy(), tipo, monto, nota),
+            (fecha, tipo, monto, nota),
         )
         self.c.commit()
         return {"ok": True, "id": cur.lastrowid}
 
+    def anular_ingreso(self, ingreso_id, motivo=None):
+        return self._anular("ingresos", ingreso_id, motivo)
+
     def registrar_ajuste(self, tipo, gramos, motivo=None, fecha=None):
-        if tipo not in ("faltante", "sobrante"):
+        if tipo not in TIPOS_AJUSTE:
             return self._error(f"Tipo de ajuste desconocido: {tipo}")
         try:
             gramos = int(gramos)
@@ -419,12 +724,21 @@ class Nucleo:
             return self._error("Los gramos tienen que ser un número entero")
         if gramos <= 0:
             return self._error("Los gramos tienen que ser mayores que cero")
+        fecha = fecha or self.hoy()
+        if not self._fecha_valida(fecha):
+            return self._error(f"Fecha inválida: {fecha}")
+
+        costo_total = gramos * self.costo_promedio()
         cur = self.c.execute(
-            "INSERT INTO ajustes (fecha, tipo, gramos, motivo) VALUES (?,?,?,?)",
-            (fecha or self.hoy(), tipo, gramos, motivo),
+            "INSERT INTO ajustes (fecha, tipo, gramos, costo_total_clp, motivo) "
+            "VALUES (?,?,?,?,?)",
+            (fecha, tipo, gramos, costo_total, motivo),
         )
         self.c.commit()
-        return {"ok": True, "id": cur.lastrowid}
+        return {"ok": True, "id": cur.lastrowid, "costo_total_clp": costo_total}
+
+    def anular_ajuste(self, ajuste_id, motivo=None):
+        return self._anular("ajustes", ajuste_id, motivo)
 
     def distribuir(self, tipo, monto, fecha=None, nota=None):
         if tipo not in TIPOS_DISTRIBUCION:
@@ -435,13 +749,22 @@ class Nucleo:
             return self._error("El monto tiene que ser un número entero")
         if monto <= 0:
             return self._error("El monto tiene que ser mayor que cero")
+        fecha = fecha or self.hoy()
+        if not self._fecha_valida(fecha):
+            return self._error(f"Fecha inválida: {fecha}")
+
+        caja_antes = self.donde_esta_la_plata()["caja"]
         cur = self.c.execute(
             "INSERT INTO distribuciones (fecha, tipo, monto_clp, nota) "
             "VALUES (?,?,?,?)",
-            (fecha or self.hoy(), tipo, monto, nota),
+            (fecha, tipo, monto, nota),
         )
         self.c.commit()
-        return {"ok": True, "id": cur.lastrowid}
+        return {"ok": True, "id": cur.lastrowid,
+                "caja_antes": caja_antes, "excede_caja": monto > caja_antes}
+
+    def anular_distribucion(self, distribucion_id, motivo=None):
+        return self._anular("distribuciones", distribucion_id, motivo)
 
     # ------------------------------------------------------------------
     # Consultas
@@ -475,7 +798,7 @@ class Nucleo:
         if fila:
             return dict(fila)
         return {"periodo": periodo, "ventas": 0, "gramos": 0, "monto": 0,
-                "costo": 0, "gastos": 0, "ganancia": 0}
+                "costo": 0, "gastos": 0, "merma": 0, "ganancia": 0}
 
     def donde_esta_la_plata(self):
         return dict(self.c.execute(
@@ -486,26 +809,47 @@ class Nucleo:
         fila = self.c.execute(
             "SELECT * FROM v_resumen_cliente WHERE persona_id = ?", (persona_id,)
         ).fetchone()
-        return dict(fila) if fila else None
-
-    def ventas_pendientes(self):
-        filas = self.c.execute(
-            "SELECT v.*, p.alias FROM ventas v "
-            "LEFT JOIN personas p ON p.id = v.persona_id "
-            "WHERE v.estado = 'borrador' ORDER BY v.fecha"
-        ).fetchall()
-        return [dict(f) for f in filas]
-
-    def venta(self, venta_id):
-        fila = self.c.execute(
-            "SELECT v.*, p.alias, "
-            "  (SELECT COALESCE(SUM(monto_clp), 0) FROM pagos WHERE venta_id = v.id) AS pagado "
-            "FROM ventas v LEFT JOIN personas p ON p.id = v.persona_id "
-            "WHERE v.id = ?",
-            (venta_id,),
-        ).fetchone()
         if not fila:
             return None
-        datos = dict(fila)
-        datos["saldo"] = datos["monto_clp"] - datos["pagado"]
-        return datos
+        d = dict(fila)
+        d["dias_sin_comprar"] = self._dias_desde(d["ultima_compra"])
+        d["ticket_promedio"] = (
+            round(d["total_clp"] / d["compras"]) if d["compras"] else 0
+        )
+        return d
+
+    def resumen_personal(self, periodo=None):
+        periodo = periodo or self.hoy()[:7]
+        fila = self.c.execute(
+            "SELECT "
+            " (SELECT COALESCE(SUM(monto_clp), 0) FROM ingresos "
+            "  WHERE anulada_en IS NULL AND substr(fecha, 1, 7) = ?) AS ingresos, "
+            " (SELECT COALESCE(SUM(monto_clp), 0) FROM distribuciones "
+            "  WHERE tipo = 'retiro' AND anulada_en IS NULL AND substr(fecha, 1, 7) = ?) AS retiros, "
+            " (SELECT COALESCE(SUM(monto_clp), 0) FROM distribuciones "
+            "  WHERE tipo = 'ahorro' AND anulada_en IS NULL AND substr(fecha, 1, 7) = ?) AS ahorro, "
+            " (SELECT COALESCE(SUM(monto_clp), 0) FROM gastos_personales "
+            "  WHERE anulada_en IS NULL AND substr(fecha, 1, 7) = ?) AS gastos",
+            (periodo, periodo, periodo, periodo),
+        ).fetchone()
+        d = dict(fila)
+        d["periodo"] = periodo
+        d["bolsillo_clp"] = d["ingresos"] + d["retiros"] - d["gastos"]
+        return d
+
+    def resumen_menu(self):
+        hoy = self.hoy()
+        ventas = self.c.execute(
+            "SELECT COUNT(*) FROM ventas WHERE estado = 'confirmada' AND fecha = ?",
+            (hoy,),
+        ).fetchone()[0]
+        pedidos_hoy = self.c.execute(
+            "SELECT COUNT(*) FROM ventas WHERE estado = 'borrador' "
+            "AND fecha_entrega IS NOT NULL AND fecha_entrega <= ?",
+            (hoy,),
+        ).fetchone()[0]
+        pendientes = self.c.execute(
+            "SELECT COUNT(*) FROM ventas WHERE estado = 'borrador'"
+        ).fetchone()[0]
+        return {"hoy": hoy, "ventas_hoy": ventas,
+                "pedidos_hoy": pedidos_hoy, "pedidos_pendientes": pendientes}

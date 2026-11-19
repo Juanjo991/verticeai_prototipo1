@@ -12,6 +12,10 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [0003](decisiones/0003-nucleo-unica-puerta.md) | 2026-11-18 | El núcleo es la única puerta a la base | aceptada |
 | [0004](decisiones/0004-venta-con-estado.md) | 2026-11-19 | La venta tiene estado: borrador, confirmada, anulada | aceptada |
 | [0005](decisiones/0005-reparto-derivado.md) | 2026-11-19 | Reparto sin porcentajes fijos; reinversión derivada | aceptada |
+| [0006](decisiones/0006-fechas-venta-entrega.md) | 2026-11-19 | La fecha de venta y la de entrega son distintas | aceptada |
+| [0007](decisiones/0007-anulaciones.md) | 2026-11-19 | Todo movimiento de plata se anula, no se borra | aceptada |
+| [0008](decisiones/0008-merma-en-ganancia.md) | 2026-11-19 | La merma es una pérdida y entra en la ganancia | aceptada |
+| [0009](decisiones/0009-tabaco.md) | 2026-11-19 | Corrección: el producto es tabaco | aceptada |
 
 ## Sesiones
 
@@ -19,3 +23,5 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 |---|---|
 | [2026-11-18](sesiones/2026-11-18-modelo-minimo.md) | Modelo mínimo: primera definición |
 | [2026-11-18](sesiones/2026-11-18-costos-finanzas.md) | Costos, ingresos y reparto |
+| [2026-11-19](sesiones/2026-11-19-esquema-v1.md) | Esquema, núcleo y limpieza |
+| [2026-11-19](sesiones/2026-11-19-auditoria.md) | Auditoría y correcciones de fondo |
