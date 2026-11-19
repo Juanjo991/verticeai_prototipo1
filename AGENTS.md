@@ -1,0 +1,48 @@
+# Vértice — prototipo 1
+
+Este repo es el sistema de registro de un negocio informal que compra y vende
+chocolate a granel. La v1 captura por Telegram, con un núcleo determinístico en
+Python y SQLite. No hay IA ni web todavía.
+
+## Comandos
+
+```bash
+python3 crear_db.py                              # crea negocio.db
+python3 -m unittest discover -s tests -t . -v     # pruebas
+```
+
+Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
+
+## Estructura
+
+- `esquema.sql` — la verdad del modelo: 11 tablas, 8 vistas, 5 triggers.
+- `nucleo.py` — toda la lectura y escritura. El bot no tiene SQL.
+- `tests/` — pruebas del núcleo.
+- `bitacora/` — por qué está así.
+
+## Reglas de datos
+
+- Un solo producto; las cantidades van en **gramos enteros**.
+- La venta es `gramos + monto`; el costo se congela al confirmar.
+- `borrador` se edita; `confirmada` no; `anulada` no cuenta.
+- La venta es ingreso; el pago es caja. Fiado = venta sin pago.
+- El stock es una suma: compras − ventas confirmadas ± ajustes.
+- El costo del gramo es el promedio de las compras.
+- El reparto es sobre la ganancia; la reinversión se deriva.
+- Nada se borra: se anula o se marca.
+
+## Cómo trabajar acá
+
+- Antes de tocar el esquema, lee `bitacora/` y este archivo.
+- Toda escritura pasa por `nucleo.py`; si falta una función, se agrega ahí con prueba.
+- La confirmación que muestra el bot y el guardado usan la misma función
+  (`calcular_venta`). No dupliques cuentas.
+- Antes de decir "listo": corre las pruebas y di cuántas pasaron.
+- Nunca datos reales en el repo.
+
+## Lo que no es
+
+- No es el agente del producto. Ese será una plantilla de despliegue
+  (`deploy/agente/AGENTS.md.tmpl`), no un `AGENTS.md` de este árbol.
+- No hay IA: el bot es 100% determinístico.
+- No hay web ni dashboard.

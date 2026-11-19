@@ -1,0 +1,12 @@
+# Datos y secretos: nunca al repositorio
+*.db
+*.db-wal
+*.db-shm
+*.pkl
+.env
+backups/
+
+# Entorno y caché
+.venv/
+__pycache__/
+*.pyc
