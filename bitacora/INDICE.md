@@ -17,6 +17,7 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [0008](decisiones/0008-merma-en-ganancia.md) | 2026-11-19 | La merma es una pérdida y entra en la ganancia | aceptada |
 | [0009](decisiones/0009-tabaco.md) | 2026-11-19 | Corrección: el producto es tabaco | aceptada |
 | [0010](decisiones/0010-consumo-personal.md) | 2026-11-19 | El consumo personal no resta ganancia (reemplaza 0008) | aceptada |
+| [0011](decisiones/0011-edicion-hibrida.md) | 2026-11-19 | En Telegram, botones editan y texto manda un panel nuevo | aceptada |
 
 ## Sesiones
 
@@ -28,3 +29,4 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [2026-11-19](sesiones/2026-11-19-auditoria.md) | Auditoría y correcciones de fondo |
 | [2026-11-19](sesiones/2026-11-19-bot.md) | Menú, venta y consumo |
 | [2026-11-19](sesiones/2026-11-19-bot-pedido-stock.md) | Pedido y comprar stock |
+| [2026-11-19](sesiones/2026-11-19-bot-completo.md) | Bot completo |

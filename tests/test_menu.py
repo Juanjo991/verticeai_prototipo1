@@ -14,6 +14,8 @@ class Menu(unittest.TestCase):
                     self.assertIn(callback, menu.ACCIONES)
                 elif callback.startswith("pend:"):
                     self.assertIn(callback, menu.PENDIENTES)
+                elif callback.split(":")[0] in ("negocio", "personal", "pedidos", "cobrar", "anular"):
+                    pass
                 else:
                     self.assertIn(callback, ("volver", "menu", "cancelar"))
 

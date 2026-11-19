@@ -1,7 +1,4 @@
-"""El árbol de pantallas, en un solo lugar.
-
-Si un botón existe, tiene destino. La prueba de menú lo verifica.
-"""
+"""El árbol de pantallas estáticas. Las listas dinámicas viven en navegar.py."""
 from dataclasses import dataclass, field
 
 
@@ -17,10 +14,10 @@ PANTALLAS = {
         texto="¿Qué te gustaría hacer?",
         botones=[
             ("ir:anotar", "🧾 Anotar"),
-            ("pend:pedidos", "📦 Pedidos"),
-            ("pend:negocio", "📊 El negocio"),
-            ("pend:cobrar", "💰 Cobrar"),
-            ("pend:personal", "👤 Personal"),
+            ("ir:pedidos", "📦 Pedidos"),
+            ("ir:negocio", "📊 El negocio"),
+            ("ir:cobrar", "💰 Cobrar"),
+            ("ir:personal", "👤 Personal"),
         ],
     ),
     "anotar": Pantalla(
@@ -30,8 +27,42 @@ PANTALLAS = {
             ("a:pedido", "📦 Pedido"),
             ("a:consumo", "🚬 Consumo"),
             ("a:stock", "📥 Comprar stock"),
-            ("pend:gasto", "💸 Gasto"),
-            ("pend:ajuste", "⚖️ Ajuste"),
+            ("a:gasto", "💸 Gasto"),
+            ("a:ajuste", "⚖️ Ajuste"),
+            ("volver", "↩️ Volver"),
+        ],
+        anterior="inicio",
+    ),
+    "pedidos": Pantalla(
+        texto="Pedidos",
+        botones=[("volver", "↩️ Volver")],
+        anterior="inicio",
+    ),
+    "negocio": Pantalla(
+        texto="¿Qué quieres ver?",
+        botones=[
+            ("negocio:hoy", "📅 Hoy"),
+            ("negocio:mes", "🗓️ Mes"),
+            ("negocio:stock", "📦 Stock"),
+            ("negocio:plata", "💰 Dónde está la plata"),
+            ("negocio:clientes:1", "👥 Clientes"),
+            ("volver", "↩️ Volver"),
+        ],
+        anterior="inicio",
+    ),
+    "cobrar": Pantalla(
+        texto="Cobrar",
+        botones=[("volver", "↩️ Volver")],
+        anterior="inicio",
+    ),
+    "personal": Pantalla(
+        texto="Plata personal",
+        botones=[
+            ("personal:gasto", "💳 Gasto personal"),
+            ("personal:ingreso", "💼 Ingreso extra"),
+            ("personal:retiro", "🏧 Retiro"),
+            ("personal:ahorro", "🏦 Ahorro"),
+            ("personal:resumen", "📄 Resumen"),
             ("volver", "↩️ Volver"),
         ],
         anterior="inicio",
@@ -43,16 +74,11 @@ ACCIONES = {
     "a:pedido": "pedido",
     "a:consumo": "consumo",
     "a:stock": "stock",
+    "a:gasto": "gasto",
+    "a:ajuste": "ajuste",
 }
 
-PENDIENTES = {
-    "pend:pedidos": "Pedidos",
-    "pend:negocio": "El negocio",
-    "pend:cobrar": "Cobrar",
-    "pend:personal": "Personal",
-    "pend:gasto": "Gasto",
-    "pend:ajuste": "Ajuste",
-}
+PENDIENTES = {}
 
 
 def botones_de(pantalla):

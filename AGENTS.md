@@ -8,8 +8,10 @@ Python y SQLite. No hay IA ni web todavía.
 
 ```bash
 python3 crear_db.py                              # crea negocio.db
-python3 -m unittest discover -s tests -t . -v     # 57 pruebas
+python3 -m unittest discover -s tests -t . -v     # 70 pruebas
 python3 -m bot.simular                           # prueba la conversación sin Telegram
+./.venv/bin/python -m bot.app --check            # valida token, chat y base
+./.venv/bin/python -m bot.app                    # arranca el bot
 ```
 
 Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
@@ -19,9 +21,23 @@ Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
 - `esquema.sql` — la verdad del modelo: 11 tablas, 9 vistas, 7 triggers.
 - `nucleo.py` — toda la lectura y escritura. El bot no tiene SQL.
 - `reportes.py` — compone las respuestas; llama al núcleo, no a SQL.
-- `bot/` — menú, estados y flujos. El bot solo traduce; la lógica está en los flujos.
-- `tests/` — pruebas del núcleo.
+- `bot/app.py` — el único archivo que conoce Telegram: autorización, edición y reinicio.
+- `bot/sesion.py` — estado por chat y enrutamiento.
+- `bot/navegar.py` — menús, listas y pantallas de resultados.
+- `bot/flujos/` — venta, pedido, consumo, stock, gasto, ajuste, personal, cobrar y
+  gestión de pedidos. Funciones puras, sin Telegram.
+- `scripts/` — datos de prueba y prueba grande.
+- `tests/` — núcleo, informes, flujos, menú y sesión.
 - `bitacora/` — por qué está así.
+
+## Bot de Telegram
+
+- Solo el chat de `TELEGRAM_CHAT_ID` puede usarlo. Sin token o sin chat no arranca.
+- Los botones editan el panel; el texto escrito manda un panel nuevo (ADR-0011).
+- Diez minutos sin actividad devuelven al menú, esté donde esté.
+- Los botones de paneles viejos se ignoran; un doble toque no duplica.
+- Nunca imprimir el token. `httpx` y `httpcore` quedan en WARNING.
+- La lógica se prueba sin Telegram con `tests/test_sesion.py` y `bot/simular.py`.
 
 ## Reglas de datos
 

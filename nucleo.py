@@ -588,7 +588,7 @@ class Nucleo:
             return self._error(f"El pago supera el saldo (${saldo})")
 
         try:
-            self.c.execute(
+            cur = self.c.execute(
                 "INSERT INTO pagos (venta_id, fecha, monto_clp, medio) "
                 "VALUES (?,?,?,?)",
                 (venta_id, fecha, monto, medio),
@@ -598,7 +598,8 @@ class Nucleo:
             self.c.rollback()
             return self._error(str(ex))
 
-        return {"ok": True, "venta_id": venta_id, "saldo": saldo - monto}
+        return {"ok": True, "venta_id": venta_id, "pago_id": cur.lastrowid,
+                "saldo": saldo - monto}
 
     def anular_pago(self, pago_id, motivo=None):
         return self._anular("pagos", pago_id, motivo)

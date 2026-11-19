@@ -1,0 +1,188 @@
+"""Pruebas de la sesión completa: como si se apretaran los botones de Telegram."""
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+from bot.sesion import Sesion
+from nucleo import Nucleo
+
+RAIZ = Path(__file__).resolve().parent.parent
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.ruta = Path(self.tmp.name) / "negocio.db"
+        con = sqlite3.connect(self.ruta)
+        con.execute("PRAGMA foreign_keys = ON")
+        con.executescript((RAIZ / "esquema.sql").read_text(encoding="utf-8"))
+        con.executescript((RAIZ / "datos_iniciales.sql").read_text(encoding="utf-8"))
+        con.commit()
+        con.close()
+        self.n = Nucleo(self.ruta)
+        self.n.registrar_compra(gramos=1000, monto=8000)
+        self.s = Sesion(self.n)
+
+    def tearDown(self):
+        self.n.cerrar()
+        self.tmp.cleanup()
+
+    def boton(self, cb):
+        r = self.s.callback(cb)
+        self.assertIn("texto", r)
+        return r
+
+    def texto(self, t):
+        r = self.s.texto(t)
+        self.assertIn("texto", r)
+        return r
+
+    def persona(self, alias="Cami"):
+        return self.n.crear_persona(alias)["persona"]["id"]
+
+
+class Inicio(Base):
+    def test_menu_principal(self):
+        r = self.s.inicio()
+        self.assertIn("Hola Nico", r["texto"])
+        callbacks = [cb for cb, _ in r["botones"]]
+        self.assertIn("ir:anotar", callbacks)
+        self.assertIn("ir:pedidos", callbacks)
+
+
+class Ventas(Base):
+    def test_venta_completa_por_la_sesion(self):
+        self.boton("ir:anotar")
+        self.boton("a:venta")
+        self.texto("300")
+        self.boton("venta:usar")
+        self.boton("venta:anonimo")
+        self.boton("venta:pago:efectivo")
+        r = self.boton("venta:guardar")
+        self.assertIn("Listo. Venta", r["texto"])
+        self.assertIsNone(self.s.estado)
+        self.assertEqual(self.n.ventas_hoy()["ventas"], 1)
+        self.assertEqual(self.n.stock()["gramos"], 700)
+
+    def test_anular_desde_el_resultado(self):
+        self.boton("a:venta")
+        self.texto("100")
+        self.boton("venta:usar")
+        self.boton("venta:anonimo")
+        self.boton("venta:pago:efectivo")
+        self.boton("venta:guardar")
+        venta_id = self.n.venta(1)["id"]
+        self.boton(f"anular:venta:{venta_id}")
+        self.boton(f"anular:si:venta:{venta_id}")
+        self.assertEqual(self.n.stock()["gramos"], 1000)
+
+
+class OtrosCaptura(Base):
+    def test_gasto(self):
+        self.boton("a:gasto")
+        self.boton("gasto:cat:transporte")
+        self.texto("1000")
+        r = self.boton("gasto:guardar")
+        self.assertIn("Gastos del mes", r["texto"])
+        self.assertEqual(self.n.ganancia()["gastos"], 1000)
+
+    def test_ajuste(self):
+        self.boton("a:ajuste")
+        self.boton("ajuste:sale")
+        self.boton("ajuste:motivo:regalé")
+        self.texto("100")
+        r = self.boton("ajuste:guardar")
+        self.assertIn("Stock 900 g", r["texto"])
+        self.assertEqual(self.n.stock()["gramos"], 900)
+
+    def test_consumo(self):
+        self.boton("a:consumo")
+        self.boton("consumo:g:2")
+        self.boton("consumo:guardar")
+        self.assertEqual(self.n.consumo_personal()["gramos"], 2)
+
+    def test_stock(self):
+        self.boton("a:stock")
+        self.texto("500")
+        self.texto("4000")
+        self.boton("stock:prov:saltar")
+        self.boton("stock:guardar")
+        self.assertEqual(self.n.stock()["gramos"], 1500)
+
+
+class Pedidos(Base):
+    def _crear(self):
+        self.boton("a:pedido")
+        self.texto("200")
+        self.boton("pedido:usar")
+        self.boton("pedido:nuevo")
+        self.texto("Cami")
+        self.boton("pedido:fecha:manana")
+        self.boton("pedido:guardar")
+        return self.n.pedidos()["items"][0]["id"]
+
+    def test_lista_detalle_y_concretar(self):
+        pedido_id = self._crear()
+        r = self.boton("ir:pedidos")
+        self.assertIn("Pedidos pendientes: 1", r["texto"])
+        r = self.boton(f"pedidos:ver:{pedido_id}")
+        self.assertIn("Cami", r["texto"])
+        self.boton(f"pedidos:concretar:{pedido_id}")
+        r = self.boton(f"pedidos:pago:efectivo:{pedido_id}")
+        self.assertIn("Listo. Venta", r["texto"])
+        self.assertEqual(self.n.pedidos()["total"], 0)
+        self.assertEqual(self.n.stock()["gramos"], 800)
+
+    def test_editar_gramos(self):
+        pedido_id = self._crear()
+        self.boton(f"pedidos:editar:gramos:{pedido_id}")
+        self.texto("300")
+        v = self.n.venta(pedido_id)
+        self.assertEqual(v["gramos"], 300)
+
+    def test_anular_pedido(self):
+        pedido_id = self._crear()
+        self.boton(f"pedidos:anular:{pedido_id}")
+        self.boton(f"anular:si:venta:{pedido_id}")
+        self.assertEqual(self.n.pedidos()["total"], 0)
+
+
+class Cobrar(Base):
+    def test_cobro_total(self):
+        pid = self.persona()
+        r = self.n.registrar_venta(persona_id=pid, gramos=200, monto=4000,
+                                   forma_pago="fiado")
+        vid = r["venta_id"]
+        self.boton("ir:cobrar")
+        self.boton(f"cobrar:ver:{vid}")
+        self.boton(f"cobrar:pagar:{vid}")
+        self.boton("cobrar:todo")
+        self.boton("cobrar:medio:efectivo")
+        self.boton("cobrar:guardar")
+        self.assertEqual(self.n.deudas_total(), 0)
+
+
+class PersonalYNegocio(Base):
+    def test_gasto_personal(self):
+        self.boton("ir:personal")
+        self.boton("personal:gasto")
+        self.boton("personal:cat:comida")
+        self.texto("3000")
+        self.boton("personal:guardar")
+        self.assertEqual(self.n.resumen_personal()["gastos"], 3000)
+
+    def test_pantallas_del_negocio(self):
+        self.boton("ir:negocio")
+        r = self.boton("negocio:mes")
+        self.assertIn("Noviembre", r["texto"])
+        self.boton("negocio:detalle")
+        r = self.boton("negocio:stock")
+        self.assertIn("1.000 g", r["texto"])
+        self.boton("negocio:plata")
+        self.boton("negocio:clientes:1")
+        self.boton("personal:resumen")
+
+
+if __name__ == "__main__":
+    unittest.main()
