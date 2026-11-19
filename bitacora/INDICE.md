@@ -30,3 +30,4 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [2026-11-19](sesiones/2026-11-19-bot.md) | Menú, venta y consumo |
 | [2026-11-19](sesiones/2026-11-19-bot-pedido-stock.md) | Pedido y comprar stock |
 | [2026-11-19](sesiones/2026-11-19-bot-completo.md) | Bot completo |
+| [2026-11-20](sesiones/2026-11-20-traspaso.md) | Traspaso para el siguiente chat |
