@@ -8,7 +8,7 @@ determinístico. Todavía no hay IA ni web.
 
 ```bash
 python3 crear_db.py                                  # crea negocio.db
-python3 -m unittest discover -s tests -t . -v         # 52 pruebas
+python3 -m unittest discover -s tests -t . -v         # 57 pruebas
 python3 -m bot.simular                               # conversación sin Telegram
 ```
 
@@ -24,7 +24,7 @@ datos_iniciales.sql configuración de arranque (Nico, tabaco, 2.000/g)
 crear_db.py         crea la base desde cero
 nucleo.py           la única puerta de lectura y escritura
 reportes.py         respuestas para el bot (sin SQL)
-bot/                menú, estados y flujos (venta y consumo)
+bot/                menú, estados y flujos (venta, pedido, consumo y stock)
 tests/              pruebas del núcleo, los informes y los flujos
 bitacora/           por qué está así
 AGENTS.md           reglas para trabajar en este repo
@@ -46,6 +46,6 @@ AGENTS.md           reglas para trabajar en este repo
 
 ## Estado
 
-Núcleo, informes y un primer trozo del bot: menú, venta y consumo rápido, con
-simulador de terminal. 52 pruebas en verde. Faltan los demás flujos y el cableado con
-Telegram.
+Núcleo, informes y bot en progreso: menú, venta, pedido, consumo rápido y compra de
+stock, con simulador de terminal. 57 pruebas en verde. Faltan la lista de pedidos,
+gasto, ajuste, cobrar, personal y el cableado con Telegram.

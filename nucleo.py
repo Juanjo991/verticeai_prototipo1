@@ -780,6 +780,17 @@ class Nucleo:
             "SELECT costo_gramo_clp FROM v_costo_promedio"
         ).fetchone()[0])
 
+    def costo_promedio_con(self, gramos, monto):
+        """Costo promedio que quedaría después de una compra, sin escribir nada."""
+        total = self.c.execute(
+            "SELECT COALESCE(SUM(gramos), 0) AS g, "
+            "       COALESCE(SUM(monto_clp), 0) AS m "
+            "FROM compras WHERE anulada_en IS NULL"
+        ).fetchone()
+        g = total["g"] + int(gramos)
+        m = total["m"] + int(monto)
+        return int(round(m / g)) if g > 0 else 0
+
     def stock(self):
         gramos = int(self.c.execute("SELECT gramos FROM v_stock_actual").fetchone()[0])
         costo = self.costo_promedio()

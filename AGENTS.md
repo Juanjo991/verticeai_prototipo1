@@ -8,7 +8,7 @@ Python y SQLite. No hay IA ni web todavía.
 
 ```bash
 python3 crear_db.py                              # crea negocio.db
-python3 -m unittest discover -s tests -t . -v     # 52 pruebas
+python3 -m unittest discover -s tests -t . -v     # 57 pruebas
 python3 -m bot.simular                           # prueba la conversación sin Telegram
 ```
 

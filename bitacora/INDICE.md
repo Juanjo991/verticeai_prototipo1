@@ -27,3 +27,4 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [2026-11-19](sesiones/2026-11-19-esquema-v1.md) | Esquema, núcleo y limpieza |
 | [2026-11-19](sesiones/2026-11-19-auditoria.md) | Auditoría y correcciones de fondo |
 | [2026-11-19](sesiones/2026-11-19-bot.md) | Menú, venta y consumo |
+| [2026-11-19](sesiones/2026-11-19-bot-pedido-stock.md) | Pedido y comprar stock |

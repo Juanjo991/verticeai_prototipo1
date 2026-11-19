@@ -27,9 +27,9 @@ PANTALLAS = {
         texto="¿Qué quieres anotar?",
         botones=[
             ("a:venta", "💵 Venta"),
-            ("pend:pedido_nuevo", "📦 Pedido"),
+            ("a:pedido", "📦 Pedido"),
             ("a:consumo", "🚬 Consumo"),
-            ("pend:stock", "📥 Comprar stock"),
+            ("a:stock", "📥 Comprar stock"),
             ("pend:gasto", "💸 Gasto"),
             ("pend:ajuste", "⚖️ Ajuste"),
             ("volver", "↩️ Volver"),
@@ -40,16 +40,16 @@ PANTALLAS = {
 
 ACCIONES = {
     "a:venta": "venta",
+    "a:pedido": "pedido",
     "a:consumo": "consumo",
+    "a:stock": "stock",
 }
 
 PENDIENTES = {
     "pend:pedidos": "Pedidos",
-    "pend:pedido_nuevo": "Pedido nuevo",
     "pend:negocio": "El negocio",
     "pend:cobrar": "Cobrar",
     "pend:personal": "Personal",
-    "pend:stock": "Comprar stock",
     "pend:gasto": "Gasto",
     "pend:ajuste": "Ajuste",
 }

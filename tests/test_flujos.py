@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from bot.flujos import consumo, venta
+from bot.flujos import consumo, pedido, stock, venta
 from nucleo import Nucleo
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -110,6 +110,66 @@ class Consumo(Base):
         r = consumo.boton(self.n, r["estado"], "consumo:otro")
         r = consumo.texto(self.n, r["estado"], "5")
         self.assertEqual(r["estado"]["datos"]["gramos"], 5)
+
+
+class Pedido(Base):
+    def test_pedido_completo(self):
+        r = pedido.iniciar()
+        r = pedido.texto(self.n, r["estado"], "200")
+        r = pedido.boton(self.n, r["estado"], "pedido:usar")
+        r = pedido.boton(self.n, r["estado"], "pedido:nuevo")
+        r = pedido.texto(self.n, r["estado"], "Cami")
+        self.assertEqual(r["estado"]["paso"], "fecha")
+        r = pedido.boton(self.n, r["estado"], "pedido:fecha:manana")
+        self.assertEqual(r["estado"]["paso"], "confirmar")
+        r = pedido.boton(self.n, r["estado"], "pedido:guardar")
+        self.assertIsNone(r["estado"])
+        self.assertEqual(self.n.pedidos()["total"], 1)
+        self.assertEqual(self.n.stock()["gramos"], 1000)
+        self.assertIn("No descuenta stock", r["texto"])
+
+    def test_pedido_no_ofrece_anonimo(self):
+        r = pedido.iniciar()
+        r = pedido.texto(self.n, r["estado"], "200")
+        r = pedido.boton(self.n, r["estado"], "pedido:usar")
+        callbacks = [cb for cb, _ in r["botones"]]
+        self.assertNotIn("pedido:anonimo", callbacks)
+
+    def test_pedido_con_fecha_escrita(self):
+        r = pedido.iniciar()
+        r = pedido.texto(self.n, r["estado"], "100")
+        r = pedido.boton(self.n, r["estado"], "pedido:usar")
+        r = pedido.boton(self.n, r["estado"], "pedido:nuevo")
+        r = pedido.texto(self.n, r["estado"], "Nico")
+        r = pedido.boton(self.n, r["estado"], "pedido:fecha:otro")
+        r = pedido.texto(self.n, r["estado"], "21/12/2026")
+        self.assertEqual(r["estado"]["datos"]["fecha_entrega"], "2026-12-21")
+
+
+class Stock(Base):
+    def test_compra_completa(self):
+        r = stock.iniciar()
+        r = stock.texto(self.n, r["estado"], "500")
+        r = stock.texto(self.n, r["estado"], "4000")
+        self.assertEqual(r["estado"]["paso"], "proveedor")
+        r = stock.boton(self.n, r["estado"], "stock:prov:nuevo")
+        r = stock.texto(self.n, r["estado"], "Nico")
+        self.assertEqual(r["estado"]["paso"], "confirmar")
+        r = stock.boton(self.n, r["estado"], "stock:guardar")
+        self.assertIsNone(r["estado"])
+        self.assertEqual(self.n.stock()["gramos"], 1500)
+        self.assertEqual(self.n.costo_promedio(), 8)
+        self.assertEqual(self.n.proveedores_recientes(), ["Nico"])
+
+    def test_compra_sin_proveedor(self):
+        r = stock.iniciar()
+        r = stock.texto(self.n, r["estado"], "100")
+        r = stock.texto(self.n, r["estado"], "1000")
+        r = stock.boton(self.n, r["estado"], "stock:prov:saltar")
+        self.assertEqual(r["estado"]["paso"], "confirmar")
+        r = stock.boton(self.n, r["estado"], "stock:guardar")
+        self.assertIsNone(r["estado"])
+        self.assertEqual(self.n.stock()["gramos"], 1100)
 
 
 if __name__ == "__main__":

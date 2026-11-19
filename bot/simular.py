@@ -13,8 +13,10 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from bot import menu
-from bot.flujos import consumo, venta
+from bot.flujos import consumo, pedido, stock, venta
 from nucleo import Nucleo
+
+FLUJOS = {"venta": venta, "consumo": consumo, "pedido": pedido, "stock": stock}
 
 
 def mostrar(texto, botones):
@@ -60,20 +62,16 @@ def main():
         callback = elegir(botones, entrada)
 
         if estado is not None:
+            modulo = FLUJOS[estado["flujo"]]
             if callback is None:
-                if estado["flujo"] == "venta":
-                    r = venta.texto(n, estado, entrada)
-                else:
-                    r = consumo.texto(n, estado, entrada)
+                r = modulo.texto(n, estado, entrada)
             elif callback in ("cancelar", "menu"):
                 estado = None
                 texto, botones = pantalla("inicio")
                 mostrar(texto, botones)
                 continue
-            elif estado["flujo"] == "venta":
-                r = venta.boton(n, estado, callback)
             else:
-                r = consumo.boton(n, estado, callback)
+                r = modulo.boton(n, estado, callback)
             estado = r["estado"]
             texto, botones = r["texto"], r["botones"]
             mostrar(texto, botones)
@@ -94,14 +92,12 @@ def main():
             continue
 
         if callback.startswith("a:"):
-            flujo = menu.ACCIONES.get(callback)
-            if flujo == "venta":
-                r = venta.iniciar()
-            elif flujo == "consumo":
-                r = consumo.iniciar()
-            else:
+            nombre = menu.ACCIONES.get(callback)
+            modulo = FLUJOS.get(nombre)
+            if modulo is None:
                 print("Todavía no está implementado.")
                 continue
+            r = modulo.iniciar()
             estado = r["estado"]
             texto, botones = r["texto"], r["botones"]
             mostrar(texto, botones)
