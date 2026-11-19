@@ -276,8 +276,9 @@ class Nucleo:
         if gramos <= 0:
             return self._error("Los gramos tienen que ser mayores que cero")
 
+        referencia = self._cfg_int("precio_referencia_gramo")
         if monto is None:
-            monto = gramos * self._cfg_int("precio_referencia_gramo")
+            monto = gramos * referencia
         try:
             monto = int(monto)
         except (TypeError, ValueError):
@@ -292,6 +293,7 @@ class Nucleo:
             "ok": True,
             "gramos": gramos,
             "monto_clp": monto,
+            "precio_referencia_gramo": referencia,
             "costo_gramo_clp": costo_gramo,
             "costo_total_clp": costo_total,
             "margen_clp": monto - costo_total,

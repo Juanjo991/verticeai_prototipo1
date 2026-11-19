@@ -8,7 +8,8 @@ determinístico. Todavía no hay IA ni web.
 
 ```bash
 python3 crear_db.py                                  # crea negocio.db
-python3 -m unittest discover -s tests -t . -v         # 42 pruebas
+python3 -m unittest discover -s tests -t . -v         # 52 pruebas
+python3 -m bot.simular                               # conversación sin Telegram
 ```
 
 `crear_db.py` se niega a sobrescribir una base existente. Para recrearla:
@@ -23,7 +24,8 @@ datos_iniciales.sql configuración de arranque (Nico, tabaco, 2.000/g)
 crear_db.py         crea la base desde cero
 nucleo.py           la única puerta de lectura y escritura
 reportes.py         respuestas para el bot (sin SQL)
-tests/              pruebas del núcleo y de los informes
+bot/                menú, estados y flujos (venta y consumo)
+tests/              pruebas del núcleo, los informes y los flujos
 bitacora/           por qué está así
 AGENTS.md           reglas para trabajar en este repo
 ```
@@ -44,5 +46,6 @@ AGENTS.md           reglas para trabajar en este repo
 
 ## Estado
 
-Núcleo y capa de informes terminados, con 42 pruebas. El siguiente paso es el bot de
+Núcleo, informes y un primer trozo del bot: menú, venta y consumo rápido, con
+simulador de terminal. 52 pruebas en verde. Faltan los demás flujos y el cableado con
 Telegram.

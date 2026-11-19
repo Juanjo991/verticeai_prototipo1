@@ -8,7 +8,8 @@ Python y SQLite. No hay IA ni web todavía.
 
 ```bash
 python3 crear_db.py                              # crea negocio.db
-python3 -m unittest discover -s tests -t . -v     # 42 pruebas
+python3 -m unittest discover -s tests -t . -v     # 52 pruebas
+python3 -m bot.simular                           # prueba la conversación sin Telegram
 ```
 
 Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
@@ -18,6 +19,7 @@ Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
 - `esquema.sql` — la verdad del modelo: 11 tablas, 9 vistas, 7 triggers.
 - `nucleo.py` — toda la lectura y escritura. El bot no tiene SQL.
 - `reportes.py` — compone las respuestas; llama al núcleo, no a SQL.
+- `bot/` — menú, estados y flujos. El bot solo traduce; la lógica está en los flujos.
 - `tests/` — pruebas del núcleo.
 - `bitacora/` — por qué está así.
 
