@@ -16,6 +16,7 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [0007](decisiones/0007-anulaciones.md) | 2026-11-19 | Todo movimiento de plata se anula, no se borra | aceptada |
 | [0008](decisiones/0008-merma-en-ganancia.md) | 2026-11-19 | La merma es una pérdida y entra en la ganancia | aceptada |
 | [0009](decisiones/0009-tabaco.md) | 2026-11-19 | Corrección: el producto es tabaco | aceptada |
+| [0010](decisiones/0010-consumo-personal.md) | 2026-11-19 | El consumo personal no resta ganancia (reemplaza 0008) | aceptada |
 
 ## Sesiones
 

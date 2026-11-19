@@ -161,7 +161,7 @@ class Ventas(Base):
         self.assertEqual(self.n.stock()["gramos"], 600)
         g = self.n.ganancia("2026-11")
         self.assertEqual(g["merma"], 800)
-        self.assertEqual(g["ganancia"], 2800)
+        self.assertEqual(g["ganancia"], 3600)
         self.assertTrue(self.n.anular_ajuste(a["id"], "era otro")["ok"])
         self.assertEqual(self.n.ganancia("2026-11")["ganancia"], 3600)
 

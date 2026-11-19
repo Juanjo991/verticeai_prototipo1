@@ -310,7 +310,7 @@ SELECT p.periodo,
        COALESCE(g.gastos, 0) AS gastos,
        COALESCE(a.merma, 0)  AS merma,
        COALESCE(v.monto, 0) - COALESCE(v.costo, 0)
-         - COALESCE(g.gastos, 0) - COALESCE(a.merma, 0) AS ganancia
+         - COALESCE(g.gastos, 0) AS ganancia
 FROM periodos p
 LEFT JOIN v_ventas_mensuales v ON v.periodo = p.periodo
 LEFT JOIN g ON g.periodo = p.periodo

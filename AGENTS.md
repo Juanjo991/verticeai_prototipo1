@@ -8,7 +8,7 @@ Python y SQLite. No hay IA ni web todavía.
 
 ```bash
 python3 crear_db.py                              # crea negocio.db
-python3 -m unittest discover -s tests -t . -v     # 27 pruebas
+python3 -m unittest discover -s tests -t . -v     # 42 pruebas
 ```
 
 Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
@@ -17,6 +17,7 @@ Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
 
 - `esquema.sql` — la verdad del modelo: 11 tablas, 9 vistas, 7 triggers.
 - `nucleo.py` — toda la lectura y escritura. El bot no tiene SQL.
+- `reportes.py` — compone las respuestas; llama al núcleo, no a SQL.
 - `tests/` — pruebas del núcleo.
 - `bitacora/` — por qué está así.
 
@@ -28,7 +29,8 @@ Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
 - `borrador` se edita; `confirmada` no; `anulada` no cuenta.
 - La venta es ingreso; el pago es caja. Fiado exige cliente.
 - La compra no es gasto; el gasto personal no es gasto del negocio.
-- La merma es una pérdida y entra en la ganancia.
+- La merma y el consumo personal bajan el stock y se muestran aparte; no restan la
+  ganancia.
 - Todo movimiento de plata se anula con motivo; nada se borra.
 - El stock es una suma: compras − ventas confirmadas ± ajustes.
 - El costo del gramo es el promedio de las compras.

@@ -67,6 +67,10 @@ class Nucleo:
     # ------------------------------------------------------------------
     # Configuración y ayudas internas
     # ------------------------------------------------------------------
+    def config(self, clave, defecto=None):
+        """Lectura pública de la configuración, para la capa de informes."""
+        return self._cfg(clave, defecto)
+
     def _cfg(self, clave, defecto=None):
         fila = self.c.execute(
             "SELECT valor FROM config WHERE clave = ?", (clave,)
@@ -799,6 +803,19 @@ class Nucleo:
             return dict(fila)
         return {"periodo": periodo, "ventas": 0, "gramos": 0, "monto": 0,
                 "costo": 0, "gastos": 0, "merma": 0, "ganancia": 0}
+
+    def consumo_personal(self, periodo=None):
+        """Gramos y costo de lo que salió sin venta (consumo, regalo, pérdida)."""
+        periodo = periodo or self.hoy()[:7]
+        fila = self.c.execute(
+            "SELECT "
+            " COALESCE(SUM(CASE WHEN tipo = 'faltante' THEN gramos ELSE -gramos END), 0) AS gramos, "
+            " COALESCE(SUM(CASE WHEN tipo = 'faltante' THEN costo_total_clp "
+            "                   ELSE -costo_total_clp END), 0) AS costo "
+            "FROM ajustes WHERE anulada_en IS NULL AND substr(fecha, 1, 7) = ?",
+            (periodo,),
+        ).fetchone()
+        return dict(fila)
 
     def donde_esta_la_plata(self):
         return dict(self.c.execute(

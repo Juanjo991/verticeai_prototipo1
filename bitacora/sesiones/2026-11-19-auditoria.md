@@ -21,8 +21,8 @@ Telegram.
 - Se agregó anulación con motivo a compras, gastos, gastos personales, ingresos,
   ajustes, distribuciones y pagos. Las vistas filtran; anular una venta anula sus
   pagos con un trigger (ADR-0007).
-- La merma guarda su costo y se resta de la ganancia; los sobrantes suman
-  (ADR-0008).
+- La merma guarda su costo y se muestra como consumo personal; **no** se resta de la
+  ganancia (ADR-0010 reemplaza a ADR-0008).
 - Se corrigió chocolate por tabaco en los archivos vivos, sin reescribir la
   bitácora (ADR-0009).
 - Fiado exige cliente; el pago usa efectivo o transferencia, nunca “fiado”.
