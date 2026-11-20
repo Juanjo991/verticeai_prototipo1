@@ -1,6 +1,6 @@
 """La sesión de un chat: estado, flujos y navegación. No sabe de Telegram."""
 from bot import menu, navegar
-from bot.flujos import (ajuste, cobrar, consumo, gasto, pedido, pedidos,
+from bot.flujos import (ajuste, anular, cobrar, consumo, gasto, pedido, pedidos,
                         personal, stock, venta)
 
 FLUJOS = {
@@ -13,6 +13,7 @@ FLUJOS = {
     "personal": personal,
     "cobrar": cobrar,
     "pedidos": pedidos,
+    "anular": anular,
 }
 
 

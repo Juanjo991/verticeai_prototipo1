@@ -1,6 +1,6 @@
 """Navegación, listas y pantallas de resultados. No sabe de Telegram."""
 from bot import estados, menu
-from bot.flujos import cobrar, pedidos, personal
+from bot.flujos import anular, cobrar, pedidos, personal
 import reportes as rep
 
 
@@ -31,6 +31,8 @@ def pantalla(n, nombre):
         return _lista_pedidos(n, 1)
     if nombre == "cobrar":
         return _lista_deudas(n, 1)
+    if nombre == "movimientos":
+        return _lista_movimientos(n, 1)
     return inicio(n)
 
 
@@ -74,6 +76,21 @@ def _lista_clientes(n, pagina):
     return estados.respuesta(r["texto"], botones, None)
 
 
+def _lista_movimientos(n, pagina):
+    r = rep.movimientos(n, pagina)
+    botones = []
+    for m in r["items"]:
+        valor = (rep.pesos(m["monto_clp"]) if m["monto_clp"] is not None
+                 else rep.gramos(m["gramos"]))
+        etiqueta = f"{rep.fecha(m['fecha'])[:5]} · {rep.nombre_movimiento(m)} · {valor}"
+        if m["anulado"]:
+            etiqueta += " ✗"
+        botones.append((f"mov:ver:{m['tipo']}:{m['id']}", etiqueta))
+    _paginacion("mov", pagina, r["paginas"], botones)
+    botones.append(("volver", "↩️ Volver"))
+    return estados.respuesta(r["texto"], botones, None)
+
+
 # ----------------------------------------------------------------------
 # Detalles
 # ----------------------------------------------------------------------
@@ -95,7 +112,7 @@ def _detalle_pedido(n, venta_id):
         (f"pedidos:editar:monto:{venta_id}", "💵 Monto"),
         (f"pedidos:editar:fecha:{venta_id}", "📅 Fecha"),
         (f"pedidos:concretar:{venta_id}", "✅ Concretar venta"),
-        (f"pedidos:anular:{venta_id}", "🗑️ Anular"),
+        (f"anular:venta:{venta_id}", "🗑️ Anular"),
         ("volver", "↩️ Volver"),
     ]
     return estados.respuesta(texto, botones, None)
@@ -121,27 +138,48 @@ def _detalle_deuda(n, venta_id):
 
 
 # ----------------------------------------------------------------------
-# Anulaciones
+# Detalle de un movimiento del historial
 # ----------------------------------------------------------------------
-def _anular(n, tabla, registro_id):
-    mapa = {
-        "venta": n.anular_venta,
-        "compra": n.anular_compra,
-        "gasto": n.anular_gasto,
-        "gasto_personal": n.anular_gasto_personal,
-        "ingreso": n.anular_ingreso,
-        "ajuste": n.anular_ajuste,
-        "distribucion": n.anular_distribucion,
-        "pago": n.anular_pago,
-    }
-    funcion = mapa.get(tabla)
-    if not funcion:
-        return estados.respuesta("No sé anular eso.", [("menu", "🏠 Menú")], None)
-    res = funcion(int(registro_id), "anulado desde el bot")
-    if not res["ok"]:
-        return estados.respuesta(res["error"], [("menu", "🏠 Menú")], None)
-    return estados.respuesta("Anulado. Deja de contar, la fila queda.",
-                             [("menu", "🏠 Menú")], None)
+def _detalle_movimiento(n, tipo, registro_id):
+    m = n.movimiento(tipo, registro_id)
+    if not m:
+        return estados.respuesta("No encontré ese movimiento.",
+                                 [("volver", "↩️ Volver")], None)
+    nombre = rep.nombre_movimiento({"tipo": tipo, "detalle": m.get("detalle") or m.get("tipo")})
+    lineas = [f"{nombre} del {rep.fecha(m['fecha'])}."]
+    if tipo == "venta":
+        lineas.append(f"{m['alias'] or 'Anónimo'} · {rep.gramos(m['gramos'])} · "
+                      f"{rep.pesos(m['monto_clp'])}.")
+        lineas.append(f"Pago: {m['forma_pago'] or '—'} · Estado: {m['estado']}.")
+        if m["estado"] == "confirmada":
+            lineas.append(f"Pagado {rep.pesos(m['pagado'])} · Saldo {rep.pesos(m['saldo'])}.")
+        anulado = m["estado"] == "anulada"
+        motivo = m["motivo_anulacion"]
+    else:
+        if m.get("gramos"):
+            lineas.append(rep.gramos(m["gramos"]))
+        if m.get("monto_clp") is not None:
+            lineas.append(rep.pesos(m["monto_clp"]))
+        detalle = (m.get("categoria") or m.get("proveedor"))
+        if tipo == "ajuste":
+            detalle = f"{m['tipo']}: {m.get('motivo') or '—'}"
+        elif tipo == "distribucion":
+            detalle = m.get("tipo")
+        elif tipo == "ingreso":
+            detalle = m.get("tipo")
+        if detalle:
+            lineas.append(str(detalle))
+        if m.get("nota"):
+            lineas.append(f"Nota: {m['nota']}")
+        anulado = m.get("anulada_en") is not None
+        motivo = m.get("motivo_anulacion")
+    if anulado:
+        lineas.append(f"Anulado. Motivo: {motivo or '—'}")
+    botones = []
+    if not anulado:
+        botones.append((f"anular:{tipo}:{registro_id}", "🗑️ Anular"))
+    botones += [("volver", "↩️ Volver"), ("menu", "🏠 Menú")]
+    return estados.respuesta("\n".join(lineas), botones, None)
 
 
 # ----------------------------------------------------------------------
@@ -164,14 +202,13 @@ def callback(n, cb):
             return pedidos.iniciar_edicion(n, int(partes[3]), partes[2])
         if partes[1] == "concretar":
             return pedidos.iniciar_concretar(n, int(partes[2]))
-        if partes[1] == "anular":
-            vid = int(partes[2])
-            return estados.respuesta(
-                "¿Anular este pedido? Deja de contar, no se borra.",
-                [(f"anular:si:venta:{vid}", "✅ Sí, anular"),
-                 ("volver", "↩️ No")],
-                None,
-            )
+
+    if cb.startswith("mov:"):
+        partes = cb.split(":")
+        if partes[1] == "pag":
+            return _lista_movimientos(n, int(partes[2]))
+        if partes[1] == "ver":
+            return _detalle_movimiento(n, partes[2], int(partes[3]))
 
     if cb.startswith("cobrar:"):
         partes = cb.split(":")
@@ -208,12 +245,16 @@ def callback(n, cb):
             r = rep.plata(n)
             return estados.respuesta(r["texto"], [("menu", "🏠 Menú")], None)
         if partes[1] == "clientes":
+            if len(partes) > 3 and partes[2] == "pag":
+                return _lista_clientes(n, int(partes[3]))
             return _lista_clientes(n, int(partes[2]))
         if partes[1] == "cliente":
             r = rep.cliente(n, int(partes[2]))
             return estados.respuesta(r["texto"],
                                      [("negocio:clientes:1", "👥 Volver"), ("menu", "🏠 Menú")],
                                      None)
+        if partes[1] == "movimientos":
+            return _lista_movimientos(n, 1)
 
     if cb.startswith("personal:"):
         partes = cb.split(":")
@@ -224,15 +265,7 @@ def callback(n, cb):
             return personal.iniciar(partes[1])
 
     if cb.startswith("anular:"):
-        partes = cb.split(":")
-        if partes[1] == "si":
-            return _anular(n, partes[2], partes[3])
-        return estados.respuesta(
-            "¿Anular este registro? Deja de contar, no se borra.",
-            [(f"anular:si:{partes[1]}:{partes[2]}", "✅ Sí, anular"),
-             ("volver", "↩️ No")],
-            None,
-        )
+        return anular.iniciar(n, cb)
 
     return estados.respuesta("Usa los botones o escribe /menu.",
                              [("volver", "↩️ Volver")], None)

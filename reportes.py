@@ -289,3 +289,36 @@ def personal(n, periodo=None):
         f"Te queda en el bolsillo {pesos(r['bolsillo_clp'])}"
     )
     return {"texto": texto, "personal": r}
+
+
+NOMBRES_MOVIMIENTO = {
+    "venta": "Venta", "compra": "Compra", "gasto": "Gasto",
+    "gasto_personal": "Gasto personal", "ingreso": "Ingreso",
+    "ajuste": "Ajuste", "distribucion": "Distribución",
+}
+
+
+def nombre_movimiento(m):
+    if m["tipo"] == "distribucion":
+        return (m["detalle"] or "Distribución").capitalize()
+    return NOMBRES_MOVIMIENTO.get(m["tipo"], m["tipo"])
+
+
+def movimientos(n, pagina=1):
+    r = n.ultimos_movimientos(pagina)
+    if r["total"] == 0:
+        return {"texto": "No hay movimientos todavía.", "items": [], **r}
+    items = []
+    for m in r["items"]:
+        partes = [fecha(m["fecha"]), nombre_movimiento(m)]
+        if m["gramos"]:
+            partes.append(gramos(m["gramos"]))
+        if m["monto_clp"] is not None:
+            partes.append(pesos(m["monto_clp"]))
+        if m["detalle"] and m["tipo"] != "distribucion":
+            partes.append(m["detalle"])
+        texto = " · ".join(partes)
+        if m["anulado"]:
+            texto += " (anulado)"
+        items.append({**m, "texto": texto})
+    return {**r, "texto": f"Últimos movimientos: {r['total']}.", "items": items}

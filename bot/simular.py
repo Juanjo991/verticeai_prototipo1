@@ -1,10 +1,14 @@
-"""Simulador de la conversación, sin Telegram.
+"""Simulador de la conversación: el bot completo en la terminal, sin Telegram.
 
 Uso:
-    python3 bot/simular.py
     python3 -m bot.simular
 
-Trabaja sobre la base real del repo (negocio.db). Escribe salir para terminar.
+Usa la misma sesión y navegación que el bot real (bot/sesion.py): todo lo que
+se puede hacer en Telegram se puede hacer acá, sin excepciones. Trabaja sobre
+la base del repo (negocio.db) o la de VERTICE_DATOS si está definida.
+
+Escribe el número de un botón para apretarlo, texto libre para responder,
+/menu para volver al inicio y salir para terminar.
 """
 import sys
 from pathlib import Path
@@ -12,31 +16,16 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from bot import menu
-from bot.flujos import consumo, pedido, stock, venta
+from bot.sesion import Sesion
 from nucleo import Nucleo
 
-FLUJOS = {"venta": venta, "consumo": consumo, "pedido": pedido, "stock": stock}
 
-
-def mostrar(texto, botones):
+def mostrar(r):
     print()
-    if texto:
-        print(texto)
-    for i, (_, etiqueta) in enumerate(botones, 1):
+    if r["texto"]:
+        print(r["texto"])
+    for i, (_, etiqueta) in enumerate(r["botones"], 1):
         print(f"  {i}. {etiqueta}")
-
-
-def elegir(botones, entrada):
-    if not entrada.isdigit():
-        return None
-    i = int(entrada)
-    return botones[i - 1][0] if 1 <= i <= len(botones) else None
-
-
-def pantalla(nombre):
-    p = menu.PANTALLAS[nombre]
-    return p.texto, menu.botones_de(nombre)
 
 
 def main():
@@ -46,9 +35,9 @@ def main():
         print(ex)
         return 1
 
-    estado = None
-    texto, botones = pantalla("inicio")
-    mostrar(texto, botones)
+    s = Sesion(n)
+    r = s.inicio()
+    mostrar(r)
 
     while True:
         try:
@@ -58,56 +47,13 @@ def main():
             break
         if entrada.lower() in ("salir", "exit", "quit"):
             break
-
-        callback = elegir(botones, entrada)
-
-        if estado is not None:
-            modulo = FLUJOS[estado["flujo"]]
-            if callback is None:
-                r = modulo.texto(n, estado, entrada)
-            elif callback in ("cancelar", "menu"):
-                estado = None
-                texto, botones = pantalla("inicio")
-                mostrar(texto, botones)
-                continue
-            else:
-                r = modulo.boton(n, estado, callback)
-            estado = r["estado"]
-            texto, botones = r["texto"], r["botones"]
-            mostrar(texto, botones)
-            continue
-
-        if callback is None:
-            print("Usa los botones o escribe salir.")
-            continue
-
-        if callback in ("menu", "volver"):
-            texto, botones = pantalla("inicio")
-            mostrar(texto, botones)
-            continue
-
-        if callback.startswith("ir:"):
-            texto, botones = pantalla(callback.split(":")[1])
-            mostrar(texto, botones)
-            continue
-
-        if callback.startswith("a:"):
-            nombre = menu.ACCIONES.get(callback)
-            modulo = FLUJOS.get(nombre)
-            if modulo is None:
-                print("Todavía no está implementado.")
-                continue
-            r = modulo.iniciar()
-            estado = r["estado"]
-            texto, botones = r["texto"], r["botones"]
-            mostrar(texto, botones)
-            continue
-
-        if callback.startswith("pend:"):
-            print(f"{menu.PENDIENTES[callback]}: todavía no está implementado.")
-            continue
-
-        print("Opción desconocida.")
+        if entrada in ("/menu", "/start", "/cancel"):
+            r = s.inicio()
+        elif entrada.isdigit() and 1 <= int(entrada) <= len(r["botones"]):
+            r = s.callback(r["botones"][int(entrada) - 1][0])
+        else:
+            r = s.texto(entrada)
+        mostrar(r)
 
     n.cerrar()
     return 0

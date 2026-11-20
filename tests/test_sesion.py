@@ -71,11 +71,13 @@ class Ventas(Base):
         self.boton("venta:usar")
         self.boton("venta:anonimo")
         self.boton("venta:pago:efectivo")
-        self.boton("venta:guardar")
-        venta_id = self.n.venta(1)["id"]
-        self.boton(f"anular:venta:{venta_id}")
-        self.boton(f"anular:si:venta:{venta_id}")
+        r = self.boton("venta:guardar")
+        cb = [c for c, _ in r["botones"] if c.startswith("anular:venta:")][0]
+        self.boton(cb)
+        r = self.boton("anular:motivo:tipeo")
+        self.assertIn("Anulado", r["texto"])
         self.assertEqual(self.n.stock()["gramos"], 1000)
+        self.assertEqual(self.n.venta(1)["motivo_anulacion"], "error de tipeo")
 
 
 class OtrosCaptura(Base):
@@ -143,9 +145,18 @@ class Pedidos(Base):
 
     def test_anular_pedido(self):
         pedido_id = self._crear()
-        self.boton(f"pedidos:anular:{pedido_id}")
-        self.boton(f"anular:si:venta:{pedido_id}")
+        r = self.boton(f"pedidos:ver:{pedido_id}")
+        cb = [c for c, _ in r["botones"] if c.startswith("anular:venta:")][0]
+        self.boton(cb)
+        self.boton("anular:motivo:devolucion")
         self.assertEqual(self.n.pedidos()["total"], 0)
+
+    def test_sin_fecha_borra_la_fecha(self):
+        pedido_id = self._crear()
+        self.boton(f"pedidos:editar:fecha:{pedido_id}")
+        r = self.boton(f"pedidos:fecha:sin:{pedido_id}")
+        self.assertIn("Actualizado", r["texto"])
+        self.assertIsNone(self.n.venta(pedido_id)["fecha_entrega"])
 
 
 class Cobrar(Base):
@@ -182,6 +193,116 @@ class PersonalYNegocio(Base):
         self.boton("negocio:plata")
         self.boton("negocio:clientes:1")
         self.boton("personal:resumen")
+
+
+class AnularConMotivo(Base):
+    """B3: el motivo lo elige el dueño, con botones o texto libre."""
+
+    def _gasto_guardado(self):
+        self.boton("a:gasto")
+        self.boton("gasto:cat:transporte")
+        self.texto("1000")
+        r = self.boton("gasto:guardar")
+        return [c for c, _ in r["botones"] if c.startswith("anular:gasto:")][0]
+
+    def test_motivo_otro_escrito(self):
+        cb = self._gasto_guardado()
+        self.boton(cb)
+        self.boton("anular:motivo:otro")
+        r = self.texto("no era transporte, era packaging")
+        self.assertIn("Anulado", r["texto"])
+        self.assertEqual(self.n.movimiento("gasto", 1)["motivo_anulacion"],
+                         "no era transporte, era packaging")
+        self.assertEqual(self.n.ganancia()["gastos"], 0)
+
+    def test_motivo_vacio_no_anula(self):
+        cb = self._gasto_guardado()
+        self.boton(cb)
+        self.boton("anular:motivo:otro")
+        r = self.texto("   ")
+        self.assertIn("vacío", r["texto"])
+        self.assertEqual(self.n.ganancia()["gastos"], 1000)
+
+    def test_cancelar_no_anula(self):
+        cb = self._gasto_guardado()
+        self.boton(cb)
+        self.boton("cancelar")
+        self.assertEqual(self.n.ganancia()["gastos"], 1000)
+
+    def test_anular_compra_desde_el_resultado(self):
+        self.boton("a:stock")
+        self.texto("500")
+        self.texto("4000")
+        self.boton("stock:prov:saltar")
+        r = self.boton("stock:guardar")
+        cb = [c for c, _ in r["botones"] if c.startswith("anular:compra:")][0]
+        self.boton(cb)
+        self.boton("anular:motivo:duplicada")
+        self.assertEqual(self.n.stock()["gramos"], 1000)
+        self.assertEqual(self.n.movimiento("compra", 2)["motivo_anulacion"], "duplicada")
+
+    def test_anular_venta_anula_sus_pagos(self):
+        self.boton("a:venta")
+        self.texto("100")
+        self.boton("venta:usar")
+        self.boton("venta:anonimo")
+        self.boton("venta:pago:efectivo")
+        r = self.boton("venta:guardar")
+        cb = [c for c, _ in r["botones"] if c.startswith("anular:venta:")][0]
+        self.boton(cb)
+        self.boton("anular:motivo:tipeo")
+        self.assertEqual(self.n.caja()["entradas"], 0)
+
+
+class Movimientos(Base):
+    """A2: el historial permite anular lo de ayer, no solo lo de hace un minuto."""
+
+    def test_lista_y_detalle(self):
+        self.n.registrar_venta(gramos=100, monto=2000, fecha="2026-11-05")
+        self.n.registrar_gasto("transporte", 1000, fecha="2026-11-06")
+        self.boton("ir:negocio")
+        r = self.boton("negocio:movimientos")
+        self.assertIn("Últimos movimientos", r["texto"])
+        cbs = [c for c, _ in r["botones"]]
+        self.assertIn("mov:ver:venta:1", cbs)
+        r = self.boton("mov:ver:gasto:1")
+        self.assertIn("Gasto", r["texto"])
+        self.assertIn("anular:gasto:1", [c for c, _ in r["botones"]])
+
+    def test_anular_desde_el_historial(self):
+        self.n.registrar_gasto("transporte", 1000, fecha="2026-11-06")
+        self.boton("negocio:movimientos")
+        self.boton("mov:ver:gasto:1")
+        self.boton("anular:gasto:1")
+        self.boton("anular:motivo:tipeo")
+        self.assertEqual(self.n.ganancia()["gastos"], 0)
+
+    def test_detalle_anulado_no_ofrece_anular(self):
+        self.n.registrar_gasto("transporte", 1000, fecha="2026-11-06")
+        self.n.anular_gasto(1, "ya estaba anulado")
+        self.boton("negocio:movimientos")
+        r = self.boton("mov:ver:gasto:1")
+        self.assertIn("Anulado", r["texto"])
+        self.assertIn("ya estaba anulado", r["texto"])
+        self.assertNotIn("anular:gasto:1", [c for c, _ in r["botones"]])
+
+    def test_paginacion(self):
+        for i in range(8):
+            self.n.registrar_gasto("otro", 100 + i, fecha="2026-11-06")
+        r = self.boton("negocio:movimientos")
+        self.assertIn("mov:pag:2", [c for c, _ in r["botones"]])
+        r = self.boton("mov:pag:2")
+        self.assertIn("Últimos movimientos: 9", r["texto"])
+
+
+class Paginacion(Base):
+    def test_clientes_pagina_2(self):
+        for i in range(8):
+            self.persona(f"Cliente {i}")
+        r = self.boton("negocio:clientes:1")
+        self.assertIn("negocio:clientes:pag:2", [c for c, _ in r["botones"]])
+        r = self.boton("negocio:clientes:pag:2")
+        self.assertIn("Clientes: 8", r["texto"])
 
 
 if __name__ == "__main__":

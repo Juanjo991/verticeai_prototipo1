@@ -62,7 +62,8 @@ def _guardar(n, estado):
     return estados.respuesta(
         f"Listo. Stock {gramos(stock['gramos'])}. "
         f"Costo promedio {pesos(costo)} por gramo.",
-        [("a:stock", "📥 Anotar otra compra"), ("menu", "🏠 Menú")],
+        [("a:stock", "📥 Anotar otra compra"),
+         (f"anular:compra:{res['compra_id']}", "🗑️ Anular"), ("menu", "🏠 Menú")],
         None,
     )
 

@@ -62,7 +62,8 @@ def boton(n, estado, callback):
         return estados.respuesta(
             f"Listo. Consumo de {gramos(cantidad)} anotado.\n"
             f"Stock {gramos(stock)}.",
-            [("a:consumo", "🚬 Anotar otro"), ("menu", "🏠 Menú")],
+            [("a:consumo", "🚬 Anotar otro"),
+             (f"anular:ajuste:{res['id']}", "🗑️ Anular"), ("menu", "🏠 Menú")],
             None,
         )
 

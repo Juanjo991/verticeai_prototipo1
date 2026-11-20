@@ -119,7 +119,7 @@ def boton(n, estado, callback):
             manana = (datetime.fromisoformat(n.hoy()) + timedelta(days=1)).date().isoformat()
             return _editar(n, estado, "fecha_entrega", manana)
         if opcion == "sin":
-            return _editar(n, estado, "fecha_entrega", None)
+            return _editar(n, estado, "sin_fecha", True)
         if opcion == "otro":
             return estados.respuesta("Escríbela así: 21/11/2026.", [CANCELAR],
                                      estados.nuevo("pedidos", "fecha_otro",

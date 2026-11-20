@@ -46,6 +46,7 @@ PANTALLAS = {
             ("negocio:stock", "📦 Stock"),
             ("negocio:plata", "💰 Dónde está la plata"),
             ("negocio:clientes:1", "👥 Clientes"),
+            ("negocio:movimientos", "📒 Movimientos"),
             ("volver", "↩️ Volver"),
         ],
         anterior="inicio",

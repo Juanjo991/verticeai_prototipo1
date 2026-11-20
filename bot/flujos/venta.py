@@ -97,7 +97,8 @@ def _guardar(n, estado):
         texto += f"\nQuedó debiendo {pesos(d['monto'])}."
     return estados.respuesta(
         texto,
-        [("a:venta", "💵 Anotar otra venta"), ("menu", "🏠 Menú")],
+        [("a:venta", "💵 Anotar otra venta"),
+         (f"anular:venta:{res['venta_id']}", "🗑️ Anular"), ("menu", "🏠 Menú")],
         None,
     )
 

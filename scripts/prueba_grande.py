@@ -107,8 +107,14 @@ def main():
     assert n.ganancia()["gastos"] == gastos_antes + 1000
     boton_anular = [cb for cb, _ in r["botones"] if cb.startswith("anular:gasto:")][0]
     paso(s, boton_anular)
-    paso(s, boton_anular.replace("anular:", "anular:si:"))
+    paso(s, "anular:motivo:tipeo")
     assert n.ganancia()["gastos"] == gastos_antes
+
+    print("\n=== MOVIMIENTOS ===")
+    paso(s, "ir:negocio")
+    r = paso(s, "negocio:movimientos")
+    primero = [cb for cb, _ in r["botones"] if cb.startswith("mov:ver:")][0]
+    paso(s, primero)
 
     print("\n=== FIN ===")
     print(rep.menu(n)["texto"])
