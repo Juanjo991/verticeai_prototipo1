@@ -107,7 +107,7 @@ class Informes(Base):
         self.assertIn("Noviembre de 2026", texto)
         self.assertIn("Ganancia $2.600", texto)
         self.assertIn("Consumo personal 50 g · $400", texto)
-        self.assertIn("Reinvertiste $2.100", texto)
+        self.assertIn("Caja -$3.000", texto)
 
     def test_detalle_mes(self):
         texto = r.detalle_mes(self.n, "2026-11")["texto"]
@@ -122,9 +122,10 @@ class Informes(Base):
 
     def test_plata(self):
         texto = r.plata(self.n)["texto"]
-        self.assertIn("Caja -$3.500", texto)
+        self.assertIn("Empresa (caja) -$3.000", texto)
+        self.assertIn("Bolsillo $0", texto)
         self.assertIn("Stock $5.200", texto)
-        self.assertIn("Total $1.700", texto)
+        self.assertIn("Total $2.200", texto)
         self.assertIn("La ganancia no es la caja", texto)
 
     def test_pedidos(self):
@@ -151,13 +152,16 @@ class Informes(Base):
         self.assertIn("Debe: $0", ficha)
 
     def test_personal(self):
+        self.n.registrar_venta(gramos=200, monto=4000, fecha="2026-11-08")
         self.n.registrar_ingreso("trabajo", 20000, fecha="2026-11-09")
         self.n.registrar_gasto_personal("comida", 3000, fecha="2026-11-10")
+        self.assertTrue(self.n.distribuir("retiro", 500, fecha="2026-11-10")["ok"])
         texto = r.personal(self.n, "2026-11")["texto"]
         self.assertIn("Ingresos extra $20.000", texto)
         self.assertIn("Retiros $500", texto)
         self.assertIn("Gastos personales $3.000", texto)
         self.assertIn("Te queda en el bolsillo $17.500", texto)
+        self.assertIn("Bolsillo acumulado $17.500", texto)
 
 
 if __name__ == "__main__":

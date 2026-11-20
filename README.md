@@ -8,7 +8,7 @@ determinístico. Todavía no hay IA ni web.
 
 ```bash
 python3 crear_db.py                                  # crea negocio.db
-python3 -m unittest discover -s tests -t . -v         # 111 pruebas
+python3 -m unittest discover -s tests -t . -v         # 118 pruebas
 python3 -m bot.simular                               # conversación sin Telegram
 python3 scripts/datos_prueba.py                      # datos de dos meses (una vez)
 ```
@@ -34,7 +34,7 @@ revócalo en BotFather y actualiza el `.env`.
 ## Estructura
 
 ```
-esquema.sql         11 tablas, 9 vistas, 20 triggers
+esquema.sql         16 tablas, 17 vistas, 25 triggers
 datos_iniciales.sql configuración de arranque (Nico, tabaco, 2.000/g)
 crear_db.py         crea la base desde cero
 nucleo.py           la única puerta de lectura y escritura
@@ -74,6 +74,12 @@ agrega unos datos del día y deja la base con 43 ventas y 4 pedidos.
   impone: los movimientos no se editan, no se resucitan y no se borran.
 - La venta confirmada es inmutable también en identidad y auditoría; el número
   de venta del mes se guarda y no cambia al anular otra.
+- Tres cuentas: Empresa, Bolsillo y Ahorro. Los saldos se derivan de
+  movimientos, nunca se guardan. Mover plata entre cuentas es una transferencia
+  que no crea ni destruye riqueza.
+- El ahorro es personal. La inversión del dueño es capital aportado, no deuda.
+- El stock se valora a costo histórico para el cuadre y a costo promedio para la
+  pantalla de stock; no es FIFO.
 - Los sellos de tiempo (creación, edición, anulación) van en la zona horaria
   del negocio, nunca en la del servidor.
 - El stock es una suma: compras − ventas confirmadas ± ajustes.
@@ -82,7 +88,7 @@ agrega unos datos del día y deja la base con 43 ventas y 4 pedidos.
 ## Estado
 
 Bot completo con todos los flujos y pantallas, anulación con motivo desde el
-resultado o desde "Movimientos", 111 pruebas en verde y la base con datos de
+resultado o desde "Movimientos", 118 pruebas en verde y la base con datos de
 prueba. Auditoría externa del 2026-11-20 corregida (transacciones, guardias de
 la base, sin fecha, sellos de tiempo, simulador). Pendiente antes de entregar:
 rotar el token, dejarlo como servicio systemd, probar un respaldo y definir la

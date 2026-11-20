@@ -19,6 +19,7 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [0010](decisiones/0010-consumo-personal.md) | 2026-11-19 | El consumo personal no resta ganancia (reemplaza 0008) | aceptada |
 | [0011](decisiones/0011-edicion-hibrida.md) | 2026-11-19 | En Telegram, botones editan y texto manda un panel nuevo | aceptada |
 | [0012](decisiones/0012-base-impone-anulacion.md) | 2026-11-20 | La base impone que los movimientos solo nazcan o se anulen | aceptada |
+| [0013](decisiones/0013-tres-cuentas.md) | 2026-11-20 | Tres cuentas y transferencias explícitas | aceptada |
 
 ## Sesiones
 
@@ -34,3 +35,4 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [2026-11-20](sesiones/2026-11-20-traspaso.md) | Traspaso para el siguiente chat |
 | [2026-11-20](sesiones/2026-11-20-auditoria-y-correcciones.md) | Auditoría externa y correcciones A/B |
 | [2026-11-20](sesiones/2026-11-20-fase0-guardias.md) | Fase 0: guardias para la web |
+| [2026-11-20](sesiones/2026-11-20-ronda-c-cuentas.md) | Ronda C: cuentas y transferencias |

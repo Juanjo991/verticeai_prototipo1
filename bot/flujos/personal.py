@@ -78,7 +78,7 @@ def _guardar(n, estado):
         texto = f"Listo. Ingresos extra del mes: {pesos(n.resumen_personal()['ingresos'])}."
     else:
         res = n.distribuir(tipo, d["monto"])
-        tabla = "distribucion"
+        tabla = "transferencia"
         plata = n.donde_esta_la_plata()
         if tipo == "retiro":
             texto = (f"Listo. Retiraste {pesos(d['monto'])}. "

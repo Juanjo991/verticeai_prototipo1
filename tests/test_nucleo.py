@@ -237,16 +237,18 @@ class Finanzas(Base):
         self.assertEqual(self.n.ganancia("2026-11")["ganancia"], 3600)
 
     def test_resumen_personal(self):
+        self.n.registrar_venta(gramos=800, monto=20000, fecha="2026-11-05")
         self.n.registrar_gasto_personal("comida", 3000, fecha="2026-11-06")
         self.n.registrar_ingreso("trabajo", 20000, fecha="2026-11-07")
-        self.n.distribuir("retiro", 5000, fecha="2026-11-08")
-        self.n.distribuir("ahorro", 2000, fecha="2026-11-08")
+        self.assertTrue(self.n.distribuir("retiro", 5000, fecha="2026-11-08")["ok"])
+        self.assertTrue(self.n.distribuir("ahorro", 2000, fecha="2026-11-08")["ok"])
         r = self.n.resumen_personal("2026-11")
         self.assertEqual(r["ingresos"], 20000)
         self.assertEqual(r["retiros"], 5000)
         self.assertEqual(r["ahorro"], 2000)
         self.assertEqual(r["gastos"], 3000)
         self.assertEqual(r["bolsillo_clp"], 22000)
+        self.assertEqual(r["bolsillo_saldo_clp"], 22000)
 
     def test_distribucion_y_caja(self):
         self.n.registrar_venta(gramos=800, monto=20000, fecha="2026-11-05")
@@ -392,6 +394,7 @@ class Guardias(Base):
     def setUp(self):
         super().setUp()
         self.n.registrar_compra(1000, 8000, fecha="2026-11-01")
+        self.n.registrar_venta(gramos=500, monto=10000, fecha="2026-11-05")
         self.pid = self.persona()
         self.v = self.n.registrar_venta(persona_id=self.pid, gramos=300,
                                         monto=6000, forma_pago="fiado",
@@ -448,8 +451,8 @@ class Guardias(Base):
     def test_ajuste_no_se_edita(self):
         self._rechaza("UPDATE ajustes SET gramos = 999 WHERE id = ?", (self.a["id"],))
 
-    def test_distribucion_no_se_edita(self):
-        self._rechaza("UPDATE distribuciones SET monto_clp = 1 WHERE id = ?",
+    def test_transferencia_no_se_edita(self):
+        self._rechaza("UPDATE transferencias SET monto_clp = 1 WHERE id = ?",
                       (self.d["id"],))
 
     def test_compra_anulada_no_resucita(self):
@@ -462,7 +465,7 @@ class Guardias(Base):
         self._rechaza("DELETE FROM gastos_personales WHERE id = ?", (self.gp["id"],))
         self._rechaza("DELETE FROM ingresos WHERE id = ?", (self.i["id"],))
         self._rechaza("DELETE FROM ajustes WHERE id = ?", (self.a["id"],))
-        self._rechaza("DELETE FROM distribuciones WHERE id = ?", (self.d["id"],))
+        self._rechaza("DELETE FROM transferencias WHERE id = ?", (self.d["id"],))
 
     def test_anular_sigue_funcionando_en_todas_las_tablas(self):
         self.assertTrue(self.n.anular_pago(self.p["pago_id"], "m")["ok"])
@@ -471,7 +474,7 @@ class Guardias(Base):
         self.assertTrue(self.n.anular_gasto_personal(self.gp["id"], "m")["ok"])
         self.assertTrue(self.n.anular_ingreso(self.i["id"], "m")["ok"])
         self.assertTrue(self.n.anular_ajuste(self.a["id"], "m")["ok"])
-        self.assertTrue(self.n.anular_distribucion(self.d["id"], "m")["ok"])
+        self.assertTrue(self.n.anular_transferencia(self.d["id"], "m")["ok"])
 
     def test_anular_venta_en_cascada_pasa_el_guardia_de_pagos(self):
         self.assertTrue(self.n.anular_venta(self.v["venta_id"], "m")["ok"])
@@ -481,33 +484,72 @@ class Guardias(Base):
         self.assertEqual(anulados, 1)
 
 
-class Historial(Base):
-    """A2: ultimos_movimientos y movimiento, la puerta al historial."""
+class Cuentas(Base):
+    """Ronda C: tres cuentas, transferencias, cuadre y ahorro personal."""
 
-    def test_mezcla_tipos_y_ordena(self):
+    def setUp(self):
+        super().setUp()
         self.n.registrar_compra(1000, 8000, fecha="2026-11-01")
-        pid = self.persona()
-        self.n.registrar_venta(persona_id=pid, gramos=100, monto=2000,
-                               fecha="2026-11-05")
-        self.n.registrar_gasto("transporte", 500, fecha="2026-11-06")
-        self.n.registrar_ajuste("faltante", 5, "prueba", "2026-11-06")
-        r = self.n.ultimos_movimientos()
-        self.assertEqual(r["total"], 4)
-        self.assertEqual({m["tipo"] for m in r["items"]},
-                         {"compra", "venta", "gasto", "ajuste"})
-        self.assertEqual(r["items"][0]["fecha"], "2026-11-06")
+        self.n.registrar_venta(gramos=500, monto=10000, fecha="2026-11-05")
 
-    def test_borradores_no_son_movimientos(self):
-        pid = self.persona()
-        self.n.crear_pedido(persona_id=pid, gramos=100, monto=2000)
-        self.assertEqual(self.n.ultimos_movimientos()["total"], 0)
+    def test_saldos_iniciales(self):
+        self.assertEqual(self.n.saldos(),
+                         {"empresa": 2000, "bolsillo": 0, "ahorro": 0})
+        self.assertEqual(self.n.donde_esta_la_plata()["total"], 6000)
 
-    def test_detalle_de_cada_tipo(self):
-        g = self.n.registrar_gasto("transporte", 500, fecha="2026-11-06")
-        self.assertEqual(self.n.movimiento("gasto", g["id"])["monto_clp"], 500)
-        v = self.n.registrar_venta(gramos=100, monto=2000, fecha="2026-11-06")
-        self.assertEqual(self.n.movimiento("venta", v["venta_id"])["gramos"], 100)
-        self.assertIsNone(self.n.movimiento("tipo_inexistente", 1))
+    def test_transferencia_mueve_saldos_sin_cambiar_total(self):
+        r = self.n.transferir("empresa", "bolsillo", "retiro_ganancia", 1000,
+                               fecha="2026-11-06")
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(self.n.saldo_cuenta("empresa"), 1000)
+        self.assertEqual(self.n.saldo_cuenta("bolsillo"), 1000)
+        self.assertEqual(self.n.donde_esta_la_plata()["total"], 6000)
+
+    def test_transferencia_bloquea_sin_saldo(self):
+        r = self.n.transferir("empresa", "bolsillo", "retiro_ganancia", 99999,
+                               fecha="2026-11-06")
+        self.assertFalse(r["ok"])
+        self.assertEqual(self.n.saldo_cuenta("empresa"), 2000)
+
+    def test_ahorro_y_desahorro(self):
+        self.assertTrue(self.n.transferir("empresa", "bolsillo", "retiro_ganancia",
+                                           1000, fecha="2026-11-06")["ok"])
+        self.assertTrue(self.n.transferir("bolsillo", "ahorro", "ahorro", 500,
+                                           fecha="2026-11-06")["ok"])
+        self.assertEqual(self.n.saldo_cuenta("ahorro"), 500)
+        self.assertTrue(self.n.transferir("ahorro", "bolsillo", "desahorro", 200,
+                                           fecha="2026-11-07")["ok"])
+        self.assertEqual(self.n.saldo_cuenta("ahorro"), 300)
+        self.assertEqual(self.n.saldo_cuenta("bolsillo"), 700)
+
+    def test_anular_transferencia_vuelve_los_saldos(self):
+        r = self.n.transferir("empresa", "bolsillo", "retiro_ganancia", 1000,
+                               fecha="2026-11-06")
+        self.assertTrue(self.n.anular_transferencia(r["id"], "prueba")["ok"])
+        self.assertEqual(self.n.saldos(),
+                         {"empresa": 2000, "bolsillo": 0, "ahorro": 0})
+
+    def test_inversion_es_capital_y_no_ganancia(self):
+        self.n.registrar_ingreso("trabajo", 5000, fecha="2026-11-06")
+        self.assertTrue(self.n.transferir("bolsillo", "empresa", "inversion", 5000,
+                                           fecha="2026-11-06")["ok"])
+        self.assertEqual(self.n.capital_neto(), 5000)
+        self.assertEqual(self.n.ganancia("2026-11")["ganancia"], 6000)
+        self.assertEqual(self.n.cuadre()["diferencia"], 0)
+        self.assertEqual(self.n.cuadre()["activos"], 11000)
+
+    def test_cuadre_cierra(self):
+        c = self.n.cuadre()
+        self.assertEqual(c["capital"], 0)
+        self.assertEqual(c["utilidad"], 6000)
+        self.assertEqual(c["activos"], 6000)
+        self.assertEqual(c["diferencia"], 0)
+
+    def test_ahorro_desde_empresa_descuenta_utilidad_retenida(self):
+        self.assertTrue(self.n.distribuir("ahorro", 1000, fecha="2026-11-06")["ok"])
+        self.assertEqual(self.n.saldo_cuenta("ahorro"), 1000)
+        self.assertEqual(self.n.cuadre()["utilidad"], 5000)
+        self.assertEqual(self.n.cuadre()["diferencia"], 0)
 
 
 class Fase0(Base):

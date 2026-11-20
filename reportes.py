@@ -148,19 +148,17 @@ def mes(n, periodo=None):
     g = n.ganancia(periodo)
     c = n.caja(periodo)
     con = n.consumo_personal(periodo)
-    reinvertido = g["ganancia"] - c["retiros"] - c["ahorro"]
     lineas = [
         mes_largo(periodo).capitalize(),
         f"Ventas {pesos(g['monto'])} · Costo {pesos(g['costo'])}",
         f"Gastos {pesos(g['gastos'])} · Ganancia {pesos(g['ganancia'])}",
         f"Caja {pesos(c['caja'])}",
         f"Retiraste {pesos(c['retiros'])} · Ahorraste {pesos(c['ahorro'])}",
-        f"Reinvertiste {pesos(reinvertido)}",
     ]
     if con["gramos"]:
         lineas.append(f"Consumo personal {gramos(con['gramos'])} · {pesos(con['costo'])}")
     return {"texto": "\n".join(lineas), "ganancia": g, "caja": c,
-            "consumo": con, "reinvertido": reinvertido}
+            "consumo": con}
 
 
 def detalle_mes(n, periodo=None):
@@ -198,10 +196,11 @@ def stock(n):
 def plata(n):
     d = n.donde_esta_la_plata()
     texto = (
-        f"Caja {pesos(d['caja'])}\n"
-        f"Stock {pesos(d['stock'])}\n"
-        f"Por cobrar {pesos(d['por_cobrar'])}\n"
+        f"Empresa (caja) {pesos(d['empresa'])}\n"
+        f"Bolsillo {pesos(d['bolsillo'])}\n"
         f"Ahorro {pesos(d['ahorro'])}\n"
+        f"Stock {pesos(d['stock_historico'])}\n"
+        f"Por cobrar {pesos(d['por_cobrar'])}\n"
         f"Total {pesos(d['total'])}\n\n"
         "La ganancia no es la caja: parte está en stock y parte te la deben."
     )
@@ -286,7 +285,8 @@ def personal(n, periodo=None):
         f"Retiros {pesos(r['retiros'])}\n"
         f"Gastos personales {pesos(r['gastos'])}\n"
         f"Ahorro {pesos(r['ahorro'])}\n"
-        f"Te queda en el bolsillo {pesos(r['bolsillo_clp'])}"
+        f"Te queda en el bolsillo {pesos(r['bolsillo_clp'])}\n"
+        f"Bolsillo acumulado {pesos(r['bolsillo_saldo_clp'])}"
     )
     return {"texto": texto, "personal": r}
 
@@ -295,6 +295,7 @@ NOMBRES_MOVIMIENTO = {
     "venta": "Venta", "compra": "Compra", "gasto": "Gasto",
     "gasto_personal": "Gasto personal", "ingreso": "Ingreso",
     "ajuste": "Ajuste", "distribucion": "Distribución",
+    "transferencia": "Transferencia",
 }
 
 

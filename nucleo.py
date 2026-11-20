@@ -27,11 +27,20 @@ CATEGORIAS_PERSONAL = ("comida", "transporte", "ocio", "salud", "ropa", "otro")
 TIPOS_INGRESO = ("trabajo", "regalo", "otro")
 TIPOS_AJUSTE = ("faltante", "sobrante")
 TIPOS_DISTRIBUCION = ("retiro", "ahorro")
+CUENTAS = ("empresa", "bolsillo", "ahorro")
+MOTIVOS_TRANSFERENCIA = {
+    "empresa->bolsillo": ("retiro_ganancia", "devolucion_inversion", "otro_retiro"),
+    "bolsillo->empresa": ("inversion",),
+    "bolsillo->ahorro": ("ahorro",),
+    "ahorro->bolsillo": ("desahorro",),
+    "empresa->ahorro": ("ahorro",),
+    "ahorro->empresa": ("inversion",),
+}
 
 # Tablas que se pueden anular. La lista es cerrada a propósito.
 TABLAS_ANULABLES = (
     "compras", "gastos", "gastos_personales",
-    "ingresos", "ajustes", "distribuciones", "pagos",
+    "ingresos", "ajustes", "distribuciones", "pagos", "transferencias",
 )
 
 
@@ -703,9 +712,10 @@ class Nucleo:
              tipo || ': ' || COALESCE(motivo, '')
       FROM ajustes
       UNION ALL
-      SELECT 'distribucion', id, fecha, creado_en, monto_clp, NULL,
-             CASE WHEN anulada_en IS NULL THEN 0 ELSE 1 END, tipo
-      FROM distribuciones
+      SELECT 'transferencia', id, fecha, creado_en, monto_clp, NULL,
+             CASE WHEN anulada_en IS NULL THEN 0 ELSE 1 END,
+             desde || ' → ' || hacia || ' · ' || motivo
+      FROM transferencias
     """
 
     def ultimos_movimientos(self, pagina=1, por_pagina=6):
@@ -733,6 +743,7 @@ class Nucleo:
             "compra": "compras", "gasto": "gastos",
             "gasto_personal": "gastos_personales", "ingreso": "ingresos",
             "ajuste": "ajustes", "distribucion": "distribuciones",
+            "transferencia": "transferencias",
         }
         tabla = tablas.get(tipo)
         if not tabla:
@@ -879,8 +890,43 @@ class Nucleo:
         return self._anular("ajustes", ajuste_id, motivo)
 
     def distribuir(self, tipo, monto, fecha=None, nota=None):
+        """Compatibilidad con el bot: retiro y ahorro son transferencias."""
         if tipo not in TIPOS_DISTRIBUCION:
             return self._error(f"Tipo desconocido: {tipo}")
+        if tipo == "retiro":
+            return self.transferir("empresa", "bolsillo", "retiro_ganancia",
+                                   monto, fecha=fecha, nota=nota)
+        return self.transferir("empresa", "ahorro", "ahorro",
+                               monto, fecha=fecha, nota=nota)
+
+    def anular_distribucion(self, distribucion_id, motivo=None):
+        """Solo para filas históricas; lo nuevo se anula como transferencia."""
+        return self._anular("distribuciones", distribucion_id, motivo)
+
+    # ------------------------------------------------------------------
+    # Cuentas y transferencias
+    # ------------------------------------------------------------------
+    def saldos(self):
+        filas = self.c.execute(
+            "SELECT cuenta, saldo_clp FROM v_saldos_cuenta").fetchall()
+        return {f["cuenta"]: int(f["saldo_clp"]) for f in filas}
+
+    def saldo_cuenta(self, cuenta):
+        fila = self.c.execute(
+            "SELECT saldo_clp FROM v_saldos_cuenta WHERE cuenta = ?",
+            (cuenta,),
+        ).fetchone()
+        return int(fila[0]) if fila else 0
+
+    def transferir(self, desde, hacia, motivo, monto, fecha=None, nota=None):
+        if desde not in CUENTAS or hacia not in CUENTAS:
+            return self._error("Cuenta desconocida")
+        if desde == hacia:
+            return self._error("No se puede transferir a la misma cuenta")
+        motivo = (motivo or "").strip()
+        permitidos = MOTIVOS_TRANSFERENCIA.get(f"{desde}->{hacia}")
+        if not permitidos or motivo not in permitidos:
+            return self._error("Ese motivo no corresponde a esa transferencia")
         try:
             monto = int(monto)
         except (TypeError, ValueError):
@@ -891,21 +937,25 @@ class Nucleo:
         if not self._fecha_valida(fecha):
             return self._error(f"Fecha inválida: {fecha}")
 
-        caja_antes = self.donde_esta_la_plata()["caja"]
+        saldo_antes = self.saldo_cuenta(desde)
+        if monto > saldo_antes:
+            return self._error(
+                f"En {desde} hay ${saldo_antes}; no puedes mover ${monto}")
         try:
             with self._transaccion():
                 cur = self.c.execute(
-                    "INSERT INTO distribuciones (fecha, tipo, monto_clp, nota, creado_en) "
-                    "VALUES (?,?,?,?,?)",
-                    (fecha, tipo, monto, nota, self.ahora()),
+                    "INSERT INTO transferencias (fecha, desde, hacia, monto_clp, "
+                    "motivo, nota, creado_en) VALUES (?,?,?,?,?,?,?)",
+                    (fecha, desde, hacia, monto, motivo, nota, self.ahora()),
                 )
         except sqlite3.IntegrityError as ex:
             return self._error(str(ex))
-        return {"ok": True, "id": cur.lastrowid,
-                "caja_antes": caja_antes, "excede_caja": monto > caja_antes}
+        return {"ok": True, "id": cur.lastrowid, "saldos": self.saldos(),
+                "saldo_antes": saldo_antes, "saldo_despues": saldo_antes - monto,
+                "caja_antes": saldo_antes, "excede_caja": False}
 
-    def anular_distribucion(self, distribucion_id, motivo=None):
-        return self._anular("distribuciones", distribucion_id, motivo)
+    def anular_transferencia(self, transferencia_id, motivo=None):
+        return self._anular("transferencias", transferencia_id, motivo)
 
     # ------------------------------------------------------------------
     # Consultas
@@ -917,13 +967,16 @@ class Nucleo:
 
     def costo_promedio_con(self, gramos, monto):
         """Costo promedio que quedaría después de una compra, sin escribir nada."""
+        aper = self.c.execute(
+            "SELECT gramos, costo_total_clp FROM apertura_stock WHERE id = 1"
+        ).fetchone()
         total = self.c.execute(
             "SELECT COALESCE(SUM(gramos), 0) AS g, "
             "       COALESCE(SUM(monto_clp), 0) AS m "
             "FROM compras WHERE anulada_en IS NULL"
         ).fetchone()
-        g = total["g"] + int(gramos)
-        m = total["m"] + int(monto)
+        g = (aper["gramos"] if aper else 0) + total["g"] + int(gramos)
+        m = (aper["costo_total_clp"] if aper else 0) + total["m"] + int(monto)
         return int(round(m / g)) if g > 0 else 0
 
     def stock(self):
@@ -931,6 +984,10 @@ class Nucleo:
         costo = self.costo_promedio()
         return {"gramos": gramos, "costo_gramo_clp": costo,
                 "capital_clp": gramos * costo}
+
+    def stock_historico(self):
+        return int(self.c.execute(
+            "SELECT costo_clp FROM v_stock_historico").fetchone()[0])
 
     def caja(self, periodo=None):
         periodo = periodo or self.hoy()[:7]
@@ -940,7 +997,7 @@ class Nucleo:
         if fila:
             return dict(fila)
         return {"periodo": periodo, "entradas": 0, "compras": 0, "gastos": 0,
-                "retiros": 0, "ahorro": 0, "caja": 0}
+                "retiros": 0, "ahorro": 0, "inversiones": 0, "caja": 0}
 
     def ganancia(self, periodo=None):
         periodo = periodo or self.hoy()[:7]
@@ -989,18 +1046,32 @@ class Nucleo:
             "SELECT "
             " (SELECT COALESCE(SUM(monto_clp), 0) FROM ingresos "
             "  WHERE anulada_en IS NULL AND substr(fecha, 1, 7) = ?) AS ingresos, "
-            " (SELECT COALESCE(SUM(monto_clp), 0) FROM distribuciones "
-            "  WHERE tipo = 'retiro' AND anulada_en IS NULL AND substr(fecha, 1, 7) = ?) AS retiros, "
-            " (SELECT COALESCE(SUM(monto_clp), 0) FROM distribuciones "
-            "  WHERE tipo = 'ahorro' AND anulada_en IS NULL AND substr(fecha, 1, 7) = ?) AS ahorro, "
+            " (SELECT COALESCE(SUM(monto_clp), 0) FROM transferencias "
+            "  WHERE anulada_en IS NULL AND desde = 'empresa' AND hacia = 'bolsillo' "
+            "    AND substr(fecha, 1, 7) = ?) AS retiros, "
+            " (SELECT COALESCE(SUM(monto_clp), 0) FROM transferencias "
+            "  WHERE anulada_en IS NULL AND hacia = 'ahorro' "
+            "    AND substr(fecha, 1, 7) = ?) AS ahorro, "
             " (SELECT COALESCE(SUM(monto_clp), 0) FROM gastos_personales "
             "  WHERE anulada_en IS NULL AND substr(fecha, 1, 7) = ?) AS gastos",
             (periodo, periodo, periodo, periodo),
         ).fetchone()
         d = dict(fila)
         d["periodo"] = periodo
-        d["bolsillo_clp"] = d["ingresos"] + d["retiros"] - d["gastos"]
+        flujo = self.c.execute(
+            "SELECT COALESCE(neto_clp, 0) FROM v_flujo_cuenta_mensual "
+            "WHERE cuenta = 'bolsillo' AND periodo = ?", (periodo,)
+        ).fetchone()
+        d["bolsillo_clp"] = int(flujo[0]) if flujo else 0
+        d["bolsillo_saldo_clp"] = self.saldo_cuenta("bolsillo")
         return d
+
+    def cuadre(self):
+        return dict(self.c.execute("SELECT * FROM v_cuadre").fetchone())
+
+    def capital_neto(self):
+        return int(self.c.execute(
+            "SELECT capital_clp FROM v_capital_aportado").fetchone()[0])
 
     def resumen_menu(self):
         hoy = self.hoy()

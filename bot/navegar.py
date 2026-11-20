@@ -163,6 +163,8 @@ def _detalle_movimiento(n, tipo, registro_id):
         detalle = (m.get("categoria") or m.get("proveedor"))
         if tipo == "ajuste":
             detalle = f"{m['tipo']}: {m.get('motivo') or '—'}"
+        elif tipo == "transferencia":
+            detalle = f"{m['desde']} → {m['hacia']} · {m['motivo']}"
         elif tipo == "distribucion":
             detalle = m.get("tipo")
         elif tipo == "ingreso":

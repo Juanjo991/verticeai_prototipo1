@@ -11,4 +11,17 @@ INSERT INTO config (clave, valor) VALUES
   ('alerta_stock',            '1'),
   ('apertura_desde',          '2026-11-19');
 
+INSERT INTO cuentas (codigo, nombre, orden, es_negocio) VALUES
+  ('empresa',  'Empresa',  1, 1),
+  ('bolsillo', 'Bolsillo', 2, 0),
+  ('ahorro',   'Ahorro',   3, 0);
+
+INSERT INTO aperturas (id, fecha, estado, capital_aportado_clp, notas, creada_en)
+VALUES (1, '2026-11-19', 'pendiente', 0, 'Apertura inicial pendiente', datetime('now'));
+
+INSERT INTO apertura_saldos (cuenta, saldo_clp) VALUES
+  ('empresa', 0), ('bolsillo', 0), ('ahorro', 0);
+
+INSERT INTO apertura_stock (id, gramos, costo_total_clp) VALUES (1, 0, 0);
+
 INSERT INTO _migraciones (version, nombre) VALUES (1, 'esquema inicial v1');

@@ -29,6 +29,7 @@ TABLAS = {
     "ingreso": "anular_ingreso",
     "ajuste": "anular_ajuste",
     "distribucion": "anular_distribucion",
+    "transferencia": "anular_transferencia",
     "pago": "anular_pago",
 }
 

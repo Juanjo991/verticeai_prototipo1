@@ -32,6 +32,82 @@ CREATE TABLE _migraciones (
 );
 
 -- ------------------------------------------------------------
+-- cuentas — las tres billeteras del dueño
+-- Empresa es el negocio; bolsillo y ahorro son personales.
+-- Los saldos no se guardan: se derivan de movimientos.
+-- ------------------------------------------------------------
+CREATE TABLE cuentas (
+  codigo     TEXT PRIMARY KEY CHECK (codigo IN ('empresa', 'bolsillo', 'ahorro')),
+  nombre     TEXT NOT NULL,
+  orden      INTEGER NOT NULL UNIQUE,
+  es_negocio INTEGER NOT NULL CHECK (es_negocio IN (0, 1))
+);
+
+-- ------------------------------------------------------------
+-- transferencias — mover plata entre cuentas, no crearla
+-- Una transferencia no cambia la ganancia ni la riqueza total.
+-- ------------------------------------------------------------
+CREATE TABLE transferencias (
+  id               INTEGER PRIMARY KEY,
+  fecha            TEXT NOT NULL,
+  desde            TEXT NOT NULL REFERENCES cuentas(codigo),
+  hacia            TEXT NOT NULL REFERENCES cuentas(codigo),
+  monto_clp        INTEGER NOT NULL CHECK (monto_clp > 0),
+  motivo           TEXT NOT NULL CHECK (trim(motivo) <> ''),
+  nota             TEXT,
+  origen           TEXT NOT NULL DEFAULT 'app'
+                   CHECK (origen IN ('app', 'migracion')),
+  origen_id        INTEGER,
+  anulada_en       TEXT,
+  motivo_anulacion TEXT,
+  creado_en        TEXT NOT NULL,
+  CHECK (desde <> hacia),
+  CHECK (
+    (desde = 'empresa' AND hacia = 'bolsillo'
+      AND motivo IN ('retiro_ganancia', 'devolucion_inversion', 'otro_retiro'))
+    OR (desde = 'bolsillo' AND hacia = 'empresa' AND motivo = 'inversion')
+    OR (desde = 'bolsillo' AND hacia = 'ahorro' AND motivo = 'ahorro')
+    OR (desde = 'ahorro' AND hacia = 'bolsillo' AND motivo = 'desahorro')
+    OR (desde = 'empresa' AND hacia = 'ahorro' AND motivo = 'ahorro')
+    OR (desde = 'ahorro' AND hacia = 'empresa' AND motivo = 'inversion')
+  ),
+  CHECK (anulada_en IS NULL OR
+         (motivo_anulacion IS NOT NULL AND trim(motivo_anulacion) <> '')),
+  UNIQUE (origen, origen_id)
+);
+
+CREATE INDEX ix_transferencias_fecha ON transferencias(fecha);
+CREATE INDEX ix_transferencias_desde ON transferencias(desde, fecha);
+CREATE INDEX ix_transferencias_hacia ON transferencias(hacia, fecha);
+
+-- ------------------------------------------------------------
+-- apertura — con qué arranca el negocio y el dueño
+-- Se carga una vez; mientras esté pendiente, el cuadre se avisa.
+-- ------------------------------------------------------------
+CREATE TABLE aperturas (
+  id                   INTEGER PRIMARY KEY CHECK (id = 1),
+  fecha                TEXT NOT NULL,
+  estado               TEXT NOT NULL DEFAULT 'pendiente'
+                       CHECK (estado IN ('pendiente', 'confirmada')),
+  capital_aportado_clp INTEGER NOT NULL DEFAULT 0 CHECK (capital_aportado_clp >= 0),
+  notas                TEXT,
+  creada_en            TEXT NOT NULL,
+  confirmada_en        TEXT,
+  CHECK (estado = 'pendiente' OR confirmada_en IS NOT NULL)
+);
+
+CREATE TABLE apertura_saldos (
+  cuenta    TEXT PRIMARY KEY REFERENCES cuentas(codigo),
+  saldo_clp INTEGER NOT NULL CHECK (saldo_clp >= 0)
+);
+
+CREATE TABLE apertura_stock (
+  id              INTEGER PRIMARY KEY CHECK (id = 1),
+  gramos          INTEGER NOT NULL CHECK (gramos >= 0),
+  costo_total_clp INTEGER NOT NULL CHECK (costo_total_clp >= 0)
+);
+
+-- ------------------------------------------------------------
 -- personas — ¿quién me compró y de dónde salió?
 --
 -- `alias` es el identificador visible: nombre, apodo o como
@@ -417,26 +493,86 @@ BEGIN
   SELECT RAISE(ABORT, 'Las distribuciones no se borran: se anulan');
 END;
 
+-- Transferencias: solo nacen o se anulan, nunca se editan ni se borran.
+CREATE TRIGGER trg_transferencia_inmutable
+BEFORE UPDATE ON transferencias
+WHEN NOT (
+  OLD.anulada_en IS NULL AND NEW.anulada_en IS NOT NULL
+  AND NEW.motivo_anulacion IS NOT NULL AND trim(NEW.motivo_anulacion) <> ''
+  AND NEW.id IS OLD.id
+  AND NEW.fecha IS OLD.fecha AND NEW.desde IS OLD.desde
+  AND NEW.hacia IS OLD.hacia AND NEW.monto_clp IS OLD.monto_clp
+  AND NEW.motivo IS OLD.motivo AND NEW.nota IS OLD.nota
+  AND NEW.origen IS OLD.origen AND NEW.origen_id IS OLD.origen_id
+  AND NEW.creado_en IS OLD.creado_en
+)
+BEGIN
+  SELECT RAISE(ABORT, 'Una transferencia no se edita: se anula con motivo');
+END;
+
+CREATE TRIGGER trg_transferencia_no_borrar
+BEFORE DELETE ON transferencias
+BEGIN
+  SELECT RAISE(ABORT, 'Las transferencias no se borran: se anulan');
+END;
+
+-- La tabla vieja de distribuciones queda congelada como archivo histórico.
+CREATE TRIGGER trg_distribucion_congelada_insert
+BEFORE INSERT ON distribuciones
+BEGIN
+  SELECT RAISE(ABORT, 'distribuciones quedó congelada: usa transferencias');
+END;
+
+CREATE TRIGGER trg_distribucion_congelada_update
+BEFORE UPDATE ON distribuciones
+BEGIN
+  SELECT RAISE(ABORT, 'distribuciones quedó congelada: usa transferencias');
+END;
+
 -- ============================================================
 -- VISTAS
 -- ============================================================
 
 CREATE VIEW v_costo_promedio AS
-SELECT CASE WHEN COALESCE(SUM(gramos), 0) > 0
-            THEN CAST(ROUND(SUM(monto_clp) * 1.0 / SUM(gramos)) AS INTEGER)
-            ELSE 0 END AS costo_gramo_clp
-FROM compras
-WHERE anulada_en IS NULL;
+SELECT CASE
+  WHEN (COALESCE((SELECT gramos FROM apertura_stock WHERE id = 1), 0)
+        + COALESCE((SELECT SUM(gramos) FROM compras WHERE anulada_en IS NULL), 0)) > 0
+  THEN CAST(ROUND(
+    (COALESCE((SELECT costo_total_clp FROM apertura_stock WHERE id = 1), 0)
+     + COALESCE((SELECT SUM(monto_clp) FROM compras WHERE anulada_en IS NULL), 0)) * 1.0
+    / (COALESCE((SELECT gramos FROM apertura_stock WHERE id = 1), 0)
+       + COALESCE((SELECT SUM(gramos) FROM compras WHERE anulada_en IS NULL), 0))
+  ) AS INTEGER)
+  ELSE 0
+END AS costo_gramo_clp;
 
 CREATE VIEW v_stock_actual AS
 SELECT
-  (SELECT COALESCE(SUM(gramos), 0) FROM compras WHERE anulada_en IS NULL)
+  COALESCE((SELECT gramos FROM apertura_stock WHERE id = 1), 0)
+  + (SELECT COALESCE(SUM(gramos), 0) FROM compras WHERE anulada_en IS NULL)
   - (SELECT COALESCE(SUM(gramos), 0) FROM ventas WHERE estado = 'confirmada')
   - (SELECT COALESCE(SUM(gramos), 0) FROM ajustes
      WHERE tipo = 'faltante' AND anulada_en IS NULL)
   + (SELECT COALESCE(SUM(gramos), 0) FROM ajustes
      WHERE tipo = 'sobrante' AND anulada_en IS NULL)
   AS gramos;
+
+-- Costo histórico remanente: lo que queda después de descargar el costo
+-- congelado de lo vendido y de los ajustes. Es el que usa el cuadre.
+CREATE VIEW v_stock_historico AS
+SELECT
+  COALESCE((SELECT costo_total_clp FROM apertura_stock WHERE id = 1), 0)
+  + (SELECT COALESCE(SUM(monto_clp), 0) FROM compras WHERE anulada_en IS NULL)
+  - (SELECT COALESCE(SUM(costo_total_clp), 0) FROM ventas WHERE estado = 'confirmada')
+  - (SELECT COALESCE(SUM(costo_total_clp), 0) FROM ajustes
+     WHERE tipo = 'faltante' AND anulada_en IS NULL)
+  + (SELECT COALESCE(SUM(costo_total_clp), 0) FROM ajustes
+     WHERE tipo = 'sobrante' AND anulada_en IS NULL)
+  AS costo_clp;
+
+CREATE VIEW v_stock_promedio AS
+SELECT (SELECT gramos FROM v_stock_actual)
+       * (SELECT costo_gramo_clp FROM v_costo_promedio) AS costo_clp;
 
 CREATE VIEW v_ventas_mensuales AS
 SELECT substr(fecha, 1, 7) AS periodo,
@@ -483,15 +619,17 @@ WITH periodos AS (
   SELECT DISTINCT substr(fecha, 1, 7) AS periodo FROM pagos WHERE anulada_en IS NULL
   UNION SELECT DISTINCT substr(fecha, 1, 7) FROM compras WHERE anulada_en IS NULL
   UNION SELECT DISTINCT substr(fecha, 1, 7) FROM gastos WHERE anulada_en IS NULL
-  UNION SELECT DISTINCT substr(fecha, 1, 7) FROM distribuciones WHERE anulada_en IS NULL
+  UNION SELECT DISTINCT substr(fecha, 1, 7) FROM transferencias WHERE anulada_en IS NULL
 )
 SELECT p.periodo, COALESCE(e.entradas, 0) AS entradas,
        COALESCE(c.compras, 0) AS compras,
        COALESCE(g.gastos, 0)  AS gastos,
-       COALESCE(d.retiros, 0) AS retiros,
-       COALESCE(d.ahorro, 0)  AS ahorro,
-       COALESCE(e.entradas, 0) - COALESCE(c.compras, 0) - COALESCE(g.gastos, 0)
-         - COALESCE(d.retiros, 0) - COALESCE(d.ahorro, 0) AS caja
+       COALESCE(t.retiros, 0) AS retiros,
+       COALESCE(t.ahorro, 0)  AS ahorro,
+       COALESCE(t.inversiones, 0) AS inversiones,
+       COALESCE(e.entradas, 0) + COALESCE(t.inversiones, 0)
+         - COALESCE(c.compras, 0) - COALESCE(g.gastos, 0)
+         - COALESCE(t.retiros, 0) - COALESCE(t.ahorro, 0) AS caja
 FROM periodos p
 LEFT JOIN (SELECT substr(fecha, 1, 7) AS periodo, SUM(monto_clp) AS entradas
            FROM pagos WHERE anulada_en IS NULL GROUP BY periodo) e ON e.periodo = p.periodo
@@ -500,9 +638,14 @@ LEFT JOIN (SELECT substr(fecha, 1, 7) AS periodo, SUM(monto_clp) AS compras
 LEFT JOIN (SELECT substr(fecha, 1, 7) AS periodo, SUM(monto_clp) AS gastos
            FROM gastos WHERE anulada_en IS NULL GROUP BY periodo) g ON g.periodo = p.periodo
 LEFT JOIN (SELECT substr(fecha, 1, 7) AS periodo,
-                  SUM(CASE WHEN tipo = 'retiro' THEN monto_clp ELSE 0 END) AS retiros,
-                  SUM(CASE WHEN tipo = 'ahorro' THEN monto_clp ELSE 0 END) AS ahorro
-           FROM distribuciones WHERE anulada_en IS NULL GROUP BY periodo) d ON d.periodo = p.periodo;
+                  SUM(CASE WHEN desde = 'empresa' AND hacia = 'bolsillo'
+                           THEN monto_clp ELSE 0 END) AS retiros,
+                  SUM(CASE WHEN desde = 'empresa' AND hacia = 'ahorro'
+                           THEN monto_clp ELSE 0 END) AS ahorro,
+                  SUM(CASE WHEN desde IN ('bolsillo', 'ahorro') AND hacia = 'empresa'
+                           THEN monto_clp ELSE 0 END) AS inversiones
+           FROM transferencias WHERE anulada_en IS NULL GROUP BY periodo) t
+  ON t.periodo = p.periodo;
 
 CREATE VIEW v_por_cobrar AS
 SELECT v.id AS venta_id, v.persona_id, v.fecha, p.alias, v.monto_clp,
@@ -528,22 +671,118 @@ LEFT JOIN ventas v ON v.persona_id = p.id AND v.estado = 'confirmada'
 WHERE p.eliminado_en IS NULL
 GROUP BY p.id;
 
-CREATE VIEW v_donde_esta_la_plata AS
-WITH d AS (
+-- Un solo lugar donde cada movimiento se mapea a una cuenta.
+-- No incluye ventas ni ajustes: no mueven caja.
+CREATE VIEW v_movimientos_cuenta AS
+SELECT 'empresa' AS cuenta, +1 AS signo, monto_clp, fecha, 'pago' AS tipo, id AS origen_id
+FROM pagos WHERE anulada_en IS NULL
+UNION ALL
+SELECT 'empresa', -1, monto_clp, fecha, 'compra', id
+FROM compras WHERE anulada_en IS NULL
+UNION ALL
+SELECT 'empresa', -1, monto_clp, fecha, 'gasto', id
+FROM gastos WHERE anulada_en IS NULL
+UNION ALL
+SELECT 'bolsillo', +1, monto_clp, fecha, 'ingreso', id
+FROM ingresos WHERE anulada_en IS NULL
+UNION ALL
+SELECT 'bolsillo', -1, monto_clp, fecha, 'gasto_personal', id
+FROM gastos_personales WHERE anulada_en IS NULL
+UNION ALL
+SELECT desde, -1, monto_clp, fecha, 'transferencia', id
+FROM transferencias WHERE anulada_en IS NULL
+UNION ALL
+SELECT hacia, +1, monto_clp, fecha, 'transferencia', id
+FROM transferencias WHERE anulada_en IS NULL;
+
+CREATE VIEW v_saldos_cuenta AS
+SELECT c.codigo AS cuenta, c.nombre, c.es_negocio,
+       COALESCE((SELECT s.saldo_clp FROM apertura_saldos s
+                 WHERE s.cuenta = c.codigo), 0)
+       + COALESCE((SELECT SUM(m.signo * m.monto_clp)
+                   FROM v_movimientos_cuenta m
+                   WHERE m.cuenta = c.codigo), 0) AS saldo_clp
+FROM cuentas c;
+
+CREATE VIEW v_flujo_cuenta_mensual AS
+SELECT cuenta,
+       substr(fecha, 1, 7) AS periodo,
+       SUM(CASE WHEN signo = +1 THEN monto_clp ELSE 0 END) AS entradas_clp,
+       SUM(CASE WHEN signo = -1 THEN monto_clp ELSE 0 END) AS salidas_clp,
+       SUM(signo * monto_clp) AS neto_clp
+FROM v_movimientos_cuenta
+GROUP BY cuenta, periodo;
+
+-- Capital aportado neto: plata del dueño que entró a la empresa y no se devolvió.
+CREATE VIEW v_capital_aportado AS
+SELECT COALESCE(SUM(
+  CASE WHEN motivo = 'inversion' THEN monto_clp
+       WHEN motivo = 'devolucion_inversion' THEN -monto_clp
+       ELSE 0 END), 0) AS capital_clp
+FROM transferencias
+WHERE anulada_en IS NULL;
+
+-- Utilidad retenida: ganancia acumulada menos consumo y retiros de utilidad.
+CREATE VIEW v_utilidad_retenida AS
+SELECT
+  (SELECT COALESCE(SUM(monto_clp - costo_total_clp), 0)
+   FROM ventas WHERE estado = 'confirmada')
+  - (SELECT COALESCE(SUM(monto_clp), 0)
+     FROM gastos WHERE anulada_en IS NULL)
+  - (SELECT COALESCE(SUM(CASE WHEN tipo = 'faltante' THEN costo_total_clp
+                              ELSE -costo_total_clp END), 0)
+     FROM ajustes WHERE anulada_en IS NULL)
+  - (SELECT COALESCE(SUM(CASE
+       WHEN desde = 'empresa' AND motivo IN ('retiro_ganancia', 'otro_retiro')
+         THEN monto_clp
+       WHEN desde = 'empresa' AND hacia = 'ahorro' AND motivo = 'ahorro'
+         THEN monto_clp
+       ELSE 0 END), 0)
+     FROM transferencias WHERE anulada_en IS NULL)
+  AS utilidad_clp;
+
+CREATE VIEW v_cuadre AS
+WITH a AS (
   SELECT
-    (SELECT COALESCE(SUM(monto_clp), 0) FROM pagos WHERE anulada_en IS NULL)
-    - (SELECT COALESCE(SUM(monto_clp), 0) FROM compras WHERE anulada_en IS NULL)
-    - (SELECT COALESCE(SUM(monto_clp), 0) FROM gastos WHERE anulada_en IS NULL)
-    - (SELECT COALESCE(SUM(monto_clp), 0) FROM distribuciones WHERE anulada_en IS NULL) AS caja,
-    (SELECT gramos FROM v_stock_actual)
-      * (SELECT costo_gramo_clp FROM v_costo_promedio) AS stock,
-    (SELECT COALESCE(SUM(saldo), 0) FROM v_por_cobrar) AS por_cobrar,
-    (SELECT COALESCE(SUM(monto_clp), 0) FROM distribuciones
-     WHERE tipo = 'ahorro' AND anulada_en IS NULL) AS ahorro
+    (SELECT saldo_clp FROM v_saldos_cuenta WHERE cuenta = 'empresa') AS empresa,
+    (SELECT costo_clp FROM v_stock_historico) AS stock,
+    (SELECT COALESCE(SUM(saldo), 0) FROM v_por_cobrar) AS por_cobrar
+), c AS (
+  SELECT (SELECT capital_clp FROM v_capital_aportado) AS capital,
+         (SELECT utilidad_clp FROM v_utilidad_retenida) AS utilidad
 )
-SELECT caja, stock, por_cobrar, ahorro,
-       caja + stock + por_cobrar + ahorro AS total
-FROM d;
+SELECT a.empresa, a.stock, a.por_cobrar,
+       a.empresa + a.stock + a.por_cobrar AS activos,
+       c.capital, c.utilidad,
+       a.empresa + a.stock + a.por_cobrar - c.capital - c.utilidad AS diferencia
+FROM a, c;
+
+CREATE VIEW v_donde_esta_la_plata AS
+SELECT
+  (SELECT saldo_clp FROM v_saldos_cuenta WHERE cuenta = 'empresa') AS empresa,
+  (SELECT saldo_clp FROM v_saldos_cuenta WHERE cuenta = 'bolsillo') AS bolsillo,
+  (SELECT saldo_clp FROM v_saldos_cuenta WHERE cuenta = 'ahorro') AS ahorro,
+  (SELECT costo_clp FROM v_stock_historico) AS stock_historico,
+  (SELECT costo_clp FROM v_stock_promedio) AS stock_promedio,
+  (SELECT COALESCE(SUM(saldo), 0) FROM v_por_cobrar) AS por_cobrar,
+  (SELECT saldo_clp FROM v_saldos_cuenta WHERE cuenta = 'empresa')
+    + (SELECT saldo_clp FROM v_saldos_cuenta WHERE cuenta = 'bolsillo')
+    + (SELECT saldo_clp FROM v_saldos_cuenta WHERE cuenta = 'ahorro')
+    + (SELECT costo_clp FROM v_stock_historico)
+    + (SELECT COALESCE(SUM(saldo), 0) FROM v_por_cobrar) AS total,
+  (SELECT saldo_clp FROM v_saldos_cuenta WHERE cuenta = 'empresa') AS caja,
+  (SELECT costo_clp FROM v_stock_historico) AS stock;
+
+-- La red de seguridad: una transferencia no puede dejar la cuenta de origen
+-- en negativo. Se crea después de las vistas, porque las consulta.
+CREATE TRIGGER trg_transferencia_saldo
+BEFORE INSERT ON transferencias
+WHEN NEW.anulada_en IS NULL
+BEGIN
+  SELECT RAISE(ABORT, 'Saldo insuficiente en la cuenta de origen')
+  WHERE NEW.monto_clp > COALESCE(
+    (SELECT saldo_clp FROM v_saldos_cuenta WHERE cuenta = NEW.desde), 0);
+END;
 
 CREATE VIEW v_pedidos AS
 SELECT v.id, v.persona_id, p.alias, v.fecha AS fecha_pedido,

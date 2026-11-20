@@ -8,7 +8,7 @@ Python y SQLite. No hay IA ni web todavía.
 
 ```bash
 python3 crear_db.py                              # crea negocio.db
-python3 -m unittest discover -s tests -t . -v     # 111 pruebas
+python3 -m unittest discover -s tests -t . -v     # 118 pruebas
 python3 -m bot.simular                           # prueba la conversación sin Telegram
 ./.venv/bin/python -m bot.app --check            # valida token, chat y base
 ./.venv/bin/python -m bot.app                    # arranca el bot
@@ -18,7 +18,7 @@ Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
 
 ## Estructura
 
-- `esquema.sql` — la verdad del modelo: 11 tablas, 9 vistas, 20 triggers.
+- `esquema.sql` — la verdad del modelo: 16 tablas, 17 vistas, 25 triggers.
 - `nucleo.py` — toda la lectura y escritura. El bot no tiene SQL.
 - `reportes.py` — compone las respuestas; llama al núcleo, no a SQL.
 - `bot/app.py` — el único archivo que conoce Telegram: autorización, edición y reinicio.
@@ -53,6 +53,10 @@ Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
   ganancia.
 - Todo movimiento de plata se anula con motivo; nada se borra. La base impone
   que los movimientos solo nazcan o se anulen: no se editan ni se resucitan.
+- Tres cuentas: Empresa, Bolsillo y Ahorro. Saldos derivados, nunca guardados.
+  Las transferencias mueven plata y no cambian la ganancia ni el total.
+- El ahorro es personal; la inversión del dueño es capital, no deuda.
+- El stock va a costo histórico en el cuadre y a promedio en la pantalla.
 - Toda escritura del núcleo es todo-o-nada: ante cualquier error se deshace.
 - Los sellos de tiempo van en la zona horaria del negocio (`ahora()`), nunca
   en la del servidor.

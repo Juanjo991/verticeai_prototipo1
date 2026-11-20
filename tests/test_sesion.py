@@ -184,6 +184,28 @@ class PersonalYNegocio(Base):
         self.boton("personal:guardar")
         self.assertEqual(self.n.resumen_personal()["gastos"], 3000)
 
+    def test_retiro_y_anulacion(self):
+        self.n.registrar_venta(gramos=500, monto=10000, fecha=self.n.hoy())
+        self.boton("ir:personal")
+        self.boton("personal:retiro")
+        self.texto("1000")
+        r = self.boton("personal:guardar")
+        self.assertIn("Retiraste", r["texto"])
+        cb = [c for c, _ in r["botones"] if c.startswith("anular:transferencia:")][0]
+        self.assertEqual(self.n.saldo_cuenta("bolsillo"), 1000)
+        self.boton(cb)
+        self.boton("anular:motivo:tipeo")
+        self.assertEqual(self.n.saldo_cuenta("bolsillo"), 0)
+
+    def test_ahorro(self):
+        self.n.registrar_venta(gramos=500, monto=10000, fecha=self.n.hoy())
+        self.boton("ir:personal")
+        self.boton("personal:ahorro")
+        self.texto("1000")
+        r = self.boton("personal:guardar")
+        self.assertIn("Ahorraste", r["texto"])
+        self.assertEqual(self.n.saldo_cuenta("ahorro"), 1000)
+
     def test_pantallas_del_negocio(self):
         self.boton("ir:negocio")
         r = self.boton("negocio:mes")
