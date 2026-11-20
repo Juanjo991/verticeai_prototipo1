@@ -8,7 +8,7 @@ determinístico. Todavía no hay IA ni web.
 
 ```bash
 python3 crear_db.py                                  # crea negocio.db
-python3 -m unittest discover -s tests -t . -v         # 105 pruebas
+python3 -m unittest discover -s tests -t . -v         # 111 pruebas
 python3 -m bot.simular                               # conversación sin Telegram
 python3 scripts/datos_prueba.py                      # datos de dos meses (una vez)
 ```
@@ -72,6 +72,8 @@ agrega unos datos del día y deja la base con 43 ventas y 4 pedidos.
   ganancia.
 - Todo movimiento de plata se anula con motivo; nada se borra. La base lo
   impone: los movimientos no se editan, no se resucitan y no se borran.
+- La venta confirmada es inmutable también en identidad y auditoría; el número
+  de venta del mes se guarda y no cambia al anular otra.
 - Los sellos de tiempo (creación, edición, anulación) van en la zona horaria
   del negocio, nunca en la del servidor.
 - El stock es una suma: compras − ventas confirmadas ± ajustes.
@@ -80,7 +82,7 @@ agrega unos datos del día y deja la base con 43 ventas y 4 pedidos.
 ## Estado
 
 Bot completo con todos los flujos y pantallas, anulación con motivo desde el
-resultado o desde "Movimientos", 105 pruebas en verde y la base con datos de
+resultado o desde "Movimientos", 111 pruebas en verde y la base con datos de
 prueba. Auditoría externa del 2026-11-20 corregida (transacciones, guardias de
 la base, sin fecha, sellos de tiempo, simulador). Pendiente antes de entregar:
 rotar el token, dejarlo como servicio systemd, probar un respaldo y definir la

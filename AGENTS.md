@@ -8,7 +8,7 @@ Python y SQLite. No hay IA ni web todavía.
 
 ```bash
 python3 crear_db.py                              # crea negocio.db
-python3 -m unittest discover -s tests -t . -v     # 105 pruebas
+python3 -m unittest discover -s tests -t . -v     # 111 pruebas
 python3 -m bot.simular                           # prueba la conversación sin Telegram
 ./.venv/bin/python -m bot.app --check            # valida token, chat y base
 ./.venv/bin/python -m bot.app                    # arranca el bot
@@ -44,7 +44,9 @@ Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
 - Un solo producto; las cantidades van en **gramos enteros**.
 - La venta es `gramos + monto`; el costo se congela al confirmar.
 - `fecha` es la venta real; `fecha_entrega` es la promesa del pedido.
-- `borrador` se edita; `confirmada` no; `anulada` no cuenta.
+- `borrador` se edita; `confirmada` no; `anulada` no cuenta. La confirmada es
+  inmutable también en identidad y auditoría, y el número de venta del mes se
+  guarda para que no cambie al anular otra.
 - La venta es ingreso; el pago es caja. Fiado exige cliente.
 - La compra no es gasto; el gasto personal no es gasto del negocio.
 - La merma y el consumo personal bajan el stock y se muestran aparte; no restan la

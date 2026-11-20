@@ -84,7 +84,8 @@ class OtrosCaptura(Base):
     def test_gasto(self):
         self.boton("a:gasto")
         self.boton("gasto:cat:transporte")
-        self.texto("1000")
+        r = self.texto("1000")
+        self.assertIn("Caja del negocio", r["texto"])
         r = self.boton("gasto:guardar")
         self.assertIn("Gastos del mes", r["texto"])
         self.assertEqual(self.n.ganancia()["gastos"], 1000)

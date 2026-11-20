@@ -71,6 +71,7 @@ CREATE TABLE ventas (
   forma_pago       TEXT CHECK (forma_pago IN ('efectivo', 'transferencia', 'fiado')),
   estado           TEXT NOT NULL DEFAULT 'confirmada'
                    CHECK (estado IN ('borrador', 'confirmada', 'anulada')),
+  numero_mes       INTEGER,
   motivo_anulacion TEXT,
   creada_en        TEXT NOT NULL DEFAULT (datetime('now')),
   actualizada_en   TEXT
@@ -79,6 +80,9 @@ CREATE TABLE ventas (
 CREATE INDEX ix_ventas_persona ON ventas(persona_id, fecha);
 CREATE INDEX ix_ventas_fecha   ON ventas(fecha);
 CREATE INDEX ix_ventas_entrega ON ventas(fecha_entrega) WHERE estado = 'borrador';
+CREATE UNIQUE INDEX ux_ventas_numero_mes
+  ON ventas(substr(fecha, 1, 7), numero_mes)
+  WHERE numero_mes IS NOT NULL;
 
 -- ------------------------------------------------------------
 -- pagos — ¿me pagó o quedó debiendo?
@@ -196,13 +200,30 @@ CREATE TABLE distribuciones (
 -- ============================================================
 
 CREATE TRIGGER trg_venta_inmutable
-BEFORE UPDATE OF persona_id, fecha, fecha_entrega, gramos, monto_clp,
-                 costo_total_clp, forma_pago
-ON ventas
-WHEN OLD.estado <> 'borrador'
+BEFORE UPDATE ON ventas
+WHEN NOT (
+  NEW.id IS OLD.id
+  AND NEW.creada_en IS OLD.creada_en
+  AND (
+    OLD.estado = 'borrador'
+    OR (
+      OLD.estado = 'confirmada' AND NEW.estado = 'anulada'
+      AND NEW.motivo_anulacion IS NOT NULL
+      AND trim(NEW.motivo_anulacion) <> ''
+      AND NEW.persona_id IS OLD.persona_id
+      AND NEW.fecha IS OLD.fecha
+      AND NEW.fecha_entrega IS OLD.fecha_entrega
+      AND NEW.gramos IS OLD.gramos
+      AND NEW.monto_clp IS OLD.monto_clp
+      AND NEW.costo_total_clp IS OLD.costo_total_clp
+      AND NEW.forma_pago IS OLD.forma_pago
+      AND NEW.numero_mes IS OLD.numero_mes
+    )
+  )
+)
 BEGIN
   SELECT RAISE(ABORT,
-    'Una venta confirmada no se edita: anúlala y registra de nuevo');
+    'Una venta confirmada no se edita: se anula con motivo y se registra de nuevo');
 END;
 
 CREATE TRIGGER trg_venta_no_vuelve
@@ -266,6 +287,8 @@ CREATE TRIGGER trg_pago_inmutable
 BEFORE UPDATE ON pagos
 WHEN NOT (
   OLD.anulada_en IS NULL AND NEW.anulada_en IS NOT NULL
+  AND NEW.motivo_anulacion IS NOT NULL AND trim(NEW.motivo_anulacion) <> ''
+  AND NEW.id IS OLD.id
   AND NEW.venta_id IS OLD.venta_id AND NEW.fecha IS OLD.fecha
   AND NEW.monto_clp IS OLD.monto_clp AND NEW.medio IS OLD.medio
   AND NEW.creado_en IS OLD.creado_en
@@ -278,6 +301,8 @@ CREATE TRIGGER trg_compra_inmutable
 BEFORE UPDATE ON compras
 WHEN NOT (
   OLD.anulada_en IS NULL AND NEW.anulada_en IS NOT NULL
+  AND NEW.motivo_anulacion IS NOT NULL AND trim(NEW.motivo_anulacion) <> ''
+  AND NEW.id IS OLD.id
   AND NEW.fecha IS OLD.fecha AND NEW.gramos IS OLD.gramos
   AND NEW.monto_clp IS OLD.monto_clp AND NEW.proveedor IS OLD.proveedor
   AND NEW.nota IS OLD.nota AND NEW.creado_en IS OLD.creado_en
@@ -290,6 +315,8 @@ CREATE TRIGGER trg_gasto_inmutable
 BEFORE UPDATE ON gastos
 WHEN NOT (
   OLD.anulada_en IS NULL AND NEW.anulada_en IS NOT NULL
+  AND NEW.motivo_anulacion IS NOT NULL AND trim(NEW.motivo_anulacion) <> ''
+  AND NEW.id IS OLD.id
   AND NEW.fecha IS OLD.fecha AND NEW.categoria IS OLD.categoria
   AND NEW.monto_clp IS OLD.monto_clp AND NEW.nota IS OLD.nota
   AND NEW.creado_en IS OLD.creado_en
@@ -302,6 +329,8 @@ CREATE TRIGGER trg_gasto_personal_inmutable
 BEFORE UPDATE ON gastos_personales
 WHEN NOT (
   OLD.anulada_en IS NULL AND NEW.anulada_en IS NOT NULL
+  AND NEW.motivo_anulacion IS NOT NULL AND trim(NEW.motivo_anulacion) <> ''
+  AND NEW.id IS OLD.id
   AND NEW.fecha IS OLD.fecha AND NEW.categoria IS OLD.categoria
   AND NEW.monto_clp IS OLD.monto_clp AND NEW.nota IS OLD.nota
   AND NEW.creado_en IS OLD.creado_en
@@ -314,6 +343,8 @@ CREATE TRIGGER trg_ingreso_inmutable
 BEFORE UPDATE ON ingresos
 WHEN NOT (
   OLD.anulada_en IS NULL AND NEW.anulada_en IS NOT NULL
+  AND NEW.motivo_anulacion IS NOT NULL AND trim(NEW.motivo_anulacion) <> ''
+  AND NEW.id IS OLD.id
   AND NEW.fecha IS OLD.fecha AND NEW.tipo IS OLD.tipo
   AND NEW.monto_clp IS OLD.monto_clp AND NEW.nota IS OLD.nota
   AND NEW.creado_en IS OLD.creado_en
@@ -326,6 +357,8 @@ CREATE TRIGGER trg_ajuste_inmutable
 BEFORE UPDATE ON ajustes
 WHEN NOT (
   OLD.anulada_en IS NULL AND NEW.anulada_en IS NOT NULL
+  AND NEW.motivo_anulacion IS NOT NULL AND trim(NEW.motivo_anulacion) <> ''
+  AND NEW.id IS OLD.id
   AND NEW.fecha IS OLD.fecha AND NEW.tipo IS OLD.tipo
   AND NEW.gramos IS OLD.gramos AND NEW.costo_total_clp IS OLD.costo_total_clp
   AND NEW.motivo IS OLD.motivo AND NEW.creado_en IS OLD.creado_en
@@ -338,6 +371,8 @@ CREATE TRIGGER trg_distribucion_inmutable
 BEFORE UPDATE ON distribuciones
 WHEN NOT (
   OLD.anulada_en IS NULL AND NEW.anulada_en IS NOT NULL
+  AND NEW.motivo_anulacion IS NOT NULL AND trim(NEW.motivo_anulacion) <> ''
+  AND NEW.id IS OLD.id
   AND NEW.fecha IS OLD.fecha AND NEW.tipo IS OLD.tipo
   AND NEW.monto_clp IS OLD.monto_clp AND NEW.nota IS OLD.nota
   AND NEW.creado_en IS OLD.creado_en

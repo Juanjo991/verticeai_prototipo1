@@ -417,6 +417,10 @@ class Guardias(Base):
         self._rechaza("UPDATE pagos SET venta_id = 999 WHERE id = ?",
                       (self.p["pago_id"],))
 
+    def test_pago_no_cambia_de_id(self):
+        self._rechaza("UPDATE pagos SET id = 999 WHERE id = ?",
+                      (self.p["pago_id"],))
+
     def test_pago_anulado_no_resucita(self):
         self.assertTrue(self.n.anular_pago(self.p["pago_id"], "devolución")["ok"])
         self._rechaza("UPDATE pagos SET anulada_en = NULL WHERE id = ?",
@@ -504,6 +508,63 @@ class Historial(Base):
         v = self.n.registrar_venta(gramos=100, monto=2000, fecha="2026-11-06")
         self.assertEqual(self.n.movimiento("venta", v["venta_id"])["gramos"], 100)
         self.assertIsNone(self.n.movimiento("tipo_inexistente", 1))
+
+
+class Fase0(Base):
+    """Guardias que la web necesita: motivo obligatorio, venta inmutable y número estable."""
+
+    def test_anular_sin_motivo_falla_en_todas_las_tablas(self):
+        self.n.registrar_compra(1000, 8000, fecha="2026-11-01")
+        v = self.n.registrar_venta(gramos=100, monto=2000, fecha="2026-11-05")
+        g = self.n.registrar_gasto("transporte", 1000, fecha="2026-11-06")
+        self.assertFalse(self.n.anular_venta(v["venta_id"])["ok"])
+        self.assertFalse(self.n.anular_venta(v["venta_id"], "   ")["ok"])
+        self.assertFalse(self.n.anular_compra(1, None)["ok"])
+        self.assertFalse(self.n.anular_gasto(g["id"], "")["ok"])
+        self.assertEqual(self.n.venta(v["venta_id"])["estado"], "confirmada")
+        self.assertIsNone(self.n.venta(v["venta_id"])["motivo_anulacion"])
+
+    def test_venta_inmutable_incluye_identidad_y_auditoria(self):
+        v = self.n.registrar_venta(gramos=100, monto=2000, fecha="2026-11-05")
+        for sql in (
+            "UPDATE ventas SET id = 90000 WHERE id = ?",
+            "UPDATE ventas SET creada_en = '1999-01-01' WHERE id = ?",
+            "UPDATE ventas SET actualizada_en = '1999-01-01' WHERE id = ?",
+            "UPDATE ventas SET numero_mes = 99 WHERE id = ?",
+        ):
+            with self.assertRaises(sqlite3.IntegrityError):
+                self.n.c.execute(sql, (v["venta_id"],))
+            self.n.c.rollback()
+
+    def test_venta_anulada_no_se_reescribe(self):
+        v = self.n.registrar_venta(gramos=100, monto=2000, fecha="2026-11-05")
+        self.assertTrue(self.n.anular_venta(v["venta_id"], "error de tipeo")["ok"])
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.n.c.execute(
+                "UPDATE ventas SET motivo_anulacion = 'otra cosa' WHERE id = ?",
+                (v["venta_id"],))
+        self.n.c.rollback()
+
+    def test_numero_de_mes_no_baila_al_anular(self):
+        a = self.n.registrar_venta(gramos=10, monto=2000, fecha="2026-11-05")
+        b = self.n.registrar_venta(gramos=10, monto=2000, fecha="2026-11-06")
+        c = self.n.registrar_venta(gramos=10, monto=2000, fecha="2026-11-07")
+        self.assertEqual((a["numero_mes"], b["numero_mes"], c["numero_mes"]), (1, 2, 3))
+        self.assertTrue(self.n.anular_venta(a["venta_id"], "duplicada")["ok"])
+        self.assertEqual(self.n.numero_mes(b["venta_id"]), 2)
+        self.assertEqual(self.n.numero_mes(c["venta_id"]), 3)
+        d = self.n.registrar_venta(gramos=10, monto=2000, fecha="2026-11-08")
+        self.assertEqual(d["numero_mes"], 4)
+
+    def test_confirmar_pedido_asigna_numero(self):
+        pid = self.persona()
+        p = self.n.crear_pedido(persona_id=pid, gramos=100, monto=2000,
+                                fecha_entrega="2026-12-05")
+        self.assertIsNone(self.n.numero_mes(p["venta_id"]))
+        c = self.n.confirmar_pedido(p["venta_id"], "efectivo",
+                                    fecha_venta="2026-12-05")
+        self.assertEqual(c["numero_mes"], 1)
+        self.assertEqual(self.n.numero_mes(p["venta_id"]), 1)
 
 
 if __name__ == "__main__":

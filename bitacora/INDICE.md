@@ -33,3 +33,4 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [2026-11-19](sesiones/2026-11-19-bot-completo.md) | Bot completo |
 | [2026-11-20](sesiones/2026-11-20-traspaso.md) | Traspaso para el siguiente chat |
 | [2026-11-20](sesiones/2026-11-20-auditoria-y-correcciones.md) | Auditoría externa y correcciones A/B |
+| [2026-11-20](sesiones/2026-11-20-fase0-guardias.md) | Fase 0: guardias para la web |

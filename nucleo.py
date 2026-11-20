@@ -146,6 +146,9 @@ class Nucleo:
     def _anular(self, tabla, registro_id, motivo):
         if tabla not in TABLAS_ANULABLES:
             return self._error(f"Tabla no anulable: {tabla}")
+        motivo = (motivo or "").strip()
+        if not motivo:
+            return self._error("El motivo de anulación no puede estar vacío")
         try:
             with self._transaccion():
                 cur = self.c.execute(
@@ -351,14 +354,16 @@ class Nucleo:
 
         try:
             with self._transaccion():
+                numero = (self._siguiente_numero_mes(fecha)
+                          if estado == "confirmada" else None)
                 cur = self.c.execute(
                     "INSERT INTO ventas (persona_id, fecha, fecha_entrega, gramos, "
-                    "monto_clp, costo_total_clp, forma_pago, estado, creada_en) "
-                    "VALUES (?,?,?,?,?,?,?,?,?)",
+                    "monto_clp, costo_total_clp, forma_pago, estado, numero_mes, "
+                    "creada_en) VALUES (?,?,?,?,?,?,?,?,?,?)",
                     (persona_id, fecha, None, calc["gramos"], calc["monto_clp"],
                      calc["costo_total_clp"],
                      forma_pago if estado == "confirmada" else None, estado,
-                     self.ahora()),
+                     numero, self.ahora()),
                 )
                 venta_id = cur.lastrowid
                 if estado == "confirmada" and forma_pago != "fiado" and calc["monto_clp"] > 0:
@@ -371,17 +376,22 @@ class Nucleo:
             return self._error(str(ex))
 
         return {"ok": True, "venta_id": venta_id,
-                "numero_mes": self.numero_mes(venta_id), **calc}
+                "numero_mes": numero, **calc}
+
+    def _siguiente_numero_mes(self, fecha):
+        """Siguiente número del mes, dentro de la transacción."""
+        fila = self.c.execute(
+            "SELECT COALESCE(MAX(numero_mes), 0) FROM ventas "
+            "WHERE substr(fecha, 1, 7) = ?",
+            (fecha[:7],),
+        ).fetchone()
+        return int(fila[0]) + 1
 
     def numero_mes(self, venta_id):
         v = self._venta(venta_id)
         if not v or v["estado"] != "confirmada":
             return None
-        return self.c.execute(
-            "SELECT COUNT(*) FROM ventas "
-            "WHERE estado = 'confirmada' AND substr(fecha, 1, 7) = ? AND id <= ?",
-            (v["fecha"][:7], venta_id),
-        ).fetchone()[0]
+        return v["numero_mes"]
 
     def crear_pedido(self, persona_id=None, gramos=None, monto=None,
                      fecha_entrega=None, fecha=None):
@@ -480,11 +490,12 @@ class Nucleo:
 
         try:
             with self._transaccion():
+                numero = self._siguiente_numero_mes(fecha)
                 self.c.execute(
                     "UPDATE ventas SET fecha = ?, estado = 'confirmada', "
-                    "costo_total_clp = ?, forma_pago = ?, actualizada_en = ? "
-                    "WHERE id = ?",
-                    (fecha, calc["costo_total_clp"], forma_pago,
+                    "costo_total_clp = ?, forma_pago = ?, numero_mes = ?, "
+                    "actualizada_en = ? WHERE id = ?",
+                    (fecha, calc["costo_total_clp"], forma_pago, numero,
                      self.ahora(), venta_id),
                 )
                 if forma_pago != "fiado" and v["monto_clp"] > 0:
@@ -497,7 +508,7 @@ class Nucleo:
             return self._error(str(ex))
 
         return {"ok": True, "venta_id": venta_id,
-                "numero_mes": self.numero_mes(venta_id), **calc}
+                "numero_mes": numero, **calc}
 
     def anular_venta(self, venta_id, motivo=None):
         v = self._venta(venta_id)
@@ -505,6 +516,9 @@ class Nucleo:
             return self._error("No existe esa venta")
         if v["estado"] == "anulada":
             return self._error("Esa venta ya está anulada")
+        motivo = (motivo or "").strip()
+        if not motivo:
+            return self._error("El motivo de anulación no puede estar vacío")
         try:
             with self._transaccion():
                 self.c.execute(

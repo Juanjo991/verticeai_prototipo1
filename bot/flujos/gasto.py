@@ -24,9 +24,9 @@ def _pedir_monto(estado):
 
 def _confirmar(n, estado):
     d = estado["datos"]
-    caja = n.caja()["caja"]
+    caja = n.donde_esta_la_plata()["caja"]
     texto = (f"Gasto de {pesos(d['monto'])} en {NOMBRES[d['categoria']]}.\n"
-             f"Caja del mes: {pesos(caja)} → {pesos(caja - d['monto'])}.")
+             f"Caja del negocio: {pesos(caja)} → {pesos(caja - d['monto'])}.")
     if d.get("nota"):
         texto += f"\nNota: {d['nota']}."
     return estados.respuesta(
