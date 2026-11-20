@@ -18,6 +18,7 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [0009](decisiones/0009-tabaco.md) | 2026-11-19 | Corrección: el producto es tabaco | aceptada |
 | [0010](decisiones/0010-consumo-personal.md) | 2026-11-19 | El consumo personal no resta ganancia (reemplaza 0008) | aceptada |
 | [0011](decisiones/0011-edicion-hibrida.md) | 2026-11-19 | En Telegram, botones editan y texto manda un panel nuevo | aceptada |
+| [0012](decisiones/0012-base-impone-anulacion.md) | 2026-11-20 | La base impone que los movimientos solo nazcan o se anulen | aceptada |
 
 ## Sesiones
 
@@ -31,3 +32,4 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [2026-11-19](sesiones/2026-11-19-bot-pedido-stock.md) | Pedido y comprar stock |
 | [2026-11-19](sesiones/2026-11-19-bot-completo.md) | Bot completo |
 | [2026-11-20](sesiones/2026-11-20-traspaso.md) | Traspaso para el siguiente chat |
+| [2026-11-20](sesiones/2026-11-20-auditoria-y-correcciones.md) | Auditoría externa y correcciones A/B |

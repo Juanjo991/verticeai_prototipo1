@@ -8,7 +8,7 @@ Python y SQLite. No hay IA ni web todavía.
 
 ```bash
 python3 crear_db.py                              # crea negocio.db
-python3 -m unittest discover -s tests -t . -v     # 70 pruebas
+python3 -m unittest discover -s tests -t . -v     # 105 pruebas
 python3 -m bot.simular                           # prueba la conversación sin Telegram
 ./.venv/bin/python -m bot.app --check            # valida token, chat y base
 ./.venv/bin/python -m bot.app                    # arranca el bot
@@ -18,14 +18,14 @@ Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
 
 ## Estructura
 
-- `esquema.sql` — la verdad del modelo: 11 tablas, 9 vistas, 7 triggers.
+- `esquema.sql` — la verdad del modelo: 11 tablas, 9 vistas, 20 triggers.
 - `nucleo.py` — toda la lectura y escritura. El bot no tiene SQL.
 - `reportes.py` — compone las respuestas; llama al núcleo, no a SQL.
 - `bot/app.py` — el único archivo que conoce Telegram: autorización, edición y reinicio.
 - `bot/sesion.py` — estado por chat y enrutamiento.
 - `bot/navegar.py` — menús, listas y pantallas de resultados.
-- `bot/flujos/` — venta, pedido, consumo, stock, gasto, ajuste, personal, cobrar y
-  gestión de pedidos. Funciones puras, sin Telegram.
+- `bot/flujos/` — venta, pedido, consumo, stock, gasto, ajuste, personal, cobrar,
+  gestión de pedidos y anular. Funciones puras, sin Telegram.
 - `scripts/` — datos de prueba y prueba grande.
 - `tests/` — núcleo, informes, flujos, menú y sesión.
 - `bitacora/` — por qué está así.
@@ -49,7 +49,11 @@ Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
 - La compra no es gasto; el gasto personal no es gasto del negocio.
 - La merma y el consumo personal bajan el stock y se muestran aparte; no restan la
   ganancia.
-- Todo movimiento de plata se anula con motivo; nada se borra.
+- Todo movimiento de plata se anula con motivo; nada se borra. La base impone
+  que los movimientos solo nazcan o se anulen: no se editan ni se resucitan.
+- Toda escritura del núcleo es todo-o-nada: ante cualquier error se deshace.
+- Los sellos de tiempo van en la zona horaria del negocio (`ahora()`), nunca
+  en la del servidor.
 - El stock es una suma: compras − ventas confirmadas ± ajustes.
 - El costo del gramo es el promedio de las compras.
 - El reparto es sobre la ganancia; la reinversión se deriva.

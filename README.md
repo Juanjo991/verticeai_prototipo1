@@ -8,7 +8,7 @@ determinístico. Todavía no hay IA ni web.
 
 ```bash
 python3 crear_db.py                                  # crea negocio.db
-python3 -m unittest discover -s tests -t . -v         # 70 pruebas
+python3 -m unittest discover -s tests -t . -v         # 105 pruebas
 python3 -m bot.simular                               # conversación sin Telegram
 python3 scripts/datos_prueba.py                      # datos de dos meses (una vez)
 ```
@@ -34,7 +34,7 @@ revócalo en BotFather y actualiza el `.env`.
 ## Estructura
 
 ```
-esquema.sql         11 tablas, 9 vistas, 7 triggers
+esquema.sql         11 tablas, 9 vistas, 20 triggers
 datos_iniciales.sql configuración de arranque (Nico, tabaco, 2.000/g)
 crear_db.py         crea la base desde cero
 nucleo.py           la única puerta de lectura y escritura
@@ -44,7 +44,7 @@ bot/sesion.py       estado por chat y enrutamiento
 bot/navegar.py      menús, listas y pantallas de resultados
 bot/flujos/         venta, pedido, consumo, stock, gasto, ajuste, personal,
                     cobrar y gestión de pedidos
-bot/simular.py      conversación de terminal, sin Telegram
+bot/simular.py      el bot completo en la terminal, sin Telegram
 scripts/            datos de prueba y prueba grande
 tests/              núcleo, informes, flujos, menú y sesión
 bitacora/           por qué está así
@@ -70,12 +70,18 @@ agrega unos datos del día y deja la base con 43 ventas y 4 pedidos.
 - La compra no es gasto; el gasto personal no es gasto del negocio.
 - La merma y el consumo personal bajan el stock y se muestran aparte; no restan la
   ganancia.
-- Todo movimiento de plata se anula con motivo; nada se borra.
+- Todo movimiento de plata se anula con motivo; nada se borra. La base lo
+  impone: los movimientos no se editan, no se resucitan y no se borran.
+- Los sellos de tiempo (creación, edición, anulación) van en la zona horaria
+  del negocio, nunca en la del servidor.
 - El stock es una suma: compras − ventas confirmadas ± ajustes.
 - El reparto es sobre la ganancia; la reinversión se deriva.
 
 ## Estado
 
-Bot completo con todos los flujos y pantallas, 70 pruebas en verde y la base con
-datos de prueba. Pendiente antes de entregar: rotar el token, dejarlo como servicio
-systemd, probar un respaldo y definir la apertura inicial.
+Bot completo con todos los flujos y pantallas, anulación con motivo desde el
+resultado o desde "Movimientos", 105 pruebas en verde y la base con datos de
+prueba. Auditoría externa del 2026-11-20 corregida (transacciones, guardias de
+la base, sin fecha, sellos de tiempo, simulador). Pendiente antes de entregar:
+rotar el token, dejarlo como servicio systemd, probar un respaldo y definir la
+apertura inicial. Decisiones de modelo pendientes: ver bitácora.
