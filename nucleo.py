@@ -12,6 +12,7 @@ from __future__ import annotations
 import os
 import sqlite3
 import unicodedata
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -101,6 +102,20 @@ class Nucleo:
     def _error(texto):
         return {"ok": False, "error": texto}
 
+    @contextmanager
+    def _transaccion(self):
+        """Todo o nada: si algo falla, se deshace lo escrito y el error sube.
+
+        Sin esto, un error a medias (disco lleno, base bloqueada) deja la
+        transacción abierta y el próximo guardado arrastra lo que quedó dentro.
+        """
+        try:
+            yield
+            self.c.commit()
+        except Exception:
+            self.c.rollback()
+            raise
+
     @staticmethod
     def _fecha_valida(fecha):
         if not isinstance(fecha, str) or len(fecha) != 10:
@@ -131,16 +146,17 @@ class Nucleo:
     def _anular(self, tabla, registro_id, motivo):
         if tabla not in TABLAS_ANULABLES:
             return self._error(f"Tabla no anulable: {tabla}")
-        ahora = datetime.now().isoformat(timespec="seconds")
-        cur = self.c.execute(
-            f"UPDATE {tabla} SET anulada_en = ?, motivo_anulacion = ? "
-            "WHERE id = ? AND anulada_en IS NULL",
-            (ahora, motivo, registro_id),
-        )
-        if cur.rowcount == 0:
-            self.c.rollback()
-            return self._error("No existe o ya está anulado")
-        self.c.commit()
+        try:
+            with self._transaccion():
+                cur = self.c.execute(
+                    f"UPDATE {tabla} SET anulada_en = ?, motivo_anulacion = ? "
+                    "WHERE id = ? AND anulada_en IS NULL",
+                    (self.ahora(), motivo, registro_id),
+                )
+                if cur.rowcount == 0:
+                    raise ValueError("No existe o ya está anulado")
+        except (sqlite3.IntegrityError, ValueError) as ex:
+            return self._error(str(ex))
         return {"ok": True, "id": registro_id}
 
     # ------------------------------------------------------------------
@@ -150,6 +166,15 @@ class Nucleo:
         """La fecha de hoy en la zona horaria del negocio, no la del servidor."""
         tz = self._cfg("zona_horaria", "America/Santiago")
         return datetime.now(ZoneInfo(tz)).date().isoformat()
+
+    def ahora(self):
+        """Sello de tiempo en la zona del negocio, igual que hoy().
+
+        Todos los creada_en / actualizada_en / anulada_en pasan por acá:
+        nunca la hora del servidor, que puede estar en otra zona.
+        """
+        tz = self._cfg("zona_horaria", "America/Santiago")
+        return datetime.now(ZoneInfo(tz)).isoformat(timespec="seconds")
 
     def alerta_stock(self):
         if self._cfg("alerta_stock", "1") != "1":
@@ -239,14 +264,14 @@ class Nucleo:
             return {"ok": True, "creada": False, "persona": dict(existente)}
 
         try:
-            cur = self.c.execute(
-                "INSERT INTO personas (alias, alias_normalizado, origen, contacto) "
-                "VALUES (?,?,?,?)",
-                (alias, normalizado, origen, (contacto or "").strip() or None),
-            )
-            self.c.commit()
+            with self._transaccion():
+                cur = self.c.execute(
+                    "INSERT INTO personas (alias, alias_normalizado, origen, contacto, creada_en) "
+                    "VALUES (?,?,?,?,?)",
+                    (alias, normalizado, origen, (contacto or "").strip() or None,
+                     self.ahora()),
+                )
         except sqlite3.IntegrityError:
-            self.c.rollback()
             existente = self.c.execute(
                 "SELECT id, alias, origen, contacto FROM personas "
                 "WHERE alias_normalizado = ? AND eliminado_en IS NULL",
@@ -325,24 +350,24 @@ class Nucleo:
             return calc
 
         try:
-            cur = self.c.execute(
-                "INSERT INTO ventas (persona_id, fecha, fecha_entrega, gramos, "
-                "monto_clp, costo_total_clp, forma_pago, estado) "
-                "VALUES (?,?,?,?,?,?,?,?)",
-                (persona_id, fecha, None, calc["gramos"], calc["monto_clp"],
-                 calc["costo_total_clp"],
-                 forma_pago if estado == "confirmada" else None, estado),
-            )
-            venta_id = cur.lastrowid
-            if estado == "confirmada" and forma_pago != "fiado" and calc["monto_clp"] > 0:
-                self.c.execute(
-                    "INSERT INTO pagos (venta_id, fecha, monto_clp, medio) "
-                    "VALUES (?,?,?,?)",
-                    (venta_id, fecha, calc["monto_clp"], forma_pago),
+            with self._transaccion():
+                cur = self.c.execute(
+                    "INSERT INTO ventas (persona_id, fecha, fecha_entrega, gramos, "
+                    "monto_clp, costo_total_clp, forma_pago, estado, creada_en) "
+                    "VALUES (?,?,?,?,?,?,?,?,?)",
+                    (persona_id, fecha, None, calc["gramos"], calc["monto_clp"],
+                     calc["costo_total_clp"],
+                     forma_pago if estado == "confirmada" else None, estado,
+                     self.ahora()),
                 )
-            self.c.commit()
+                venta_id = cur.lastrowid
+                if estado == "confirmada" and forma_pago != "fiado" and calc["monto_clp"] > 0:
+                    self.c.execute(
+                        "INSERT INTO pagos (venta_id, fecha, monto_clp, medio, creado_en) "
+                        "VALUES (?,?,?,?,?)",
+                        (venta_id, fecha, calc["monto_clp"], forma_pago, self.ahora()),
+                    )
         except sqlite3.IntegrityError as ex:
-            self.c.rollback()
             return self._error(str(ex))
 
         return {"ok": True, "venta_id": venta_id,
@@ -376,22 +401,23 @@ class Nucleo:
             return calc
 
         try:
-            cur = self.c.execute(
-                "INSERT INTO ventas (persona_id, fecha, fecha_entrega, gramos, "
-                "monto_clp, costo_total_clp, forma_pago, estado) "
-                "VALUES (?,?,?,?,?,?,NULL,'borrador')",
-                (persona_id, fecha, fecha_entrega, calc["gramos"],
-                 calc["monto_clp"], calc["costo_total_clp"]),
-            )
-            self.c.commit()
+            with self._transaccion():
+                cur = self.c.execute(
+                    "INSERT INTO ventas (persona_id, fecha, fecha_entrega, gramos, "
+                    "monto_clp, costo_total_clp, forma_pago, estado, creada_en) "
+                    "VALUES (?,?,?,?,?,?,NULL,'borrador',?)",
+                    (persona_id, fecha, fecha_entrega, calc["gramos"],
+                     calc["monto_clp"], calc["costo_total_clp"], self.ahora()),
+                )
         except sqlite3.IntegrityError as ex:
-            self.c.rollback()
             return self._error(str(ex))
 
         return {"ok": True, "venta_id": cur.lastrowid, **calc}
 
     def editar_pedido(self, venta_id, gramos=None, monto=None,
-                      persona_id=None, fecha_entrega=None, fecha=None):
+                      persona_id=None, fecha_entrega=None, fecha=None,
+                      sin_fecha=False):
+        """Edita un borrador. None = no tocar ese campo; sin_fecha = borrar la fecha."""
         v = self._venta(venta_id)
         if not v:
             return self._error("No existe esa venta")
@@ -410,20 +436,26 @@ class Nucleo:
         if not calc["ok"]:
             return calc
 
+        if sin_fecha:
+            nueva_entrega = None
+        elif fecha_entrega is None:
+            nueva_entrega = v["fecha_entrega"]
+        else:
+            nueva_entrega = fecha_entrega
+
         try:
-            self.c.execute(
-                "UPDATE ventas SET persona_id = ?, fecha = ?, fecha_entrega = ?, "
-                "gramos = ?, monto_clp = ?, costo_total_clp = ?, actualizada_en = ? "
-                "WHERE id = ?",
-                (v["persona_id"] if persona_id is None else persona_id,
-                 fecha or v["fecha"],
-                 v["fecha_entrega"] if fecha_entrega is None else fecha_entrega,
-                 calc["gramos"], calc["monto_clp"], calc["costo_total_clp"],
-                 datetime.now().isoformat(timespec="seconds"), venta_id),
-            )
-            self.c.commit()
+            with self._transaccion():
+                self.c.execute(
+                    "UPDATE ventas SET persona_id = ?, fecha = ?, fecha_entrega = ?, "
+                    "gramos = ?, monto_clp = ?, costo_total_clp = ?, actualizada_en = ? "
+                    "WHERE id = ?",
+                    (v["persona_id"] if persona_id is None else persona_id,
+                     fecha or v["fecha"],
+                     nueva_entrega,
+                     calc["gramos"], calc["monto_clp"], calc["costo_total_clp"],
+                     self.ahora(), venta_id),
+                )
         except sqlite3.IntegrityError as ex:
-            self.c.rollback()
             return self._error(str(ex))
 
         return {"ok": True, "venta_id": venta_id, **calc}
@@ -447,22 +479,21 @@ class Nucleo:
             return calc
 
         try:
-            self.c.execute(
-                "UPDATE ventas SET fecha = ?, estado = 'confirmada', "
-                "costo_total_clp = ?, forma_pago = ?, actualizada_en = ? "
-                "WHERE id = ?",
-                (fecha, calc["costo_total_clp"], forma_pago,
-                 datetime.now().isoformat(timespec="seconds"), venta_id),
-            )
-            if forma_pago != "fiado" and v["monto_clp"] > 0:
+            with self._transaccion():
                 self.c.execute(
-                    "INSERT INTO pagos (venta_id, fecha, monto_clp, medio) "
-                    "VALUES (?,?,?,?)",
-                    (venta_id, fecha, v["monto_clp"], forma_pago),
+                    "UPDATE ventas SET fecha = ?, estado = 'confirmada', "
+                    "costo_total_clp = ?, forma_pago = ?, actualizada_en = ? "
+                    "WHERE id = ?",
+                    (fecha, calc["costo_total_clp"], forma_pago,
+                     self.ahora(), venta_id),
                 )
-            self.c.commit()
+                if forma_pago != "fiado" and v["monto_clp"] > 0:
+                    self.c.execute(
+                        "INSERT INTO pagos (venta_id, fecha, monto_clp, medio, creado_en) "
+                        "VALUES (?,?,?,?,?)",
+                        (venta_id, fecha, v["monto_clp"], forma_pago, self.ahora()),
+                    )
         except sqlite3.IntegrityError as ex:
-            self.c.rollback()
             return self._error(str(ex))
 
         return {"ok": True, "venta_id": venta_id,
@@ -475,14 +506,13 @@ class Nucleo:
         if v["estado"] == "anulada":
             return self._error("Esa venta ya está anulada")
         try:
-            self.c.execute(
-                "UPDATE ventas SET estado = 'anulada', motivo_anulacion = ?, "
-                "actualizada_en = ? WHERE id = ?",
-                (motivo, datetime.now().isoformat(timespec="seconds"), venta_id),
-            )
-            self.c.commit()
+            with self._transaccion():
+                self.c.execute(
+                    "UPDATE ventas SET estado = 'anulada', motivo_anulacion = ?, "
+                    "actualizada_en = ? WHERE id = ?",
+                    (motivo, self.ahora(), venta_id),
+                )
         except sqlite3.IntegrityError as ex:
-            self.c.rollback()
             return self._error(str(ex))
         return {"ok": True, "venta_id": venta_id}
 
@@ -588,14 +618,13 @@ class Nucleo:
             return self._error(f"El pago supera el saldo (${saldo})")
 
         try:
-            cur = self.c.execute(
-                "INSERT INTO pagos (venta_id, fecha, monto_clp, medio) "
-                "VALUES (?,?,?,?)",
-                (venta_id, fecha, monto, medio),
-            )
-            self.c.commit()
+            with self._transaccion():
+                cur = self.c.execute(
+                    "INSERT INTO pagos (venta_id, fecha, monto_clp, medio, creado_en) "
+                    "VALUES (?,?,?,?,?)",
+                    (venta_id, fecha, monto, medio, self.ahora()),
+                )
         except sqlite3.IntegrityError as ex:
-            self.c.rollback()
             return self._error(str(ex))
 
         return {"ok": True, "venta_id": venta_id, "pago_id": cur.lastrowid,
@@ -626,6 +655,80 @@ class Nucleo:
         ).fetchone()[0]
 
     # ------------------------------------------------------------------
+    # Movimientos: el historial unificado para poder anular lo de ayer
+    # ------------------------------------------------------------------
+    # Los pagos no aparecen sueltos: viven dentro de su venta, y anular
+    # la venta los anula en cascada. Los borradores tampoco: son pedidos.
+    _UNION_MOVIMIENTOS = """
+      SELECT 'venta' AS tipo, v.id, v.fecha, v.creada_en AS creado,
+             v.monto_clp, v.gramos,
+             CASE WHEN v.estado = 'anulada' THEN 1 ELSE 0 END AS anulado,
+             COALESCE(p.alias, 'Anónimo') AS detalle
+      FROM ventas v LEFT JOIN personas p ON p.id = v.persona_id
+      WHERE v.estado <> 'borrador'
+      UNION ALL
+      SELECT 'compra', id, fecha, creado_en, monto_clp, gramos,
+             CASE WHEN anulada_en IS NULL THEN 0 ELSE 1 END,
+             COALESCE(proveedor, '')
+      FROM compras
+      UNION ALL
+      SELECT 'gasto', id, fecha, creado_en, monto_clp, NULL,
+             CASE WHEN anulada_en IS NULL THEN 0 ELSE 1 END, categoria
+      FROM gastos
+      UNION ALL
+      SELECT 'gasto_personal', id, fecha, creado_en, monto_clp, NULL,
+             CASE WHEN anulada_en IS NULL THEN 0 ELSE 1 END, categoria
+      FROM gastos_personales
+      UNION ALL
+      SELECT 'ingreso', id, fecha, creado_en, monto_clp, NULL,
+             CASE WHEN anulada_en IS NULL THEN 0 ELSE 1 END, tipo
+      FROM ingresos
+      UNION ALL
+      SELECT 'ajuste', id, fecha, creado_en, NULL, gramos,
+             CASE WHEN anulada_en IS NULL THEN 0 ELSE 1 END,
+             tipo || ': ' || COALESCE(motivo, '')
+      FROM ajustes
+      UNION ALL
+      SELECT 'distribucion', id, fecha, creado_en, monto_clp, NULL,
+             CASE WHEN anulada_en IS NULL THEN 0 ELSE 1 END, tipo
+      FROM distribuciones
+    """
+
+    def ultimos_movimientos(self, pagina=1, por_pagina=6):
+        pagina = max(1, int(pagina))
+        total = self.c.execute(
+            f"SELECT COUNT(*) FROM ({self._UNION_MOVIMIENTOS})"
+        ).fetchone()[0]
+        filas = self.c.execute(
+            f"SELECT * FROM ({self._UNION_MOVIMIENTOS}) "
+            "ORDER BY creado DESC, tipo, id DESC LIMIT ? OFFSET ?",
+            (por_pagina, (pagina - 1) * por_pagina),
+        ).fetchall()
+        return {
+            "items": [dict(f) for f in filas],
+            "total": total,
+            "pagina": pagina,
+            "paginas": max(1, (total + por_pagina - 1) // por_pagina),
+        }
+
+    def movimiento(self, tipo, registro_id):
+        """El detalle de un movimiento del historial, sea del tipo que sea."""
+        if tipo == "venta":
+            return self.venta(registro_id)
+        tablas = {
+            "compra": "compras", "gasto": "gastos",
+            "gasto_personal": "gastos_personales", "ingreso": "ingresos",
+            "ajuste": "ajustes", "distribucion": "distribuciones",
+        }
+        tabla = tablas.get(tipo)
+        if not tabla:
+            return None
+        fila = self.c.execute(
+            f"SELECT * FROM {tabla} WHERE id = ?", (registro_id,)
+        ).fetchone()
+        return dict(fila) if fila else None
+
+    # ------------------------------------------------------------------
     # Compras, gastos, ingresos, ajustes, distribuciones
     # ------------------------------------------------------------------
     def registrar_compra(self, gramos, monto, fecha=None, proveedor=None, nota=None):
@@ -641,12 +744,16 @@ class Nucleo:
         if not self._fecha_valida(fecha):
             return self._error(f"Fecha inválida: {fecha}")
 
-        cur = self.c.execute(
-            "INSERT INTO compras (fecha, gramos, monto_clp, proveedor, nota) "
-            "VALUES (?,?,?,?,?)",
-            (fecha, gramos, monto, (proveedor or "").strip() or None, nota),
-        )
-        self.c.commit()
+        try:
+            with self._transaccion():
+                cur = self.c.execute(
+                    "INSERT INTO compras (fecha, gramos, monto_clp, proveedor, nota, creado_en) "
+                    "VALUES (?,?,?,?,?,?)",
+                    (fecha, gramos, monto, (proveedor or "").strip() or None, nota,
+                     self.ahora()),
+                )
+        except sqlite3.IntegrityError as ex:
+            return self._error(str(ex))
         return {"ok": True, "compra_id": cur.lastrowid}
 
     def anular_compra(self, compra_id, motivo=None):
@@ -691,12 +798,15 @@ class Nucleo:
         if not self._fecha_valida(fecha):
             return self._error(f"Fecha inválida: {fecha}")
 
-        cur = self.c.execute(
-            f"INSERT INTO {tabla} (fecha, categoria, monto_clp, nota) "
-            "VALUES (?,?,?,?)",
-            (fecha, categoria, monto, nota),
-        )
-        self.c.commit()
+        try:
+            with self._transaccion():
+                cur = self.c.execute(
+                    f"INSERT INTO {tabla} (fecha, categoria, monto_clp, nota, creado_en) "
+                    "VALUES (?,?,?,?,?)",
+                    (fecha, categoria, monto, nota, self.ahora()),
+                )
+        except sqlite3.IntegrityError as ex:
+            return self._error(str(ex))
         return {"ok": True, "id": cur.lastrowid}
 
     def registrar_ingreso(self, tipo, monto, fecha=None, nota=None):
@@ -712,11 +822,15 @@ class Nucleo:
         if not self._fecha_valida(fecha):
             return self._error(f"Fecha inválida: {fecha}")
 
-        cur = self.c.execute(
-            "INSERT INTO ingresos (fecha, tipo, monto_clp, nota) VALUES (?,?,?,?)",
-            (fecha, tipo, monto, nota),
-        )
-        self.c.commit()
+        try:
+            with self._transaccion():
+                cur = self.c.execute(
+                    "INSERT INTO ingresos (fecha, tipo, monto_clp, nota, creado_en) "
+                    "VALUES (?,?,?,?,?)",
+                    (fecha, tipo, monto, nota, self.ahora()),
+                )
+        except sqlite3.IntegrityError as ex:
+            return self._error(str(ex))
         return {"ok": True, "id": cur.lastrowid}
 
     def anular_ingreso(self, ingreso_id, motivo=None):
@@ -736,12 +850,15 @@ class Nucleo:
             return self._error(f"Fecha inválida: {fecha}")
 
         costo_total = gramos * self.costo_promedio()
-        cur = self.c.execute(
-            "INSERT INTO ajustes (fecha, tipo, gramos, costo_total_clp, motivo) "
-            "VALUES (?,?,?,?,?)",
-            (fecha, tipo, gramos, costo_total, motivo),
-        )
-        self.c.commit()
+        try:
+            with self._transaccion():
+                cur = self.c.execute(
+                    "INSERT INTO ajustes (fecha, tipo, gramos, costo_total_clp, motivo, creado_en) "
+                    "VALUES (?,?,?,?,?,?)",
+                    (fecha, tipo, gramos, costo_total, motivo, self.ahora()),
+                )
+        except sqlite3.IntegrityError as ex:
+            return self._error(str(ex))
         return {"ok": True, "id": cur.lastrowid, "costo_total_clp": costo_total}
 
     def anular_ajuste(self, ajuste_id, motivo=None):
@@ -761,12 +878,15 @@ class Nucleo:
             return self._error(f"Fecha inválida: {fecha}")
 
         caja_antes = self.donde_esta_la_plata()["caja"]
-        cur = self.c.execute(
-            "INSERT INTO distribuciones (fecha, tipo, monto_clp, nota) "
-            "VALUES (?,?,?,?)",
-            (fecha, tipo, monto, nota),
-        )
-        self.c.commit()
+        try:
+            with self._transaccion():
+                cur = self.c.execute(
+                    "INSERT INTO distribuciones (fecha, tipo, monto_clp, nota, creado_en) "
+                    "VALUES (?,?,?,?,?)",
+                    (fecha, tipo, monto, nota, self.ahora()),
+                )
+        except sqlite3.IntegrityError as ex:
+            return self._error(str(ex))
         return {"ok": True, "id": cur.lastrowid,
                 "caja_antes": caja_antes, "excede_caja": monto > caja_antes}
 

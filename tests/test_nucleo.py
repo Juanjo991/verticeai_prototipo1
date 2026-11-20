@@ -288,5 +288,223 @@ class Finanzas(Base):
         self.n.c.rollback()
 
 
+class Transaccion(Base):
+    """B1: un error a medias no deja residuo que el próximo guardado arrastre."""
+
+    def _forzar_error_no_de_reglas(self):
+        # Un trigger que consulta una tabla inexistente produce OperationalError,
+        # que no es de la familia IntegrityError: simula disco lleno / base bloqueada.
+        self.n.c.execute(
+            "CREATE TRIGGER falla_pago BEFORE INSERT ON pagos "
+            "BEGIN SELECT * FROM tabla_inexistente; END")
+        self.n.c.commit()
+
+    def test_venta_a_medias_se_deshace(self):
+        self._forzar_error_no_de_reglas()
+        with self.assertRaises(sqlite3.OperationalError):
+            self.n.registrar_venta(gramos=100, monto=2000, fecha="2026-11-05")
+        self.assertEqual(
+            self.n.c.execute("SELECT COUNT(*) FROM ventas").fetchone()[0], 0)
+        self.assertEqual(
+            self.n.c.execute("SELECT COUNT(*) FROM pagos").fetchone()[0], 0)
+
+    def test_el_siguiente_guardado_no_arrastra_lo_fallido(self):
+        self._forzar_error_no_de_reglas()
+        with self.assertRaises(sqlite3.OperationalError):
+            self.n.registrar_venta(gramos=100, monto=2000, fecha="2026-11-05")
+        self.n.c.execute("DROP TRIGGER falla_pago")
+        self.n.c.commit()
+        self.n.registrar_compra(100, 1000, fecha="2026-11-05")
+        self.assertEqual(
+            self.n.c.execute("SELECT COUNT(*) FROM ventas").fetchone()[0], 0)
+
+    def test_concretar_a_medias_deja_el_pedido_en_borrador(self):
+        pid = self.persona()
+        p = self.n.crear_pedido(persona_id=pid, gramos=100, monto=2000)
+        self._forzar_error_no_de_reglas()
+        with self.assertRaises(sqlite3.OperationalError):
+            self.n.confirmar_pedido(p["venta_id"], "efectivo")
+        self.assertEqual(self.n.venta(p["venta_id"])["estado"], "borrador")
+        self.assertEqual(
+            self.n.c.execute("SELECT COUNT(*) FROM pagos").fetchone()[0], 0)
+
+
+class SellosDeTiempo(Base):
+    """B4: todo sello de tiempo va en la zona del negocio, no la del servidor."""
+
+    def _assert_sello_del_negocio(self, sello):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        marca = datetime.fromisoformat(sello)
+        esperado = datetime.now(ZoneInfo("America/Santiago"))
+        self.assertIsNotNone(marca.utcoffset(), "el sello debe traer zona horaria")
+        self.assertEqual(marca.utcoffset(), esperado.utcoffset())
+        self.assertLess(abs((esperado - marca).total_seconds()), 5)
+
+    def test_creacion_y_anulacion_en_zona_del_negocio(self):
+        self.n.registrar_compra(1000, 8000, fecha="2026-11-01")
+        compra = self.n.c.execute("SELECT creado_en FROM compras").fetchone()[0]
+        self._assert_sello_del_negocio(compra)
+
+        r = self.n.registrar_venta(gramos=100, monto=2000, fecha="2026-11-05")
+        v = self.n.venta(r["venta_id"])
+        self._assert_sello_del_negocio(v["creada_en"])
+        pago = self.n.c.execute("SELECT creado_en FROM pagos").fetchone()[0]
+        self._assert_sello_del_negocio(pago)
+
+        self.n.anular_venta(r["venta_id"], "prueba")
+        v = self.n.venta(r["venta_id"])
+        self._assert_sello_del_negocio(v["actualizada_en"])
+        anul = self.n.c.execute(
+            "SELECT anulada_en FROM pagos WHERE venta_id = ?", (r["venta_id"],)
+        ).fetchone()[0]
+        self._assert_sello_del_negocio(anul)
+
+
+class SinFecha(Base):
+    """A1: 'sin fecha' borra la fecha; None sigue significando 'no tocar'."""
+
+    def setUp(self):
+        super().setUp()
+        self.pid = self.persona()
+        self.p = self.n.crear_pedido(persona_id=self.pid, gramos=100, monto=2000,
+                                     fecha_entrega="2026-12-05")
+
+    def test_sin_fecha_borra_la_fecha(self):
+        r = self.n.editar_pedido(self.p["venta_id"], sin_fecha=True)
+        self.assertTrue(r["ok"], r)
+        self.assertIsNone(self.n.venta(self.p["venta_id"])["fecha_entrega"])
+
+    def test_editar_gramos_conserva_la_fecha(self):
+        r = self.n.editar_pedido(self.p["venta_id"], gramos=200)
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(self.n.venta(self.p["venta_id"])["fecha_entrega"], "2026-12-05")
+
+    def test_cambiar_fecha_sigue_funcionando(self):
+        r = self.n.editar_pedido(self.p["venta_id"], fecha_entrega="2026-12-10")
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(self.n.venta(self.p["venta_id"])["fecha_entrega"], "2026-12-10")
+
+
+class Guardias(Base):
+    """B2 y los cuatro huecos: la base rechaza editar, resucitar y borrar."""
+
+    def setUp(self):
+        super().setUp()
+        self.n.registrar_compra(1000, 8000, fecha="2026-11-01")
+        self.pid = self.persona()
+        self.v = self.n.registrar_venta(persona_id=self.pid, gramos=300,
+                                        monto=6000, forma_pago="fiado",
+                                        fecha="2026-11-05")
+        self.p = self.n.registrar_pago(self.v["venta_id"], 2000, fecha="2026-11-06")
+        self.g = self.n.registrar_gasto("transporte", 1000, fecha="2026-11-06")
+        self.gp = self.n.registrar_gasto_personal("comida", 2000, fecha="2026-11-06")
+        self.i = self.n.registrar_ingreso("trabajo", 5000, fecha="2026-11-06")
+        self.a = self.n.registrar_ajuste("faltante", 10, "prueba", "2026-11-06")
+        self.d = self.n.distribuir("retiro", 500, fecha="2026-11-06")
+
+    def _rechaza(self, sql, params=()):
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.n.c.execute(sql, params)
+        self.n.c.rollback()
+
+    def test_pago_no_se_edita(self):
+        self._rechaza("UPDATE pagos SET monto_clp = 999999 WHERE id = ?",
+                      (self.p["pago_id"],))
+        self.assertEqual(self.n.venta(self.v["venta_id"])["pagado"], 2000)
+
+    def test_pago_no_cambia_de_venta(self):
+        self._rechaza("UPDATE pagos SET venta_id = 999 WHERE id = ?",
+                      (self.p["pago_id"],))
+
+    def test_pago_anulado_no_resucita(self):
+        self.assertTrue(self.n.anular_pago(self.p["pago_id"], "devolución")["ok"])
+        self._rechaza("UPDATE pagos SET anulada_en = NULL WHERE id = ?",
+                      (self.p["pago_id"],))
+
+    def test_pago_anulado_no_se_edita_ni_el_motivo(self):
+        self.n.anular_pago(self.p["pago_id"], "devolución")
+        self._rechaza("UPDATE pagos SET motivo_anulacion = 'otra cosa' WHERE id = ?",
+                      (self.p["pago_id"],))
+
+    def test_compra_no_se_edita(self):
+        self._rechaza("UPDATE compras SET monto_clp = 1 WHERE id = 1")
+        self.assertEqual(self.n.costo_promedio(), 8)
+
+    def test_gasto_no_se_edita(self):
+        self._rechaza("UPDATE gastos SET monto_clp = 1 WHERE id = ?", (self.g["id"],))
+
+    def test_gasto_personal_no_se_edita(self):
+        self._rechaza("UPDATE gastos_personales SET monto_clp = 1 WHERE id = ?",
+                      (self.gp["id"],))
+
+    def test_ingreso_no_se_edita(self):
+        self._rechaza("UPDATE ingresos SET monto_clp = 1 WHERE id = ?", (self.i["id"],))
+
+    def test_ajuste_no_se_edita(self):
+        self._rechaza("UPDATE ajustes SET gramos = 999 WHERE id = ?", (self.a["id"],))
+
+    def test_distribucion_no_se_edita(self):
+        self._rechaza("UPDATE distribuciones SET monto_clp = 1 WHERE id = ?",
+                      (self.d["id"],))
+
+    def test_compra_anulada_no_resucita(self):
+        self.n.anular_compra(1, "prueba")
+        self._rechaza("UPDATE compras SET anulada_en = NULL WHERE id = 1")
+
+    def test_nada_se_borra(self):
+        self._rechaza("DELETE FROM compras WHERE id = 1")
+        self._rechaza("DELETE FROM gastos WHERE id = ?", (self.g["id"],))
+        self._rechaza("DELETE FROM gastos_personales WHERE id = ?", (self.gp["id"],))
+        self._rechaza("DELETE FROM ingresos WHERE id = ?", (self.i["id"],))
+        self._rechaza("DELETE FROM ajustes WHERE id = ?", (self.a["id"],))
+        self._rechaza("DELETE FROM distribuciones WHERE id = ?", (self.d["id"],))
+
+    def test_anular_sigue_funcionando_en_todas_las_tablas(self):
+        self.assertTrue(self.n.anular_pago(self.p["pago_id"], "m")["ok"])
+        self.assertTrue(self.n.anular_compra(1, "m")["ok"])
+        self.assertTrue(self.n.anular_gasto(self.g["id"], "m")["ok"])
+        self.assertTrue(self.n.anular_gasto_personal(self.gp["id"], "m")["ok"])
+        self.assertTrue(self.n.anular_ingreso(self.i["id"], "m")["ok"])
+        self.assertTrue(self.n.anular_ajuste(self.a["id"], "m")["ok"])
+        self.assertTrue(self.n.anular_distribucion(self.d["id"], "m")["ok"])
+
+    def test_anular_venta_en_cascada_pasa_el_guardia_de_pagos(self):
+        self.assertTrue(self.n.anular_venta(self.v["venta_id"], "m")["ok"])
+        anulados = self.n.c.execute(
+            "SELECT COUNT(*) FROM pagos WHERE venta_id = ? AND anulada_en IS NOT NULL",
+            (self.v["venta_id"],)).fetchone()[0]
+        self.assertEqual(anulados, 1)
+
+
+class Historial(Base):
+    """A2: ultimos_movimientos y movimiento, la puerta al historial."""
+
+    def test_mezcla_tipos_y_ordena(self):
+        self.n.registrar_compra(1000, 8000, fecha="2026-11-01")
+        pid = self.persona()
+        self.n.registrar_venta(persona_id=pid, gramos=100, monto=2000,
+                               fecha="2026-11-05")
+        self.n.registrar_gasto("transporte", 500, fecha="2026-11-06")
+        self.n.registrar_ajuste("faltante", 5, "prueba", "2026-11-06")
+        r = self.n.ultimos_movimientos()
+        self.assertEqual(r["total"], 4)
+        self.assertEqual({m["tipo"] for m in r["items"]},
+                         {"compra", "venta", "gasto", "ajuste"})
+        self.assertEqual(r["items"][0]["fecha"], "2026-11-06")
+
+    def test_borradores_no_son_movimientos(self):
+        pid = self.persona()
+        self.n.crear_pedido(persona_id=pid, gramos=100, monto=2000)
+        self.assertEqual(self.n.ultimos_movimientos()["total"], 0)
+
+    def test_detalle_de_cada_tipo(self):
+        g = self.n.registrar_gasto("transporte", 500, fecha="2026-11-06")
+        self.assertEqual(self.n.movimiento("gasto", g["id"])["monto_clp"], 500)
+        v = self.n.registrar_venta(gramos=100, monto=2000, fecha="2026-11-06")
+        self.assertEqual(self.n.movimiento("venta", v["venta_id"])["gramos"], 100)
+        self.assertIsNone(self.n.movimiento("tipo_inexistente", 1))
+
+
 if __name__ == "__main__":
     unittest.main()

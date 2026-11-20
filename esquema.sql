@@ -161,8 +161,8 @@ CREATE TABLE ingresos (
 -- ------------------------------------------------------------
 -- ajustes — ¿por qué no cuadra el stock?
 -- Faltantes (consumo, regalo, pérdida) y sobrantes.
--- `costo_total_clp` es la foto del costo: la merma es una
--- pérdida económica y debe restarse de la ganancia.
+-- `costo_total_clp` es la foto del costo de lo que salió sin
+-- venta. Se muestra aparte; no resta la ganancia (ADR-0010).
 -- ------------------------------------------------------------
 CREATE TABLE ajustes (
   id               INTEGER PRIMARY KEY,
@@ -253,6 +253,133 @@ BEGIN
      SET anulada_en = COALESCE(NEW.actualizada_en, datetime('now')),
          motivo_anulacion = NEW.motivo_anulacion
    WHERE venta_id = NEW.id AND anulada_en IS NULL;
+END;
+
+-- ------------------------------------------------------------
+-- Constitución de los movimientos de plata (ADR-0007 y 0012):
+-- solo pueden nacer y anularse. Nunca editarse, resucitarse
+-- ni borrarse, sin importar qué programa escriba en la base.
+-- La única UPDATE permitida es poner anulada_en y su motivo.
+-- ------------------------------------------------------------
+
+CREATE TRIGGER trg_pago_inmutable
+BEFORE UPDATE ON pagos
+WHEN NOT (
+  OLD.anulada_en IS NULL AND NEW.anulada_en IS NOT NULL
+  AND NEW.venta_id IS OLD.venta_id AND NEW.fecha IS OLD.fecha
+  AND NEW.monto_clp IS OLD.monto_clp AND NEW.medio IS OLD.medio
+  AND NEW.creado_en IS OLD.creado_en
+)
+BEGIN
+  SELECT RAISE(ABORT, 'Un pago no se edita ni se resucita: solo se anula');
+END;
+
+CREATE TRIGGER trg_compra_inmutable
+BEFORE UPDATE ON compras
+WHEN NOT (
+  OLD.anulada_en IS NULL AND NEW.anulada_en IS NOT NULL
+  AND NEW.fecha IS OLD.fecha AND NEW.gramos IS OLD.gramos
+  AND NEW.monto_clp IS OLD.monto_clp AND NEW.proveedor IS OLD.proveedor
+  AND NEW.nota IS OLD.nota AND NEW.creado_en IS OLD.creado_en
+)
+BEGIN
+  SELECT RAISE(ABORT, 'Una compra no se edita: se anula y se registra de nuevo');
+END;
+
+CREATE TRIGGER trg_gasto_inmutable
+BEFORE UPDATE ON gastos
+WHEN NOT (
+  OLD.anulada_en IS NULL AND NEW.anulada_en IS NOT NULL
+  AND NEW.fecha IS OLD.fecha AND NEW.categoria IS OLD.categoria
+  AND NEW.monto_clp IS OLD.monto_clp AND NEW.nota IS OLD.nota
+  AND NEW.creado_en IS OLD.creado_en
+)
+BEGIN
+  SELECT RAISE(ABORT, 'Un gasto no se edita: se anula y se registra de nuevo');
+END;
+
+CREATE TRIGGER trg_gasto_personal_inmutable
+BEFORE UPDATE ON gastos_personales
+WHEN NOT (
+  OLD.anulada_en IS NULL AND NEW.anulada_en IS NOT NULL
+  AND NEW.fecha IS OLD.fecha AND NEW.categoria IS OLD.categoria
+  AND NEW.monto_clp IS OLD.monto_clp AND NEW.nota IS OLD.nota
+  AND NEW.creado_en IS OLD.creado_en
+)
+BEGIN
+  SELECT RAISE(ABORT, 'Un gasto personal no se edita: se anula y se registra de nuevo');
+END;
+
+CREATE TRIGGER trg_ingreso_inmutable
+BEFORE UPDATE ON ingresos
+WHEN NOT (
+  OLD.anulada_en IS NULL AND NEW.anulada_en IS NOT NULL
+  AND NEW.fecha IS OLD.fecha AND NEW.tipo IS OLD.tipo
+  AND NEW.monto_clp IS OLD.monto_clp AND NEW.nota IS OLD.nota
+  AND NEW.creado_en IS OLD.creado_en
+)
+BEGIN
+  SELECT RAISE(ABORT, 'Un ingreso no se edita: se anula y se registra de nuevo');
+END;
+
+CREATE TRIGGER trg_ajuste_inmutable
+BEFORE UPDATE ON ajustes
+WHEN NOT (
+  OLD.anulada_en IS NULL AND NEW.anulada_en IS NOT NULL
+  AND NEW.fecha IS OLD.fecha AND NEW.tipo IS OLD.tipo
+  AND NEW.gramos IS OLD.gramos AND NEW.costo_total_clp IS OLD.costo_total_clp
+  AND NEW.motivo IS OLD.motivo AND NEW.creado_en IS OLD.creado_en
+)
+BEGIN
+  SELECT RAISE(ABORT, 'Un ajuste no se edita: se anula y se registra de nuevo');
+END;
+
+CREATE TRIGGER trg_distribucion_inmutable
+BEFORE UPDATE ON distribuciones
+WHEN NOT (
+  OLD.anulada_en IS NULL AND NEW.anulada_en IS NOT NULL
+  AND NEW.fecha IS OLD.fecha AND NEW.tipo IS OLD.tipo
+  AND NEW.monto_clp IS OLD.monto_clp AND NEW.nota IS OLD.nota
+  AND NEW.creado_en IS OLD.creado_en
+)
+BEGIN
+  SELECT RAISE(ABORT, 'Una distribución no se edita: se anula y se registra de nuevo');
+END;
+
+CREATE TRIGGER trg_compra_no_borrar
+BEFORE DELETE ON compras
+BEGIN
+  SELECT RAISE(ABORT, 'Las compras no se borran: se anulan');
+END;
+
+CREATE TRIGGER trg_gasto_no_borrar
+BEFORE DELETE ON gastos
+BEGIN
+  SELECT RAISE(ABORT, 'Los gastos no se borran: se anulan');
+END;
+
+CREATE TRIGGER trg_gasto_personal_no_borrar
+BEFORE DELETE ON gastos_personales
+BEGIN
+  SELECT RAISE(ABORT, 'Los gastos personales no se borran: se anulan');
+END;
+
+CREATE TRIGGER trg_ingreso_no_borrar
+BEFORE DELETE ON ingresos
+BEGIN
+  SELECT RAISE(ABORT, 'Los ingresos no se borran: se anulan');
+END;
+
+CREATE TRIGGER trg_ajuste_no_borrar
+BEFORE DELETE ON ajustes
+BEGIN
+  SELECT RAISE(ABORT, 'Los ajustes no se borran: se anulan');
+END;
+
+CREATE TRIGGER trg_distribucion_no_borrar
+BEFORE DELETE ON distribuciones
+BEGIN
+  SELECT RAISE(ABORT, 'Las distribuciones no se borran: se anulan');
 END;
 
 -- ============================================================
