@@ -8,7 +8,7 @@ determinístico. Todavía no hay IA ni web.
 
 ```bash
 python3 crear_db.py                                  # crea negocio.db
-python3 -m unittest discover -s tests -t . -v         # 118 pruebas
+python3 -m unittest discover -s tests -t . -v         # 138 pruebas
 python3 -m bot.simular                               # conversación sin Telegram
 python3 scripts/datos_prueba.py                      # datos de dos meses (una vez)
 ```
@@ -31,22 +31,39 @@ Solo el chat de `TELEGRAM_CHAT_ID` puede usarlo. Después de diez minutos sin
 actividad, el bot vuelve al menú principal, esté donde esté. Si el token se expone,
 revócalo en BotFather y actualiza el `.env`.
 
+## API
+
+La API es la fachada para la PWA. Usa la misma base y el mismo núcleo.
+
+```bash
+./.venv/bin/python scripts/clave.py       # genera VERTICE_CLAVE_HASH
+./.venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+La documentación viva queda en `/api/docs` y el contrato en
+`/api/openapi.json`. Las escrituras exigen `Idempotency-Key`. La sesión es una
+cookie HttpOnly firmada; no hay tokens en localStorage. En producción,
+`VERTICE_COOKIE_SECURE=1` y el servicio se publica por Tailscale, nunca abierto
+a internet.
+
 ## Estructura
 
 ```
-esquema.sql         16 tablas, 17 vistas, 25 triggers
+esquema.sql         17 tablas, 17 vistas, 25 triggers
 datos_iniciales.sql configuración de arranque (Nico, tabaco, 2.000/g)
 crear_db.py         crea la base desde cero
 nucleo.py           la única puerta de lectura y escritura
 reportes.py         respuestas para el bot (sin SQL)
+api/                FastAPI: auth, lectura y escritura; sin SQL
+servicios/          respuestas JSON para la API
 bot/app.py          cableado de Telegram: autorización, edición y reinicio
 bot/sesion.py       estado por chat y enrutamiento
 bot/navegar.py      menús, listas y pantallas de resultados
 bot/flujos/         venta, pedido, consumo, stock, gasto, ajuste, personal,
-                    cobrar y gestión de pedidos
+                    cobrar, gestión de pedidos y anular
 bot/simular.py      el bot completo en la terminal, sin Telegram
-scripts/            datos de prueba y prueba grande
-tests/              núcleo, informes, flujos, menú y sesión
+scripts/            datos de prueba, clave de API y prueba grande
+tests/              núcleo, informes, flujos, menú, sesión y API
 bitacora/           por qué está así
 AGENTS.md           reglas para trabajar en este repo
 ```
@@ -88,7 +105,7 @@ agrega unos datos del día y deja la base con 43 ventas y 4 pedidos.
 ## Estado
 
 Bot completo con todos los flujos y pantallas, anulación con motivo desde el
-resultado o desde "Movimientos", 118 pruebas en verde y la base con datos de
+resultado o desde "Movimientos", 138 pruebas en verde y la base con datos de
 prueba. Auditoría externa del 2026-11-20 corregida (transacciones, guardias de
 la base, sin fecha, sellos de tiempo, simulador). Pendiente antes de entregar:
 rotar el token, dejarlo como servicio systemd, probar un respaldo y definir la

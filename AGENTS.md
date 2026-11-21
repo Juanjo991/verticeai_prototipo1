@@ -8,26 +8,30 @@ Python y SQLite. No hay IA ni web todavía.
 
 ```bash
 python3 crear_db.py                              # crea negocio.db
-python3 -m unittest discover -s tests -t . -v     # 118 pruebas
+python3 -m unittest discover -s tests -t . -v     # 138 pruebas
 python3 -m bot.simular                           # prueba la conversación sin Telegram
 ./.venv/bin/python -m bot.app --check            # valida token, chat y base
 ./.venv/bin/python -m bot.app                    # arranca el bot
+./.venv/bin/python scripts/clave.py              # genera el hash de la API
+./.venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
 Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
 
 ## Estructura
 
-- `esquema.sql` — la verdad del modelo: 16 tablas, 17 vistas, 25 triggers.
-- `nucleo.py` — toda la lectura y escritura. El bot no tiene SQL.
-- `reportes.py` — compone las respuestas; llama al núcleo, no a SQL.
+- `esquema.sql` — la verdad del modelo: 17 tablas, 17 vistas, 25 triggers.
+- `nucleo.py` — toda la lectura y escritura. El bot y la API no tienen SQL.
+- `reportes.py` — compone las respuestas del bot; llama al núcleo, no a SQL.
+- `api/` — FastAPI: autenticación, lectura y escritura; sin SQL.
+- `servicios/` — arma las respuestas JSON de la API.
 - `bot/app.py` — el único archivo que conoce Telegram: autorización, edición y reinicio.
 - `bot/sesion.py` — estado por chat y enrutamiento.
 - `bot/navegar.py` — menús, listas y pantallas de resultados.
 - `bot/flujos/` — venta, pedido, consumo, stock, gasto, ajuste, personal, cobrar,
   gestión de pedidos y anular. Funciones puras, sin Telegram.
-- `scripts/` — datos de prueba y prueba grande.
-- `tests/` — núcleo, informes, flujos, menú y sesión.
+- `scripts/` — datos de prueba, clave de API y prueba grande.
+- `tests/` — núcleo, informes, flujos, menú, sesión y API.
 - `bitacora/` — por qué está así.
 
 ## Bot de Telegram
@@ -38,6 +42,17 @@ Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
 - Los botones de paneles viejos se ignoran; un doble toque no duplica.
 - Nunca imprimir el token. `httpx` y `httpcore` quedan en WARNING.
 - La lógica se prueba sin Telegram con `tests/test_sesion.py` y `bot/simular.py`.
+
+## API
+
+- Se arranca con Uvicorn; la documentación viva está en `/api/docs`.
+- La API no tiene SQL: llama al núcleo y a `servicios/`.
+- Una conexión SQLite por request; nunca compartir `Nucleo` entre hilos.
+- Las escrituras exigen `Idempotency-Key`; la misma clave y el mismo cuerpo no
+  duplican.
+- La sesión es una cookie HttpOnly firmada; no se guardan tokens en el cliente.
+- En producción, `VERTICE_COOKIE_SECURE=1` y Tailscale; nunca exponer el puerto
+  a internet.
 
 ## Reglas de datos
 

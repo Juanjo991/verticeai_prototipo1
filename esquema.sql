@@ -31,6 +31,17 @@ CREATE TABLE _migraciones (
   aplicada_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Idempotencia de la API: la misma clave y el mismo cuerpo no duplican.
+CREATE TABLE operaciones_idempotentes (
+  clave          TEXT PRIMARY KEY,
+  endpoint       TEXT NOT NULL,
+  huella         TEXT NOT NULL,
+  estado_http    INTEGER NOT NULL,
+  respuesta_json TEXT NOT NULL,
+  creada_en      TEXT NOT NULL,
+  expira_en      TEXT
+);
+
 -- ------------------------------------------------------------
 -- cuentas — las tres billeteras del dueño
 -- Empresa es el negocio; bolsillo y ahorro son personales.

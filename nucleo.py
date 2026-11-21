@@ -13,7 +13,7 @@ import os
 import sqlite3
 import unicodedata
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -124,6 +124,34 @@ class Nucleo:
         except Exception:
             self.c.rollback()
             raise
+
+    # ------------------------------------------------------------------
+    # Idempotencia de la API
+    # ------------------------------------------------------------------
+    def idempotencia_buscar(self, clave):
+        fila = self.c.execute(
+            "SELECT * FROM operaciones_idempotentes WHERE clave = ? "
+            "AND (expira_en IS NULL OR expira_en > ?)",
+            (clave, self.ahora()),
+        ).fetchone()
+        return dict(fila) if fila else None
+
+    def idempotencia_guardar(self, clave, endpoint, huella, estado_http,
+                             respuesta_json):
+        expira = (datetime.fromisoformat(self.ahora())
+                  + timedelta(days=7)).isoformat(timespec="seconds")
+        try:
+            with self._transaccion():
+                self.c.execute(
+                    "INSERT OR REPLACE INTO operaciones_idempotentes "
+                    "(clave, endpoint, huella, estado_http, respuesta_json, "
+                    "creada_en, expira_en) VALUES (?,?,?,?,?,?,?)",
+                    (clave, endpoint, huella, estado_http, respuesta_json,
+                     self.ahora(), expira),
+                )
+        except sqlite3.IntegrityError:
+            return False
+        return True
 
     @staticmethod
     def _fecha_valida(fecha):
@@ -256,6 +284,32 @@ class Nucleo:
             (persona_id,),
         ).fetchone()
         return dict(fila) if fila else None
+
+    def actualizar_persona(self, persona_id, origen=None, contacto=None,
+                           notas=None):
+        if not self._persona_existe(persona_id):
+            return self._error("No existe esa persona")
+        if origen is not None and origen not in ORIGENES:
+            return self._error(f"Origen desconocido: {origen}")
+        campos, params = [], []
+        if origen is not None:
+            campos.append("origen = ?"); params.append(origen)
+        if contacto is not None:
+            campos.append("contacto = ?"); params.append(contacto.strip() or None)
+        if notas is not None:
+            campos.append("notas = ?"); params.append(notas.strip() or None)
+        if not campos:
+            return {"ok": True, "persona": self.persona(persona_id)}
+        params.append(persona_id)
+        try:
+            with self._transaccion():
+                self.c.execute(
+                    f"UPDATE personas SET {', '.join(campos)} WHERE id = ?",
+                    params,
+                )
+        except sqlite3.IntegrityError as ex:
+            return self._error(str(ex))
+        return {"ok": True, "persona": self.persona(persona_id)}
 
     def crear_persona(self, alias, origen=None, contacto=None):
         alias = (alias or "").strip()

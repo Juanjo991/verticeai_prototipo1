@@ -1,0 +1,1 @@
+"""Capa de servicios JSON: llama al núcleo, no escribe SQL."""
