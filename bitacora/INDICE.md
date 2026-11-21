@@ -40,3 +40,4 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [2026-11-20](sesiones/2026-11-20-ronda-c-cuentas.md) | Ronda C: cuentas y transferencias |
 | [2026-11-21](sesiones/2026-11-21-api.md) | API FastAPI |
 | [2026-11-21](sesiones/2026-11-21-pwa.md) | PWA |
+| [2026-11-21](sesiones/2026-11-21-cierre.md) | Cierre de sesión: de Telegram a PWA |
