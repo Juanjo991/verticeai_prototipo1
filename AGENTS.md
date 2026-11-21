@@ -16,6 +16,15 @@ python3 -m bot.simular                           # prueba la conversación sin T
 ./.venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
+La PWA vive en `web/`:
+
+```bash
+cd web
+npm install
+npm run dev
+npm run build
+```
+
 Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
 
 ## Estructura
@@ -25,6 +34,7 @@ Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
 - `reportes.py` — compone las respuestas del bot; llama al núcleo, no a SQL.
 - `api/` — FastAPI: autenticación, lectura y escritura; sin SQL.
 - `servicios/` — arma las respuestas JSON de la API.
+- `web/` — PWA React/Vite/Tailwind; consume la API, no tiene SQL.
 - `bot/app.py` — el único archivo que conoce Telegram: autorización, edición y reinicio.
 - `bot/sesion.py` — estado por chat y enrutamiento.
 - `bot/navegar.py` — menús, listas y pantallas de resultados.
@@ -53,6 +63,15 @@ Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
 - La sesión es una cookie HttpOnly firmada; no se guardan tokens en el cliente.
 - En producción, `VERTICE_COOKIE_SECURE=1` y Tailscale; nunca exponer el puerto
   a internet.
+
+## PWA
+
+- `web/` consume la API; no toca la base ni el núcleo.
+- `npm run build` genera `dist/`; FastAPI lo sirve en el mismo origen.
+- La captura rápida manda sobre el dashboard: la home abre con Vender.
+- Las escrituras conservan la `Idempotency-Key` mientras el formulario no cambie.
+- Sin escrituras offline en la v1: se cachea lectura, no plata.
+- El diseño vive en `web/src/index.css`: papel, tinta, verde libro y tabaco.
 
 ## Reglas de datos
 

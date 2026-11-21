@@ -46,6 +46,17 @@ cookie HttpOnly firmada; no hay tokens en localStorage. En producción,
 `VERTICE_COOKIE_SECURE=1` y el servicio se publica por Tailscale, nunca abierto
 a internet.
 
+## PWA
+
+La interfaz vive en `web/` y consume la API. No tiene SQL.
+
+```bash
+cd web
+npm install
+npm run dev      # http://127.0.0.1:5173 con proxy a la API
+npm run build    # genera dist/; FastAPI lo sirve en producción
+```
+
 ## Estructura
 
 ```
@@ -62,6 +73,7 @@ bot/navegar.py      menús, listas y pantallas de resultados
 bot/flujos/         venta, pedido, consumo, stock, gasto, ajuste, personal,
                     cobrar, gestión de pedidos y anular
 bot/simular.py      el bot completo en la terminal, sin Telegram
+web/                PWA React/Vite/Tailwind; consume la API, sin SQL
 scripts/            datos de prueba, clave de API y prueba grande
 tests/              núcleo, informes, flujos, menú, sesión y API
 bitacora/           por qué está así
@@ -106,7 +118,9 @@ agrega unos datos del día y deja la base con 43 ventas y 4 pedidos.
 
 Bot completo con todos los flujos y pantallas, anulación con motivo desde el
 resultado o desde "Movimientos", 138 pruebas en verde y la base con datos de
-prueba. Auditoría externa del 2026-11-20 corregida (transacciones, guardias de
-la base, sin fecha, sellos de tiempo, simulador). Pendiente antes de entregar:
-rotar el token, dejarlo como servicio systemd, probar un respaldo y definir la
-apertura inicial. Decisiones de modelo pendientes: ver bitácora.
+prueba. La PWA está en `web/`: login, panel, cuentas, movimientos, clientes y
+venta rápida, con service worker y manifest. Auditoría externa del 2026-11-20
+corregida (transacciones, guardias de la base, sin fecha, sellos de tiempo,
+simulador). Pendiente antes de entregar: rotar el token, dejarlo como servicio
+systemd, probar un respaldo y definir la apertura inicial. Decisiones de modelo
+pendientes: ver bitácora.

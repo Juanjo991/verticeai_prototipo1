@@ -12,6 +12,7 @@ def panel(n):
     r = n.resumen_menu()
     plata = n.donde_esta_la_plata()
     return {
+        "duenio_nombre": n.config("duenio_nombre", ""),
         "hoy": r["hoy"],
         "ventas_hoy": n.ventas_hoy(),
         "pagos_hoy": n.pagos_hoy(),
@@ -28,11 +29,12 @@ def panel(n):
 
 def cuentas(n):
     saldos = n.saldos()
+    orden = ("empresa", "bolsillo", "ahorro")
     return {
         "cuentas": [
             {"codigo": codigo, "nombre": NOMBRES_CUENTA[codigo],
-             "saldo_clp": saldo}
-            for codigo, saldo in saldos.items()
+             "saldo_clp": saldos[codigo]}
+            for codigo in orden
         ],
         "total_clp": sum(saldos.values()),
     }

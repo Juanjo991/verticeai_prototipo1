@@ -1,0 +1,160 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { api, HttpError } from '../api'
+import { Icono } from '../components/Icono'
+import { clp, fechaLarga, fechaCorta, gramos, nombreTipo, valorMovimiento } from '../formato'
+import type { Movimiento, Panel } from '../types'
+
+export function Inicio({ onSalir }: { onSalir: () => void }) {
+  const [panel, setPanel] = useState<Panel | null>(null)
+  const [movimientos, setMovimientos] = useState<Movimiento[]>([])
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    Promise.all([api.panel(), api.movimientos(1)])
+      .then(([p, m]) => {
+        setPanel(p)
+        setMovimientos(m.items.slice(0, 5))
+      })
+      .catch((ex) => {
+        if (ex instanceof HttpError && ex.status === 401) return
+        setError('No pude cargar el panel. Revisa la conexión.')
+      })
+  }, [])
+
+  if (error) {
+    return (
+      <div className="py-10">
+        <p className="aviso">{error}</p>
+        <button className="boton mt-4" onClick={() => location.reload()}>
+          Reintentar
+        </button>
+      </div>
+    )
+  }
+
+  if (!panel) {
+    return (
+      <div className="py-10">
+        <p className="etiqueta">Cargando…</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="aparece">
+      <header className="flex items-start justify-between gap-4">
+        <div>
+          <p className="etiqueta">Hola {panel.duenio_nombre || ''}</p>
+          <h1 className="titulo text-3xl">Tu plata, hoy.</h1>
+          <p className="mt-1 text-sm text-[var(--tinta-suave)]">{fechaLarga(panel.hoy)}</p>
+        </div>
+        <button className="boton px-3 text-xs" onClick={onSalir}>
+          Salir
+        </button>
+      </header>
+
+      <section className="tarjeta mt-6 p-5">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="etiqueta">Total en tu poder</p>
+            <p className="num mt-1 text-[2.7rem] leading-none">{clp(panel.plata.total)}</p>
+          </div>
+          <span className="punto mt-3" aria-hidden="true" />
+        </div>
+
+        <div className="mt-5 grid grid-cols-3 gap-2 border-t border-[var(--linea)] pt-4">
+          <div>
+            <p className="etiqueta">Empresa</p>
+            <p className="num mt-1 text-sm">{clp(panel.saldos.empresa)}</p>
+          </div>
+          <div>
+            <p className="etiqueta">Bolsillo</p>
+            <p className="num mt-1 text-sm">{clp(panel.saldos.bolsillo)}</p>
+          </div>
+          <div>
+            <p className="etiqueta">Ahorro</p>
+            <p className="num mt-1 text-sm">{clp(panel.saldos.ahorro)}</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="mt-3 grid grid-cols-3 gap-2">
+        <div className="tarjeta p-3">
+          <p className="etiqueta">Ventas hoy</p>
+          <p className="num mt-1 text-lg">{panel.ventas_hoy.ventas}</p>
+        </div>
+        <div className="tarjeta p-3">
+          <p className="etiqueta">Hoy entró</p>
+          <p className="num mt-1 text-lg">{clp(panel.pagos_hoy.monto)}</p>
+        </div>
+        <div className="tarjeta p-3">
+          <p className="etiqueta">Te deben</p>
+          <p className="num mt-1 text-sm">{clp(panel.deuda_total_clp)}</p>
+        </div>
+      </section>
+
+      <Link to="/vender" className="boton boton-verde mt-4 flex w-full items-center justify-between px-5 text-lg">
+        <span>Vender</span>
+        <Icono nombre="flecha" tamano={22} />
+      </Link>
+
+      <section className="mt-5 grid grid-cols-3 gap-2">
+        <Link to="/movimientos" className="boton flex items-center gap-2">
+          <Icono nombre="reloj" tamano={18} />
+          Historial
+        </Link>
+        <Link to="/cuentas" className="boton flex items-center gap-2">
+          <Icono nombre="billetera" tamano={18} />
+          Mover
+        </Link>
+        <Link to="/clientes" className="boton flex items-center gap-2">
+          <Icono nombre="gente" tamano={18} />
+          Clientes
+        </Link>
+      </section>
+
+      {(panel.pedidos_hoy > 0 || panel.pedidos_pendientes > 0) && (
+        <section className="tarjeta mt-5 p-4">
+          <p className="etiqueta">Pendientes</p>
+          <p className="mt-1 text-sm">
+            {panel.pedidos_hoy} para hoy · {panel.pedidos_pendientes} pedidos abiertos
+          </p>
+        </section>
+      )}
+
+      <section className="mt-6">
+        <div className="fila mb-2">
+          <h2 className="titulo text-xl">Lo último</h2>
+          <Link to="/movimientos" className="text-sm font-semibold underline underline-offset-4">
+            Ver todo
+          </Link>
+        </div>
+        {movimientos.length === 0 ? (
+          <p className="vacio">Todavía no hay movimientos.</p>
+        ) : (
+          <ul className="divide-y divide-[var(--linea)] border-y border-[var(--linea)]">
+            {movimientos.map((m) => (
+              <li key={`${m.tipo}-${m.id}`} className="flex items-center justify-between gap-3 py-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">
+                    {nombreTipo(m.tipo)} · {m.detalle || '—'}
+                  </p>
+                  <p className="text-xs text-[var(--tinta-suave)]">{fechaCorta(m.fecha)}</p>
+                </div>
+                <div className="text-right">
+                  <p className="num text-sm">{valorMovimiento(m)}</p>
+                  {m.anulado ? <p className="text-xs text-[var(--oxido)]">anulado</p> : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <footer className="mt-8 border-t border-[var(--linea)] pt-3 text-xs text-[var(--tinta-suave)]">
+        Stock {gramos(panel.stock.gramos)} · {clp(panel.stock.capital_clp)} en mercadería
+      </footer>
+    </div>
+  )
+}

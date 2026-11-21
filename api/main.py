@@ -8,9 +8,12 @@ from __future__ import annotations
 import os
 import time
 from collections import defaultdict
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from api.auth import (borrar_cookie, crear_token, poner_cookie,
@@ -83,3 +86,14 @@ def estado_sesion(_: dict = Depends(require_sesion)):
 def cerrar_sesion(response: Response):
     borrar_cookie(response)
     return {"autenticado": False}
+# La PWA se sirve al final, después de todas las rutas de la API.
+_WEB = Path(__file__).resolve().parent.parent / "web" / "dist"
+if _WEB.exists():
+    app.mount("/assets", StaticFiles(directory=_WEB / "assets"), name="assets")
+
+    @app.get("/{ruta:path}", include_in_schema=False)
+    def spa(ruta: str):
+        archivo = _WEB / ruta
+        if ruta and archivo.is_file():
+            return FileResponse(archivo)
+        return FileResponse(_WEB / "index.html")

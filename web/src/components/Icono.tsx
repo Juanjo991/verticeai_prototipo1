@@ -1,0 +1,54 @@
+type Icono =
+  | 'casa'
+  | 'reloj'
+  | 'mas'
+  | 'billetera'
+  | 'gente'
+  | 'flecha'
+  | 'atras'
+  | 'buscar'
+  | 'listo'
+  | 'cerrar'
+  | 'plata'
+
+const trazos: Record<Icono, string> = {
+  casa: 'M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z',
+  reloj: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+  mas: 'M12 5v14M5 12h14',
+  billetera: 'M4 7h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 7l2-3h11l2 3M16 13h2',
+  gente:
+    'M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM21 21v-2a4 4 0 0 0-3-3.87M16.5 3.13a4 4 0 0 1 0 7.75',
+  flecha: 'M5 12h14M13 6l6 6-6 6',
+  atras: 'M19 12H5M11 18l-6-6 6-6',
+  buscar: 'M21 21l-4.35-4.35M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z',
+  listo: 'm5 13 4 4L19 7',
+  cerrar: 'M6 6l12 12M18 6 6 18',
+  plata: 'M12 3v18M17 8.5C17 6.57 14.76 5 12 5S7 6.57 7 8.5 9.24 12 12 12s5 1.57 5 3.5S14.76 19 12 19s-5-1.57-5-3.5',
+}
+
+export function Icono({
+  nombre,
+  tamano = 20,
+  className = '',
+}: {
+  nombre: Icono
+  tamano?: number
+  className?: string
+}) {
+  return (
+    <svg
+      width={tamano}
+      height={tamano}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d={trazos[nombre]} />
+    </svg>
+  )
+}

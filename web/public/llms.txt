@@ -1,0 +1,3 @@
+# Vértice
+
+Aplicación privada de registro de ventas, stock y finanzas personales de un negocio informal.

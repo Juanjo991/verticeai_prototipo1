@@ -21,6 +21,7 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [0012](decisiones/0012-base-impone-anulacion.md) | 2026-11-20 | La base impone que los movimientos solo nazcan o se anulen | aceptada |
 | [0013](decisiones/0013-tres-cuentas.md) | 2026-11-20 | Tres cuentas y transferencias explícitas | aceptada |
 | [0014](decisiones/0014-api-fastapi.md) | 2026-11-21 | FastAPI como fachada de la PWA | aceptada |
+| [0015](decisiones/0015-pwa.md) | 2026-11-21 | La PWA es la cara de Vértice | aceptada |
 
 ## Sesiones
 
@@ -38,3 +39,4 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [2026-11-20](sesiones/2026-11-20-fase0-guardias.md) | Fase 0: guardias para la web |
 | [2026-11-20](sesiones/2026-11-20-ronda-c-cuentas.md) | Ronda C: cuentas y transferencias |
 | [2026-11-21](sesiones/2026-11-21-api.md) | API FastAPI |
+| [2026-11-21](sesiones/2026-11-21-pwa.md) | PWA |
