@@ -199,6 +199,17 @@ class AperturaNucleo(Base):
         r = self.n.confirmar_pedido(pedido["venta_id"])
         self.assertTrue(r["ok"], r)
 
+    def test_cuadre_cierra_con_stock_inicial(self):
+        self.assertTrue(self.cerrar_apertura()["ok"])
+        cuadre = self.n.cuadre()
+        self.assertEqual(cuadre["apertura"], 18000)
+        self.assertEqual(cuadre["diferencia"], 0)
+
+        self.assertTrue(self.n.registrar_venta(
+            gramos=1000, monto=20000)["ok"])
+        cuadre = self.n.cuadre()
+        self.assertEqual(cuadre["diferencia"], 0)
+
     def test_fecha_y_notas_se_conservan(self):
         self.assertTrue(self.n.guardar_apertura(
             bolsillo_clp=10000)["ok"])

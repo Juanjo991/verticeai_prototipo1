@@ -758,15 +758,17 @@ WITH a AS (
   SELECT
     (SELECT saldo_clp FROM v_saldos_cuenta WHERE cuenta = 'empresa') AS empresa,
     (SELECT costo_clp FROM v_stock_historico) AS stock,
-    (SELECT COALESCE(SUM(saldo), 0) FROM v_por_cobrar) AS por_cobrar
+    (SELECT COALESCE(SUM(saldo), 0) FROM v_por_cobrar) AS por_cobrar,
+    (SELECT COALESCE(costo_total_clp, 0) FROM apertura_stock WHERE id = 1) AS apertura
 ), c AS (
   SELECT (SELECT capital_clp FROM v_capital_aportado) AS capital,
          (SELECT utilidad_clp FROM v_utilidad_retenida) AS utilidad
 )
-SELECT a.empresa, a.stock, a.por_cobrar,
+SELECT a.empresa, a.stock, a.por_cobrar, a.apertura,
        a.empresa + a.stock + a.por_cobrar AS activos,
        c.capital, c.utilidad,
-       a.empresa + a.stock + a.por_cobrar - c.capital - c.utilidad AS diferencia
+       a.empresa + a.stock + a.por_cobrar - c.capital - c.utilidad
+         - a.apertura AS diferencia
 FROM a, c;
 
 CREATE VIEW v_donde_esta_la_plata AS

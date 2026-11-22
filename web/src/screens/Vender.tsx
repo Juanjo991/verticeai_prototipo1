@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, HttpError } from '../api'
 import { Icono } from '../components/Icono'
+import { SelectorCliente } from '../components/SelectorCliente'
 import { clp, fechaCorta, gramos, hoyLocal } from '../formato'
 import type {
   Apertura as DatosApertura,
@@ -18,11 +19,9 @@ const PAGOS = [
 ]
 
 export function Vender() {
-  const [clientes, setClientes] = useState<Cliente[]>([])
   const [apertura, setApertura] = useState<DatosApertura | null>(null)
   const [cargandoInicio, setCargandoInicio] = useState(true)
   const [errorInicio, setErrorInicio] = useState('')
-  const [busqueda, setBusqueda] = useState('')
   const [gramosTexto, setGramosTexto] = useState('300')
   const [montoTexto, setMontoTexto] = useState('')
   const [montoManual, setMontoManual] = useState(false)
@@ -38,11 +37,9 @@ export function Vender() {
   const [recalculo, setRecalculo] = useState(0)
 
   useEffect(() => {
-    Promise.all([api.clientes(), api.apertura()])
-      .then(([clientesPagina, datosApertura]) => {
-        setClientes(clientesPagina.items)
-        setApertura(datosApertura)
-      })
+    api
+      .apertura()
+      .then(setApertura)
       .catch((ex) => {
         setErrorInicio(
           ex instanceof HttpError
@@ -71,14 +68,6 @@ export function Vender() {
     }, 250)
     return () => window.clearTimeout(t)
   }, [gramosNumero, montoManual, recalculo])
-
-  const filtrados = useMemo(() => {
-    const texto = busqueda.trim().toLowerCase()
-    if (!texto) return clientes.slice(0, 8)
-    return clientes
-      .filter((c) => c.alias.toLowerCase().includes(texto))
-      .slice(0, 8)
-  }, [clientes, busqueda])
 
   function elegirGramos(valor: number) {
     setGramosTexto(String(valor))
@@ -140,7 +129,6 @@ export function Vender() {
     setAlias('Anónimo')
     setPago('efectivo')
     setFecha(hoyLocal())
-    setBusqueda('')
     setCalculo(null)
     setError('')
     setClaveOperacion(null)
@@ -366,44 +354,11 @@ export function Vender() {
         </p>
       )}
 
-      <div className="mt-6">
-        <div className="fila">
-          <p className="etiqueta">Cliente</p>
-          <span className="text-sm font-semibold">{alias}</span>
-        </div>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <button
-            className={`chip ${personaId === null ? 'chip-activo' : ''}`}
-            onClick={() => elegirCliente(null)}
-          >
-            Anónimo
-          </button>
-          {filtrados.map((c) => (
-            <button
-              key={c.persona_id}
-              className={`chip ${personaId === c.persona_id ? 'chip-activo' : ''}`}
-              onClick={() => elegirCliente(c)}
-            >
-              {c.alias}
-            </button>
-          ))}
-        </div>
-        <label htmlFor="buscar-cliente" className="sr-only">
-          Buscar cliente
-        </label>
-        <div className="relative mt-2">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--tinta-suave)]">
-            <Icono nombre="buscar" tamano={18} />
-          </span>
-          <input
-            id="buscar-cliente"
-            className="campo campo-con-icono"
-            placeholder="Buscar cliente"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-          />
-        </div>
-      </div>
+      <SelectorCliente
+        seleccionado={personaId}
+        aliasSeleccionado={alias}
+        onElegir={elegirCliente}
+      />
 
       <div className="mt-6">
         <p className="etiqueta mb-2">Pago</p>

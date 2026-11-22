@@ -123,6 +123,13 @@ class Salud(Base):
         self.assertEqual(r.status_code, 200)
         self.assertIn("/api/v1/panel", r.text)
 
+    def test_cabeceras_de_seguridad(self):
+        r = self.cliente.get("/api/v1/salud")
+        self.assertEqual(r.headers.get("cache-control"), "no-store")
+        self.assertEqual(r.headers.get("x-content-type-options"), "nosniff")
+        self.assertEqual(r.headers.get("x-frame-options"), "DENY")
+        self.assertEqual(r.headers.get("referrer-policy"), "no-referrer")
+
 
 class Sesion(Base):
     def test_sin_sesion_no_lee(self):
@@ -319,6 +326,11 @@ class Escritura(Base):
             "monto_clp": 500, "medio": "efectivo"}, "pago-pa")
         self.assertEqual(pago.status_code, 201, pago.text)
         pago_id = pago.json()["pago_id"]
+
+        pagos = self.cliente.get(f"/api/v1/ventas/{vid}/pagos")
+        self.assertEqual(pagos.status_code, 200, pagos.text)
+        self.assertEqual(pagos.json()["items"][0]["id"], pago_id)
+
         self.assertEqual(
             self.cliente.get("/api/v1/deudas").json()["total_deuda_clp"],
             1500)

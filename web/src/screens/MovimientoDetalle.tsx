@@ -1,10 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, HttpError } from '../api'
 import { Advertencias, CampoTexto } from '../components/Campo'
 import { Icono } from '../components/Icono'
 import { clp, fechaCorta, gramos, nombreTipo } from '../formato'
-import type { Advertencia, MovimientoDetalle } from '../types'
+import type {
+  Advertencia,
+  MovimientoDetalle,
+  PagoDeVenta,
+} from '../types'
 
 const MOTIVOS_TRANSFERENCIA: Record<string, string> = {
   retiro_ganancia: 'Retiro de ganancia',
@@ -91,6 +95,39 @@ export function MovimientoDetalle() {
   const [errorAnular, setErrorAnular] = useState('')
   const [anulando, setAnulando] = useState(false)
   const [claveOperacion, setClaveOperacion] = useState<string | null>(null)
+  const [pagos, setPagos] = useState<PagoDeVenta[]>([])
+  const [cargandoPagos, setCargandoPagos] = useState(tipo === 'venta')
+  const [errorPagos, setErrorPagos] = useState('')
+  const [pagoSeleccionado, setPagoSeleccionado] = useState<number | null>(null)
+  const [motivoPago, setMotivoPago] = useState('Error de cobro')
+  const [clavePago, setClavePago] = useState<string | null>(null)
+  const [errorPago, setErrorPago] = useState('')
+  const [anulandoPago, setAnulandoPago] = useState(false)
+  const [okPago, setOkPago] = useState('')
+
+  const recargarPagos = useCallback(() => {
+    setCargandoPagos(true)
+    setErrorPagos('')
+    api
+      .pagosVenta(registroId)
+      .then((r) => setPagos(r.items))
+      .catch((ex) => {
+        setErrorPagos(
+          ex instanceof HttpError ? ex.message : 'No pude cargar los pagos.',
+        )
+      })
+      .finally(() => setCargandoPagos(false))
+  }, [registroId])
+
+  function recargarMovimiento() {
+    api
+      .movimiento(tipo, registroId)
+      .then((m) => {
+        setMovimiento(m)
+        setMotivoAnulado(m.motivo_anulacion || '')
+      })
+      .catch(() => undefined)
+  }
 
   useEffect(() => {
     api
@@ -109,6 +146,21 @@ export function MovimientoDetalle() {
       })
       .finally(() => setCargando(false))
   }, [tipo, registroId])
+
+  useEffect(() => {
+    if (tipo !== 'venta') return
+    recargarPagos()
+  }, [tipo, recargarPagos])
+
+  useEffect(() => {
+    if (pagoSeleccionado === null) return
+    const t = window.setTimeout(() => {
+      document
+        .getElementById(`motivo-pago-${pagoSeleccionado}`)
+        ?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    }, 60)
+    return () => window.clearTimeout(t)
+  }, [pagoSeleccionado])
 
   if (cargando) {
     return (
@@ -163,6 +215,35 @@ export function MovimientoDetalle() {
     }
   }
 
+  async function anularPago(pagoId: number) {
+    if (!motivoPago.trim()) {
+      setErrorPago('Escribe el motivo de la anulación.')
+      return
+    }
+    setAnulandoPago(true)
+    setErrorPago('')
+    setOkPago('')
+    const clave = clavePago ?? crypto.randomUUID()
+    setClavePago(clave)
+    try {
+      const r = await api.anular(
+        'pago', pagoId, motivoPago.trim(), clave)
+      setAdvertencias(r.advertencias)
+      setPagoSeleccionado(null)
+      setMotivoPago('Error de cobro')
+      setClavePago(null)
+      setOkPago('Pago anulado. La deuda volvió a subir.')
+      recargarPagos()
+      recargarMovimiento()
+    } catch (ex) {
+      setErrorPago(
+        ex instanceof HttpError ? ex.message : 'No pude anular el pago.',
+      )
+    } finally {
+      setAnulandoPago(false)
+    }
+  }
+
   return (
     <div className="aparece pb-10">
       <header className="fila">
@@ -205,6 +286,126 @@ export function MovimientoDetalle() {
       </dl>
 
       <Advertencias items={advertencias} />
+
+      {tipo === 'venta' && (cargandoPagos || pagos.length > 0 || errorPagos) && (
+        <section className="mt-6 border-t border-[var(--linea)] pt-4">
+          <div className="fila">
+            <h2 className="titulo text-xl">Pagos</h2>
+            {pagos.length > 0 && (
+              <span className="etiqueta">
+                {pagos.length} {pagos.length === 1 ? 'pago' : 'pagos'}
+              </span>
+            )}
+          </div>
+
+          {cargandoPagos ? (
+            <p className="etiqueta mt-3">Cargando pagos…</p>
+          ) : errorPagos ? (
+            <div className="aviso mt-3 text-sm">
+              <p>{errorPagos}</p>
+              <button
+                type="button"
+                className="mt-2 font-semibold underline"
+                onClick={recargarPagos}
+              >
+                Reintentar
+              </button>
+            </div>
+          ) : pagos.length === 0 ? (
+            <p className="vacio mt-3">Sin pagos registrados.</p>
+          ) : (
+            <div className="mt-1">
+              {pagos.map((p) => {
+                const pagoAnulado = p.anulada_en != null
+                return (
+                  <div
+                    key={p.id}
+                    className="border-b border-[var(--linea)] py-3 last:border-b-0"
+                  >
+                    <div className="fila">
+                      <div>
+                        <p className="text-sm font-semibold">
+                          {clp(p.monto_clp)} · {p.medio || '—'}
+                        </p>
+                        <p className="text-xs text-[var(--tinta-suave)]">
+                          {fechaCorta(p.fecha)}
+                        </p>
+                      </div>
+                      {pagoAnulado ? (
+                        <span className="text-xs font-semibold text-[var(--oxido)]">
+                          anulado
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="text-sm font-semibold underline underline-offset-4"
+                          onClick={() => {
+                            setPagoSeleccionado(p.id)
+                            setMotivoPago('Error de cobro')
+                            setErrorPago('')
+                            setOkPago('')
+                            setClavePago(null)
+                          }}
+                        >
+                          Anular
+                        </button>
+                      )}
+                    </div>
+
+                    {pagoAnulado && p.motivo_anulacion && (
+                      <p className="mt-1 text-xs text-[var(--tinta-suave)]">
+                        Motivo: {p.motivo_anulacion}
+                      </p>
+                    )}
+
+                    {pagoSeleccionado === p.id && (
+                      <div className="mt-3">
+                        <CampoTexto
+                          id={`motivo-pago-${p.id}`}
+                          etiqueta="Motivo"
+                          valor={motivoPago}
+                          onValor={(valor) => {
+                            setMotivoPago(valor)
+                            setClavePago(null)
+                          }}
+                          placeholder="Ej: monto incorrecto"
+                        />
+                        {errorPago && (
+                          <p className="aviso mt-3 text-sm" role="alert">
+                            {errorPago}
+                          </p>
+                        )}
+                        <div className="mt-3 grid grid-cols-2 gap-2">
+                          <button
+                            className="boton boton-oxido"
+                            onClick={() => void anularPago(p.id)}
+                            disabled={anulandoPago || !motivoPago.trim()}
+                          >
+                            {anulandoPago ? 'Anulando…' : 'Confirmar'}
+                          </button>
+                          <button
+                            className="boton"
+                            onClick={() => {
+                              setPagoSeleccionado(null)
+                              setErrorPago('')
+                            }}
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )}
+
+          {okPago && (
+            <p className="mt-3 text-sm text-[var(--verde)]">{okPago}</p>
+          )}
+        </section>
+      )}
 
       {!anulado && (
         <section className="mt-6 border-t border-[var(--linea)] pt-4">

@@ -9,7 +9,7 @@ no hay IA conversacional.
 
 ```bash
 ./.venv/bin/python crear_db.py                   # crea negocio.db
-./.venv/bin/python -m unittest discover -s tests -t . -v  # 214 pruebas
+./.venv/bin/python -m unittest discover -s tests -t . -v  # 216 pruebas
 ./.venv/bin/python -m bot.simular                # prueba la conversación sin Telegram
 ./.venv/bin/python -m bot.app --check            # valida configuración y base
 ./.venv/bin/python -m bot.app                    # arranca el bot
@@ -75,6 +75,8 @@ usará la API. No se le agregan flujos nuevos.
 - Los errores del núcleo llevan un código estable (`validacion`,
   `no_encontrado`, `conflicto`, `saldo`, `estado`) y la API los traduce a
   422/404/409. Los detalles de SQLite solo van al log.
+- La API responde con `Cache-Control: no-store` y cabeceras de seguridad;
+  el navegador no cachea datos financieros.
 - La API no tiene SQL: llama al núcleo y a `servicios/`.
 - Una conexión SQLite por request; nunca compartir `Nucleo` entre hilos.
 - Las escrituras exigen `Idempotency-Key`; la clave, la acción y la respuesta
@@ -90,11 +92,16 @@ usará la API. No se le agregan flujos nuevos.
 - `npm run build` genera `dist/`; FastAPI lo sirve en el mismo origen.
 - La captura rápida manda sobre el dashboard: la home abre con Vender.
 - “Te deben” abre la pantalla Cobrar; registra pagos de ventas fiadas y permite
-  anular el pago reciente con motivo.
+  anular el pago reciente con motivo. Los pagos antiguos se ven y se anulan
+  desde el detalle de la venta.
 - El botón “Registrar” abre Comprar stock, Gasto, Ajuste y Pedidos.
 - Movimientos abre el detalle de cada movimiento y permite anularlo con motivo.
 - Pedidos permite alta, edición, confirmación como venta y descarte con motivo.
   Confirmar exige el par stock/costo de la apertura.
+- Clientes busca en el servidor con debounce y pagina resultados; Vender y
+  Pedidos usan el mismo selector.
+- La PWA distingue una sesión vencida de un fallo de red, muestra un error con
+  reintento, tiene timeout de 15 segundos y refresca al volver a la app.
 - La apertura se carga desde la PWA y puede quedar pendiente sin bloquear el
   resto de la app. Vender sí exige el par stock/costo; `0 g + $0` es válido.
 - Las escrituras conservan la `Idempotency-Key` mientras el formulario no cambie.

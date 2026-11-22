@@ -43,6 +43,18 @@ if _origen_dev:
 app.include_router(lectura.router, prefix="/api/v1")
 app.include_router(escritura.router, prefix="/api/v1")
 
+
+@app.middleware("http")
+async def cabeceras_seguridad(request: Request, call_next):
+    respuesta = await call_next(request)
+    respuesta.headers.setdefault("X-Content-Type-Options", "nosniff")
+    respuesta.headers.setdefault("Referrer-Policy", "no-referrer")
+    respuesta.headers.setdefault("X-Frame-Options", "DENY")
+    if request.url.path.startswith("/api"):
+        respuesta.headers["Cache-Control"] = "no-store"
+        respuesta.headers["Pragma"] = "no-cache"
+    return respuesta
+
 # Rate limit simple en memoria: 5 intentos cada 15 minutos por IP.
 _intentos: dict[str, list[float]] = defaultdict(list)
 

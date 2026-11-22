@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, HttpError } from '../api'
+import { EstadoError } from '../components/EstadoError'
 import { Icono } from '../components/Icono'
+import { useRefrescarAlVolver } from '../hooks/useRefrescarAlVolver'
 import { fechaCorta, nombreTipo, valorMovimiento } from '../formato'
 import type { Movimiento } from '../types'
 
@@ -36,6 +38,19 @@ export function Movimientos() {
   useEffect(() => {
     void cargar(1)
   }, [])
+
+  useRefrescarAlVolver(() => {
+    void cargar(1)
+  })
+
+  if (error && items.length === 0 && !cargando) {
+    return (
+      <EstadoError
+        mensaje={error}
+        onReintentar={() => void cargar(1)}
+      />
+    )
+  }
 
   return (
     <div className="aparece">

@@ -1120,6 +1120,17 @@ class Nucleo:
     def anular_pago(self, pago_id, motivo=None):
         return self._anular("pagos", pago_id, motivo)
 
+    def pagos_de_venta(self, venta_id):
+        if not self._venta(venta_id):
+            return None
+        filas = self.c.execute(
+            "SELECT id, venta_id, fecha, monto_clp, medio, anulada_en, "
+            "       motivo_anulacion, creado_en "
+            "FROM pagos WHERE venta_id = ? ORDER BY fecha, id",
+            (venta_id,),
+        ).fetchall()
+        return [dict(fila) for fila in filas]
+
     def listar_deudas(self, pagina=1, por_pagina=6):
         pagina = max(1, int(pagina))
         total = self.c.execute(

@@ -219,6 +219,21 @@ export type VentaDetalle = {
   actualizada_en?: string | null
 }
 
+export type PagoDeVenta = {
+  id: number
+  venta_id: number
+  fecha: string
+  monto_clp: number
+  medio: string | null
+  anulada_en: string | null
+  motivo_anulacion: string | null
+  creado_en: string
+}
+
+export type PagosVenta = {
+  items: PagoDeVenta[]
+}
+
 export type Pedido = {
   id: number
   persona_id: number

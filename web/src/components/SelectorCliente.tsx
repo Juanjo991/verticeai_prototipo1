@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { api } from '../api'
+import { useEffect, useRef, useState } from 'react'
+import { api, HttpError } from '../api'
 import type { Cliente } from '../types'
 import { Icono } from './Icono'
 
@@ -16,38 +16,68 @@ export function SelectorCliente({
 }) {
   const [clientes, setClientes] = useState<Cliente[]>([])
   const [busqueda, setBusqueda] = useState('')
-  const [error, setError] = useState('')
+  const [pagina, setPagina] = useState(1)
+  const [paginas, setPaginas] = useState(1)
+  const [visibles, setVisibles] = useState(8)
   const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState('')
+  const secuencia = useRef(0)
+  const montado = useRef(true)
 
-  function cargar() {
+  useEffect(() => {
+    montado.current = true
+    return () => {
+      montado.current = false
+    }
+  }, [])
+
+  async function cargar(
+    q: string,
+    paginaNueva: number,
+    acumular: boolean,
+  ) {
+    const solicitud = ++secuencia.current
     setCargando(true)
-    api
-      .clientes()
-      .then((r) => {
-        setClientes(r.items)
-        setError('')
+    try {
+      const r = await api.clientes(q, paginaNueva)
+      if (!montado.current || solicitud !== secuencia.current) return
+      setClientes((antes) => {
+        if (!acumular) return r.items
+        const vistos = new Set(antes.map((c) => c.persona_id))
+        return [
+          ...antes,
+          ...r.items.filter((c) => !vistos.has(c.persona_id)),
+        ]
       })
-      .catch(() => setError('No pude cargar los clientes.'))
-      .finally(() => setCargando(false))
+      setPagina(r.pagina)
+      setPaginas(r.paginas)
+      if (!acumular) setVisibles(8)
+      else setVisibles(999)
+      setError('')
+    } catch (ex) {
+      if (!montado.current || solicitud !== secuencia.current) return
+      setError(
+        ex instanceof HttpError ? ex.message : 'No pude cargar los clientes.',
+      )
+    } finally {
+      if (solicitud === secuencia.current) setCargando(false)
+    }
   }
 
   useEffect(() => {
-    cargar()
-  }, [])
-
-  const filtrados = useMemo(() => {
-    const texto = busqueda.trim().toLowerCase()
-    if (!texto) return clientes.slice(0, 8)
-    return clientes
-      .filter((c) => c.alias.toLowerCase().includes(texto))
-      .slice(0, 8)
-  }, [clientes, busqueda])
+    const t = window.setTimeout(() => {
+      void cargar(busqueda.trim(), 1, false)
+    }, 300)
+    return () => window.clearTimeout(t)
+  }, [busqueda])
 
   const nombre = seleccionado === null
     ? (permitirAnonimo ? 'Anónimo' : 'Sin cliente')
     : (clientes.find((c) => c.persona_id === seleccionado)?.alias
       ?? aliasSeleccionado
       ?? 'Cliente')
+
+  const mostrados = clientes.slice(0, visibles)
 
   return (
     <div className="mt-5">
@@ -59,7 +89,11 @@ export function SelectorCliente({
       {error && (
         <div className="aviso mt-2 text-sm">
           <p>{error}</p>
-          <button type="button" className="mt-2 font-semibold underline" onClick={cargar}>
+          <button
+            type="button"
+            className="mt-2 font-semibold underline"
+            onClick={() => void cargar(busqueda.trim(), 1, false)}
+          >
             Reintentar
           </button>
         </div>
@@ -75,7 +109,7 @@ export function SelectorCliente({
             Anónimo
           </button>
         )}
-        {filtrados.map((c) => (
+        {mostrados.map((c) => (
           <button
             type="button"
             key={c.persona_id}
@@ -87,6 +121,26 @@ export function SelectorCliente({
         ))}
       </div>
 
+      {visibles < clientes.length && (
+        <button
+          type="button"
+          className="mt-2 text-sm font-semibold underline underline-offset-4"
+          onClick={() => setVisibles(clientes.length)}
+        >
+          Ver más resultados
+        </button>
+      )}
+      {visibles >= clientes.length && pagina < paginas && (
+        <button
+          type="button"
+          className="mt-2 text-sm font-semibold underline underline-offset-4"
+          onClick={() => void cargar(busqueda.trim(), pagina + 1, true)}
+          disabled={cargando}
+        >
+          {cargando ? 'Buscando…' : 'Ver más clientes'}
+        </button>
+      )}
+
       <label htmlFor="buscar-cliente" className="sr-only">
         Buscar cliente
       </label>
@@ -97,10 +151,9 @@ export function SelectorCliente({
         <input
           id="buscar-cliente"
           className="campo campo-con-icono"
-          placeholder={cargando ? 'Cargando clientes…' : 'Buscar cliente'}
+          placeholder={cargando ? 'Buscando clientes…' : 'Buscar cliente'}
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
-          disabled={cargando}
         />
       </div>
     </div>

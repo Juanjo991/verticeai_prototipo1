@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, HttpError } from '../api'
+import { EstadoError } from '../components/EstadoError'
 import { clp, fechaCorta, gramos } from '../formato'
 import type { Apertura as DatosApertura } from '../types'
 
@@ -75,6 +76,7 @@ function desdeEstado(datos: DatosApertura) {
 
 export function Apertura() {
   const [datos, setDatos] = useState<DatosApertura | null>(null)
+  const [cargando, setCargando] = useState(true)
   const [sinBolsillo, setSinBolsillo] = useState(false)
   const [sinAhorro, setSinAhorro] = useState(false)
   const [sinPar, setSinPar] = useState(false)
@@ -104,7 +106,9 @@ export function Apertura() {
     setCosto(estado.costo)
   }
 
-  useEffect(() => {
+  function cargarApertura() {
+    setCargando(true)
+    setError('')
     api
       .apertura()
       .then(cargar)
@@ -115,14 +119,26 @@ export function Apertura() {
             : 'No pude cargar la apertura.',
         )
       })
+      .finally(() => setCargando(false))
+  }
+
+  useEffect(() => {
+    cargarApertura()
   }, [])
 
   if (!datos) {
+    if (cargando) {
+      return (
+        <div className="py-10">
+          <p className="etiqueta">Cargando apertura…</p>
+        </div>
+      )
+    }
     return (
-      <div className="py-10">
-        <p className="etiqueta">Cargando apertura…</p>
-        {error && <p className="aviso mt-3">{error}</p>}
-      </div>
+      <EstadoError
+        mensaje={error || 'No pude cargar la apertura.'}
+        onReintentar={cargarApertura}
+      />
     )
   }
 

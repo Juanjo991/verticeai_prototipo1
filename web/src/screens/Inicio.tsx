@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, HttpError } from '../api'
 import { Icono } from '../components/Icono'
+import { useRefrescarAlVolver } from '../hooks/useRefrescarAlVolver'
 import { clp, fechaLarga, fechaCorta, gramos, nombreTipo, valorMovimiento } from '../formato'
 import type { Movimiento, Panel } from '../types'
 
@@ -16,14 +17,16 @@ export function Inicio({ onSalir }: { onSalir: () => void }) {
   const [movimientos, setMovimientos] = useState<Movimiento[]>([])
   const [error, setError] = useState('')
 
-  useEffect(() => {
+  const cargar = useCallback((silencioso = false, hayPanel = false) => {
     Promise.all([api.panel(), api.movimientos(1)])
       .then(([p, m]) => {
         setPanel(p)
         setMovimientos(m.items.slice(0, 5))
+        setError('')
       })
       .catch((ex) => {
         if (ex instanceof HttpError && ex.status === 401) return
+        if (silencioso && hayPanel) return
         setError(
           ex instanceof HttpError
             ? ex.message
@@ -32,11 +35,19 @@ export function Inicio({ onSalir }: { onSalir: () => void }) {
       })
   }, [])
 
+  useEffect(() => {
+    cargar()
+  }, [cargar])
+
+  useRefrescarAlVolver(() => {
+    cargar(true, panel !== null)
+  })
+
   if (error) {
     return (
       <div className="py-10">
         <p className="aviso">{error}</p>
-        <button className="boton mt-4" onClick={() => location.reload()}>
+        <button className="boton mt-4" onClick={() => cargar()}>
           Reintentar
         </button>
       </div>

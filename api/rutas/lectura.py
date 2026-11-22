@@ -98,6 +98,17 @@ def venta(venta_id: int, n: Nucleo = Depends(get_nucleo)):
     return v
 
 
+@router.get("/ventas/{venta_id}/pagos")
+def pagos_venta(venta_id: int, n: Nucleo = Depends(get_nucleo)):
+    pagos = n.pagos_de_venta(venta_id)
+    if pagos is None:
+        raise HTTPException(
+            status_code=404,
+            detail={"codigo": "no_encontrado",
+                    "mensaje": "Venta no encontrada"})
+    return {"items": pagos}
+
+
 @router.get("/stock")
 def stock(n: Nucleo = Depends(get_nucleo)):
     return consultas.stock(n)

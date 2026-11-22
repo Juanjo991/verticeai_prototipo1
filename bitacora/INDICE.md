@@ -59,3 +59,4 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [2026-11-22](sesiones/2026-11-22-revision-post-cierre.md) | Revisión después del cierre: hallazgos verificados y siguiente bloque |
 | [2026-11-22](sesiones/2026-11-22-venta-exige-apertura.md) | Vender exige stock y costo; apertura congelada e idempotencia vencida |
 | [2026-11-22](sesiones/2026-11-22-pantallas-operacion.md) | Pantallas de compras, gastos, ajustes, anulaciones y pedidos |
+| [2026-11-22](sesiones/2026-11-22-cierre-errores.md) | Cierre de errores: timeout, reintento, clientes, pagos y cuadre |

@@ -13,6 +13,7 @@ import type {
   Panel,
   PedidoGuardado,
   PedidosPagina,
+  PagosVenta,
   Persona,
   StockRespuesta,
   VentaCreada,
@@ -64,17 +65,26 @@ async function pedir<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
   }
 
   let respuesta: Response
+  const controlador = new AbortController()
+  const temporizador = window.setTimeout(() => controlador.abort(), 15000)
   try {
     respuesta = await fetch(`${BASE}${ruta}`, {
       ...opciones,
       headers,
       credentials: 'include',
+      signal: controlador.signal,
+      cache: 'no-store',
     })
-  } catch {
+  } catch (error) {
+    const abortado = error instanceof Error && error.name === 'AbortError'
     throw new HttpError(
       0,
-      'No hay conexión con el servidor. Revisa Tailscale e intenta de nuevo.',
+      abortado
+        ? 'El servidor tardó demasiado en responder. Revisa la conexión e intenta de nuevo.'
+        : 'No hay conexión con el servidor. Revisa Tailscale e intenta de nuevo.',
     )
+  } finally {
+    window.clearTimeout(temporizador)
   }
 
   if (!respuesta.ok) {
@@ -157,8 +167,10 @@ export const api = {
       headers: { 'Idempotency-Key': claveOperacion ?? clave() },
       body: JSON.stringify(cuerpo),
     }),
-  clientes: (q = '') =>
-    pedir<ClientesPagina>(`/clientes?pagina=1${q ? `&q=${encodeURIComponent(q)}` : ''}`),
+  clientes: (q = '', pagina = 1) =>
+    pedir<ClientesPagina>(
+      `/clientes?pagina=${pagina}${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+    ),
   calcularVenta: (gramos: number) =>
     pedir<CalculoVenta>('/ventas/calcular', {
       method: 'POST',
@@ -270,6 +282,7 @@ export const api = {
       body: JSON.stringify(cuerpo),
     }),
   venta: (id: number) => pedir<VentaDetalle>(`/ventas/${id}`),
+  pagosVenta: (id: number) => pedir<PagosVenta>(`/ventas/${id}/pagos`),
   stock: () => pedir<StockRespuesta>('/stock'),
   proveedores: () => pedir<{ proveedores: string[] }>('/proveedores'),
 }

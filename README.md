@@ -9,7 +9,7 @@ conversacional.
 
 ```bash
 ./.venv/bin/python crear_db.py                       # crea negocio.db
-./.venv/bin/python -m unittest discover -s tests -t . -v  # 214 pruebas
+./.venv/bin/python -m unittest discover -s tests -t . -v  # 216 pruebas
 ./.venv/bin/python -m bot.simular                    # conversación sin Telegram
 ./.venv/bin/python scripts/datos_prueba.py           # datos de dos meses (una vez)
 ```
@@ -63,11 +63,14 @@ por Tailscale, nunca abierto a internet.
 
 La interfaz vive en `web/` y consume la API. No tiene SQL. La pantalla
 “Cobrar” registra pagos de ventas fiadas y permite anular el pago reciente con
-motivo. La apertura se carga desde la PWA con bolsillo, ahorro, stock y costo; no
-pide capital ni muestra cuadre. Vender queda bloqueado hasta que el par
-stock/costo esté cargado; `0 g + $0` es válido como “no hay stock”. El botón
-“Registrar” abre Comprar stock, Gasto, Ajuste y Pedidos. Cada movimiento se
-puede abrir para anularlo con motivo.
+motivo; los pagos antiguos se ven y se anulan desde el detalle de la venta. La
+apertura se carga desde la PWA con bolsillo, ahorro, stock y costo; no pide
+capital ni muestra cuadre. Vender queda bloqueado hasta que el par stock/costo
+esté cargado; `0 g + $0` es válido como “no hay stock”. El botón “Registrar”
+abre Comprar stock, Gasto, Ajuste y Pedidos. Cada movimiento se puede abrir para
+anularlo con motivo. La PWA muestra un error con reintento cuando la API no
+responde, tiene timeout de 15 segundos, busca clientes en el servidor y refresca
+al volver a la app.
 
 ```bash
 cd web
@@ -147,16 +150,18 @@ agrega unos datos del día y deja la base con 43 filas de ventas (39 confirmadas
 
 ## Estado
 
-214 pruebas en verde. La PWA tiene login, Inicio, Vender, Registrar (Comprar
-stock, Gasto, Ajuste), Movimientos con detalle y anulación, Cuentas, Clientes,
-Cobrar con anulación del pago reciente, Pedidos (lista, alta, edición,
+216 pruebas en verde. La PWA tiene login, Inicio, Vender, Registrar (Comprar
+stock, Gasto, Ajuste), Movimientos con detalle y anulación, Cuentas, Clientes
+con búsqueda y paginación, Cobrar con anulación del pago reciente, detalle de
+venta con todos los pagos y su anulación, Pedidos (lista, alta, edición,
 confirmación y descarte) y Apertura; el service worker y el manifest están
 generados. La auditoría externa dejó cerrados los P0 de archivos estáticos e
 hilos de SQLite, el contrato de errores, la idempotencia atómica, la numeración
 del mes, el stock posterior a la venta, los saldos negativos con advertencia y
 la apertura simple desde la PWA. El ADR-0018 agregó una regla nueva: Vender
 exige el par stock/costo de la apertura (`0 g + $0` es válido) y los datos
-conocidos de la apertura se congelan después del primer movimiento real.
+conocidos de la apertura se congelan después del primer movimiento real. La
+migración 7 agregó la apertura al cuadre interno.
 
 El bot de Telegram queda como legado congelado. El token anterior fue revocado;
 falta confirmar que el token nuevo esté en `~/developer/.env` y que el bot
@@ -169,18 +174,12 @@ Pendiente antes de entregar:
 - Verificar el arranque con el token nuevo.
 - Decidir si se cargan deudas iniciales de clientes; hoy no existen.
 - Rechazar o aceptar formalmente la venta de $0.
-- Cargar más de 20 clientes en Vender, Clientes y el selector de Pedidos.
 - Caché de lectura de la PWA (hoy solo se cachea el shell).
 - Pruebas automatizadas del frontend.
-- Anular pagos antiguos desde el detalle de la venta; hoy solo se anula el pago
-  reciente desde Cobrar.
 - Procedimiento aparte para corregir un dato conocido de la apertura.
-- Revisar o retirar `/api/v1/cuadre`: con stock inicial de costo mayor que cero
-  no cierra.
-- Estados de error de la PWA: no mostrar $0 ni “no te deben nada” cuando falla
-  la API.
-- Endurecimiento pendiente: rate limit, revocación de sesión, cabeceras de
-  seguridad, docs de API y `Idempotency-Key` declarada como requerida.
+- Endurecimiento pendiente: rate limit, revocación de sesión, docs de API y
+  `Idempotency-Key` declarada como requerida. Las cabeceras de seguridad y
+  `Cache-Control: no-store` ya están.
 
 La base de prueba del repo tiene la apertura confirmada en cero y puede vender.
 Para probar el bloqueo de Vender hay que usar una base nueva o una copia con la

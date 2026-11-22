@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, HttpError } from '../api'
+import { EstadoError } from '../components/EstadoError'
+import { useRefrescarAlVolver } from '../hooks/useRefrescarAlVolver'
 import { clp } from '../formato'
 import type { Cuenta } from '../types'
 
@@ -45,6 +47,7 @@ export function Cuentas({ onSalir }: { onSalir: () => void }) {
   const [ok, setOk] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [claveOperacion, setClaveOperacion] = useState<string | null>(null)
+  const [cargando, setCargando] = useState(true)
 
   async function cargar() {
     const r = await api.cuentas()
@@ -52,15 +55,25 @@ export function Cuentas({ onSalir }: { onSalir: () => void }) {
     setTotal(r.total_clp)
   }
 
+  function recargar() {
+    setCargando(true)
+    setError('')
+    void cargar()
+      .catch((ex) => {
+        setError(
+          ex instanceof HttpError
+            ? ex.message
+            : 'No pude cargar las cuentas.',
+        )
+      })
+      .finally(() => setCargando(false))
+  }
+
   useEffect(() => {
-    void cargar().catch((ex) => {
-      setError(
-        ex instanceof HttpError
-          ? ex.message
-          : 'No pude cargar las cuentas.',
-      )
-    })
+    recargar()
   }, [])
+
+  useRefrescarAlVolver(recargar)
 
   async function mover() {
     const valor = Number(monto)
@@ -99,6 +112,23 @@ export function Cuentas({ onSalir }: { onSalir: () => void }) {
     } finally {
       setEnviando(false)
     }
+  }
+
+  if (cargando && cuentas.length === 0) {
+    return (
+      <div className="py-10">
+        <p className="etiqueta">Cargando cuentas…</p>
+      </div>
+    )
+  }
+
+  if (error && cuentas.length === 0) {
+    return (
+      <EstadoError
+        mensaje={error}
+        onReintentar={recargar}
+      />
+    )
   }
 
   const cuentasNegativas = cuentas.filter((c) => c.saldo_clp < 0)

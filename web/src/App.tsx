@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { api } from './api'
+import { api, HttpError } from './api'
+import { EstadoError } from './components/EstadoError'
 import { Marco } from './components/Marco'
 import { Apertura } from './screens/Apertura'
 import { Ajuste } from './screens/Ajuste'
@@ -19,21 +20,39 @@ import { Pedidos } from './screens/Pedidos'
 import { Registrar } from './screens/Registrar'
 import { Vender } from './screens/Vender'
 
-type Estado = 'cargando' | 'dentro' | 'fuera'
+type Estado = 'cargando' | 'dentro' | 'fuera' | 'error'
 
 export default function App() {
   const [estado, setEstado] = useState<Estado>('cargando')
   const [aviso, setAviso] = useState('')
+  const [errorSesion, setErrorSesion] = useState('')
   const primeraVerificacion = useRef(true)
 
-  useEffect(() => {
+  function verificarSesion() {
+    setEstado('cargando')
+    setErrorSesion('')
     api
       .sesion()
       .then(() => setEstado('dentro'))
-      .catch(() => setEstado('fuera'))
+      .catch((ex) => {
+        if (ex instanceof HttpError && ex.status === 401) {
+          setEstado('fuera')
+          return
+        }
+        setErrorSesion(
+          ex instanceof HttpError
+            ? ex.message
+            : 'No pude conectar con el servidor.',
+        )
+        setEstado('error')
+      })
       .finally(() => {
         primeraVerificacion.current = false
       })
+  }
+
+  useEffect(() => {
+    verificarSesion()
 
     const sinSesion = () => {
       if (primeraVerificacion.current) return
@@ -57,6 +76,17 @@ export default function App() {
     return (
       <main className="tapa tapa-sin-nav grid place-items-center">
         <p className="etiqueta">Cargando Vértice…</p>
+      </main>
+    )
+  }
+
+  if (estado === 'error') {
+    return (
+      <main className="tapa tapa-sin-nav grid place-items-center">
+        <EstadoError
+          mensaje={errorSesion || 'No pude conectar con el servidor.'}
+          onReintentar={verificarSesion}
+        />
       </main>
     )
   }

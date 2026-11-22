@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, HttpError } from '../api'
 import { CampoTexto } from '../components/Campo'
+import { EstadoError } from '../components/EstadoError'
+import { useRefrescarAlVolver } from '../hooks/useRefrescarAlVolver'
 import { clp, fechaCorta } from '../formato'
 import type { Deuda } from '../types'
 
@@ -54,6 +56,10 @@ export function Cobrar() {
   useEffect(() => {
     void cargar(1)
   }, [])
+
+  useRefrescarAlVolver(() => {
+    if (!seleccionada) void cargar(1)
+  })
 
   function elegir(deuda: Deuda) {
     setSeleccionada(deuda)
@@ -156,6 +162,15 @@ export function Cobrar() {
     } finally {
       setAnulando(false)
     }
+  }
+
+  if (error && deudas.length === 0 && !cargando) {
+    return (
+      <EstadoError
+        mensaje={error}
+        onReintentar={() => void cargar(1)}
+      />
+    )
   }
 
   return (
