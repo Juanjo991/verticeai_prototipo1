@@ -3,12 +3,20 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { api } from './api'
 import { Marco } from './components/Marco'
 import { Apertura } from './screens/Apertura'
+import { Ajuste } from './screens/Ajuste'
 import { Clientes } from './screens/Clientes'
 import { Cobrar } from './screens/Cobrar'
+import { Comprar } from './screens/Comprar'
 import { Cuentas } from './screens/Cuentas'
 import { Entrar } from './screens/Entrar'
+import { Gasto } from './screens/Gasto'
 import { Inicio } from './screens/Inicio'
+import { MovimientoDetalle } from './screens/MovimientoDetalle'
 import { Movimientos } from './screens/Movimientos'
+import { PedidoDetalle } from './screens/PedidoDetalle'
+import { PedidoForm } from './screens/PedidoForm'
+import { Pedidos } from './screens/Pedidos'
+import { Registrar } from './screens/Registrar'
 import { Vender } from './screens/Vender'
 
 type Estado = 'cargando' | 'dentro' | 'fuera'
@@ -71,7 +79,16 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Inicio onSalir={salir} />} />
           <Route path="/vender" element={<Vender />} />
+          <Route path="/registrar" element={<Registrar />} />
+          <Route path="/comprar" element={<Comprar />} />
+          <Route path="/gasto" element={<Gasto />} />
+          <Route path="/ajuste" element={<Ajuste />} />
           <Route path="/movimientos" element={<Movimientos />} />
+          <Route path="/movimientos/:tipo/:id" element={<MovimientoDetalle />} />
+          <Route path="/pedidos" element={<Pedidos />} />
+          <Route path="/pedidos/nuevo" element={<PedidoForm />} />
+          <Route path="/pedidos/:id/editar" element={<PedidoForm />} />
+          <Route path="/pedidos/:id" element={<PedidoDetalle />} />
           <Route path="/cuentas" element={<Cuentas onSalir={salir} />} />
           <Route path="/clientes" element={<Clientes />} />
           <Route path="/cobrar" element={<Cobrar />} />

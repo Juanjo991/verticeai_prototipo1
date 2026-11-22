@@ -445,7 +445,10 @@ class Nucleo:
         plata o de stock.
         """
         if self.c.execute(
-                "SELECT 1 FROM ventas WHERE estado <> 'borrador' LIMIT 1"
+                "SELECT 1 FROM ventas "
+                "WHERE estado = 'confirmada' "
+                "   OR (estado = 'anulada' AND numero_mes IS NOT NULL) "
+                "LIMIT 1"
         ).fetchone():
             return True
         for tabla in ("pagos", "compras", "gastos",
@@ -1149,7 +1152,8 @@ class Nucleo:
              CASE WHEN v.estado = 'anulada' THEN 1 ELSE 0 END AS anulado,
              COALESCE(p.alias, 'Anónimo') AS detalle
       FROM ventas v LEFT JOIN personas p ON p.id = v.persona_id
-      WHERE v.estado <> 'borrador'
+      WHERE v.estado = 'confirmada'
+         OR (v.estado = 'anulada' AND v.numero_mes IS NOT NULL)
       UNION ALL
       SELECT 'compra', id, fecha, creado_en, monto_clp, gramos,
              CASE WHEN anulada_en IS NULL THEN 0 ELSE 1 END,

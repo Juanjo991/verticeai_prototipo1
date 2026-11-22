@@ -275,6 +275,61 @@ class Escritura(Base):
                       {"motivo": "no era"}, "ga")
         self.assertEqual(a.status_code, 200, a.text)
 
+    def test_ajuste_y_anulacion(self):
+        a = self.post("/ajustes", {
+            "tipo": "faltante", "gramos": 10, "motivo": "prueba"}, "aj")
+        self.assertEqual(a.status_code, 201, a.text)
+        ajuste_id = a.json()["id"]
+        detalle = self.cliente.get(f"/api/v1/movimientos/ajuste/{ajuste_id}")
+        self.assertEqual(detalle.status_code, 200, detalle.text)
+        self.assertEqual(detalle.json()["motivo"], "prueba")
+
+        anulada = self.post(
+            f"/movimientos/ajuste/{ajuste_id}/anular",
+            {"motivo": "no era"}, "aj-a")
+        self.assertEqual(anulada.status_code, 200, anulada.text)
+        detalle = self.cliente.get(f"/api/v1/movimientos/ajuste/{ajuste_id}")
+        self.assertIsNotNone(detalle.json()["anulada_en"])
+
+    def test_proveedores(self):
+        r = self.cliente.get("/api/v1/proveedores")
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertIn("proveedores", r.json())
+
+    def test_lista_de_pedidos(self):
+        p = self.post("/clientes", {"alias": "Cami"}, "pc")
+        pid = p.json()["persona"]["id"]
+        r = self.post("/pedidos", {
+            "persona_id": pid, "gramos": 100, "monto_clp": 2000,
+            "fecha_entrega": "2026-12-05"}, "pp")
+        self.assertEqual(r.status_code, 201, r.text)
+        lista = self.cliente.get("/api/v1/pedidos")
+        self.assertEqual(lista.status_code, 200, lista.text)
+        self.assertEqual(lista.json()["total"], 1)
+        self.assertEqual(lista.json()["items"][0]["alias"], "Cami")
+
+    def test_anular_pago_devuelve_la_deuda(self):
+        p = self.post("/clientes", {"alias": "Cami"}, "cpa")
+        pid = p.json()["persona"]["id"]
+        v = self.post("/ventas", {
+            "gramos": 100, "monto_clp": 2000,
+            "persona_id": pid, "forma_pago": "fiado"}, "vfpa")
+        vid = v.json()["venta_id"]
+        pago = self.post(f"/ventas/{vid}/pagos", {
+            "monto_clp": 500, "medio": "efectivo"}, "pago-pa")
+        self.assertEqual(pago.status_code, 201, pago.text)
+        pago_id = pago.json()["pago_id"]
+        self.assertEqual(
+            self.cliente.get("/api/v1/deudas").json()["total_deuda_clp"],
+            1500)
+
+        a = self.post(f"/movimientos/pago/{pago_id}/anular",
+                      {"motivo": "error de cobro"}, "anular-pa")
+        self.assertEqual(a.status_code, 200, a.text)
+        self.assertEqual(
+            self.cliente.get("/api/v1/deudas").json()["total_deuda_clp"],
+            2000)
+
     def test_cobrar_venta_fiada(self):
         p = self.post("/clientes", {"alias": "Cami"}, "cl")
         pid = p.json()["persona"]["id"]

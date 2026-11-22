@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, HttpError } from '../api'
+import { CampoTexto } from '../components/Campo'
 import { clp, fechaCorta } from '../formato'
 import type { Deuda } from '../types'
 
@@ -18,6 +19,16 @@ export function Cobrar() {
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
   const [ok, setOk] = useState('')
+  const [ultimoPago, setUltimoPago] = useState<{
+    pagoId: number
+    monto: number
+    alias: string
+  } | null>(null)
+  const [anulandoPago, setAnulandoPago] = useState(false)
+  const [motivoPago, setMotivoPago] = useState('Error de cobro')
+  const [clavePago, setClavePago] = useState<string | null>(null)
+  const [errorPago, setErrorPago] = useState('')
+  const [anulando, setAnulando] = useState(false)
 
   async function cargar(paginaNueva: number, acumular = false) {
     setCargando(true)
@@ -49,6 +60,9 @@ export function Cobrar() {
     setMonto(String(deuda.saldo))
     setMedio('efectivo')
     setClaveOperacion(null)
+    setUltimoPago(null)
+    setAnulandoPago(false)
+    setErrorPago('')
     setError('')
     setOk('')
   }
@@ -57,6 +71,9 @@ export function Cobrar() {
     setSeleccionada(null)
     setMonto('')
     setClaveOperacion(null)
+    setUltimoPago(null)
+    setAnulandoPago(false)
+    setErrorPago('')
     setError('')
   }
 
@@ -75,13 +92,16 @@ export function Cobrar() {
     setEnviando(true)
     setError('')
     setOk('')
+    const deuda = seleccionada
     const clave = claveOperacion ?? crypto.randomUUID()
     setClaveOperacion(clave)
+    let pagoId: number
     try {
-      await api.registrarPago(seleccionada.venta_id, {
+      const r = await api.registrarPago(deuda.venta_id, {
         monto_clp: valor,
         medio,
       }, clave)
+      pagoId = r.pago_id
     } catch (ex) {
       setError(ex instanceof HttpError ? ex.message : 'No pude registrar el pago.')
       setEnviando(false)
@@ -89,6 +109,15 @@ export function Cobrar() {
     }
 
     setClaveOperacion(null)
+    setUltimoPago({
+      pagoId,
+      monto: valor,
+      alias: deuda.alias || 'Anónimo',
+    })
+    setAnulandoPago(false)
+    setErrorPago('')
+    setMotivoPago('Error de cobro')
+    setClavePago(null)
     setSeleccionada(null)
     setMonto('')
     setOk(`Cobraste ${clp(valor)}.`)
@@ -98,6 +127,34 @@ export function Cobrar() {
       setOk(`Cobraste ${clp(valor)}. No pude actualizar la lista; recarga la pantalla.`)
     } finally {
       setEnviando(false)
+    }
+  }
+
+  async function anularPago() {
+    if (!ultimoPago) return
+    if (!motivoPago.trim()) {
+      setErrorPago('Escribe el motivo de la anulación.')
+      return
+    }
+    setAnulando(true)
+    setErrorPago('')
+    const clave = clavePago ?? crypto.randomUUID()
+    setClavePago(clave)
+    try {
+      await api.anular(
+        'pago', ultimoPago.pagoId, motivoPago.trim(), clave)
+      setClavePago(null)
+      setUltimoPago(null)
+      setAnulandoPago(false)
+      setMotivoPago('Error de cobro')
+      setOk('Pago anulado. La deuda volvió a la lista.')
+      await cargar(1)
+    } catch (ex) {
+      setErrorPago(
+        ex instanceof HttpError ? ex.message : 'No pude anular el pago.',
+      )
+    } finally {
+      setAnulando(false)
     }
   }
 
@@ -115,6 +172,61 @@ export function Cobrar() {
       <p className="mt-1 text-sm text-[var(--tinta-suave)]">
         {total} {total === 1 ? 'venta con saldo' : 'ventas con saldo'}.
       </p>
+
+      {ultimoPago && (
+        <section className="tarjeta mt-4 p-4">
+          <div className="fila">
+            <p className="etiqueta">Último pago</p>
+            <p className="num text-lg">{clp(ultimoPago.monto)}</p>
+          </div>
+          <p className="mt-1 text-sm text-[var(--tinta-suave)]">
+            Cobraste a {ultimoPago.alias}. Si fue un error, puedes anularlo.
+          </p>
+
+          {!anulandoPago ? (
+            <button
+              className="boton mt-3 w-full"
+              onClick={() => setAnulandoPago(true)}
+            >
+              Anular este pago
+            </button>
+          ) : (
+            <>
+              <CampoTexto
+                id="motivo-pago"
+                etiqueta="Motivo"
+                valor={motivoPago}
+                onValor={(valor) => {
+                  setMotivoPago(valor)
+                  setClavePago(null)
+                }}
+                placeholder="Ej: cobré dos veces"
+              />
+              {errorPago && (
+                <p className="aviso mt-3 text-sm" role="alert">
+                  {errorPago}
+                </p>
+              )}
+              <button
+                className="boton boton-oxido mt-3 w-full"
+                onClick={() => void anularPago()}
+                disabled={anulando || !motivoPago.trim()}
+              >
+                {anulando ? 'Anulando…' : 'Confirmar anulación'}
+              </button>
+              <button
+                className="boton mt-2 w-full"
+                onClick={() => {
+                  setAnulandoPago(false)
+                  setErrorPago('')
+                }}
+              >
+                Cancelar
+              </button>
+            </>
+          )}
+        </section>
+      )}
 
       {seleccionada ? (
         <section className="tarjeta mt-6 p-4">

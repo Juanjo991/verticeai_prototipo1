@@ -9,7 +9,7 @@ conversacional.
 
 ```bash
 ./.venv/bin/python crear_db.py                       # crea negocio.db
-./.venv/bin/python -m unittest discover -s tests -t . -v  # 209 pruebas
+./.venv/bin/python -m unittest discover -s tests -t . -v  # 214 pruebas
 ./.venv/bin/python -m bot.simular                    # conversación sin Telegram
 ./.venv/bin/python scripts/datos_prueba.py           # datos de dos meses (una vez)
 ```
@@ -62,10 +62,12 @@ por Tailscale, nunca abierto a internet.
 ## PWA
 
 La interfaz vive en `web/` y consume la API. No tiene SQL. La pantalla
-“Cobrar” registra pagos de ventas fiadas y se abre desde “Te deben” en Inicio.
-La apertura se carga desde la PWA con bolsillo, ahorro, stock y costo; no pide
-capital ni muestra cuadre. Vender queda bloqueado hasta que el par stock/costo
-esté cargado; `0 g + $0` es válido como “no hay stock”.
+“Cobrar” registra pagos de ventas fiadas y permite anular el pago reciente con
+motivo. La apertura se carga desde la PWA con bolsillo, ahorro, stock y costo; no
+pide capital ni muestra cuadre. Vender queda bloqueado hasta que el par
+stock/costo esté cargado; `0 g + $0` es válido como “no hay stock”. El botón
+“Registrar” abre Comprar stock, Gasto, Ajuste y Pedidos. Cada movimiento se
+puede abrir para anularlo con motivo.
 
 ```bash
 cd web
@@ -145,14 +147,16 @@ agrega unos datos del día y deja la base con 43 filas de ventas (39 confirmadas
 
 ## Estado
 
-209 pruebas en verde. La PWA tiene login, Inicio, Vender, Movimientos, Cuentas,
-Clientes, Cobrar y Apertura; el service worker y el manifest están generados.
-La auditoría externa dejó cerrados los P0 de archivos estáticos e hilos de
-SQLite, el contrato de errores, la idempotencia atómica, la numeración del mes,
-el stock posterior a la venta, los saldos negativos con advertencia y la
-apertura simple desde la PWA. El ADR-0018 agregó una regla nueva: Vender exige
-el par stock/costo de la apertura (`0 g + $0` es válido) y los datos conocidos
-de la apertura se congelan después del primer movimiento real.
+214 pruebas en verde. La PWA tiene login, Inicio, Vender, Registrar (Comprar
+stock, Gasto, Ajuste), Movimientos con detalle y anulación, Cuentas, Clientes,
+Cobrar con anulación del pago reciente, Pedidos (lista, alta, edición,
+confirmación y descarte) y Apertura; el service worker y el manifest están
+generados. La auditoría externa dejó cerrados los P0 de archivos estáticos e
+hilos de SQLite, el contrato de errores, la idempotencia atómica, la numeración
+del mes, el stock posterior a la venta, los saldos negativos con advertencia y
+la apertura simple desde la PWA. El ADR-0018 agregó una regla nueva: Vender
+exige el par stock/costo de la apertura (`0 g + $0` es válido) y los datos
+conocidos de la apertura se congelan después del primer movimiento real.
 
 El bot de Telegram queda como legado congelado. El token anterior fue revocado;
 falta confirmar que el token nuevo esté en `~/developer/.env` y que el bot
@@ -165,10 +169,11 @@ Pendiente antes de entregar:
 - Verificar el arranque con el token nuevo.
 - Decidir si se cargan deudas iniciales de clientes; hoy no existen.
 - Rechazar o aceptar formalmente la venta de $0.
-- Cargar más de 20 clientes en Vender y en Clientes.
+- Cargar más de 20 clientes en Vender, Clientes y el selector de Pedidos.
 - Caché de lectura de la PWA (hoy solo se cachea el shell).
 - Pruebas automatizadas del frontend.
-- Pantallas de compras, gastos, ajustes, anulación y pedidos.
+- Anular pagos antiguos desde el detalle de la venta; hoy solo se anula el pago
+  reciente desde Cobrar.
 - Procedimiento aparte para corregir un dato conocido de la apertura.
 - Revisar o retirar `/api/v1/cuadre`: con stock inicial de costo mayor que cero
   no cierra.

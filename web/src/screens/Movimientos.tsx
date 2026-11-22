@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api, HttpError } from '../api'
+import { Icono } from '../components/Icono'
 import { fechaCorta, nombreTipo, valorMovimiento } from '../formato'
 import type { Movimiento } from '../types'
 
@@ -42,6 +44,7 @@ export function Movimientos() {
         <h1 className="titulo mt-1 text-3xl">Movimientos.</h1>
         <p className="mt-1 text-sm text-[var(--tinta-suave)]">
           {total} {total === 1 ? 'movimiento' : 'movimientos'} anotados.
+          Toca uno para verlo o anularlo.
         </p>
       </header>
 
@@ -49,19 +52,29 @@ export function Movimientos() {
 
       <ul className="mt-6 divide-y divide-[var(--linea)] border-y border-[var(--linea)]">
         {items.map((m) => (
-          <li key={`${m.tipo}-${m.id}`} className="py-3">
-            <div className="fila">
+          <li key={`${m.tipo}-${m.id}`}>
+            <Link
+              to={`/movimientos/${m.tipo}/${m.id}`}
+              className="fila w-full py-3 text-left"
+            >
               <div className="min-w-0">
                 <p className="text-sm font-semibold">
                   {nombreTipo(m.tipo)} · {m.detalle || '—'}
                 </p>
                 <p className="text-xs text-[var(--tinta-suave)]">{fechaCorta(m.fecha)}</p>
               </div>
-              <div className="text-right">
-                <p className="num text-sm">{valorMovimiento(m)}</p>
-                {m.anulado ? <p className="text-xs text-[var(--oxido)]">anulado</p> : null}
+              <div className="flex shrink-0 items-center gap-2 text-right">
+                <div>
+                  <p className="num text-sm">{valorMovimiento(m)}</p>
+                  {m.anulado ? <p className="text-xs text-[var(--oxido)]">anulado</p> : null}
+                </div>
+                <Icono
+                  nombre="flecha"
+                  tamano={16}
+                  className="text-[var(--tinta-suave)]"
+                />
               </div>
-            </div>
+            </Link>
           </li>
         ))}
       </ul>

@@ -173,6 +173,18 @@ class AperturaNucleo(Base):
         r = self.n.reabrir_apertura()
         self.assertTrue(r["ok"], r)
 
+    def test_pedido_descartado_no_cuenta_como_movimiento(self):
+        self.assertTrue(self.cerrar_apertura()["ok"])
+        pid = self.n.crear_persona("Cami")["persona"]["id"]
+        pedido = self.n.crear_pedido(pid, 100, 2000)
+        self.assertTrue(pedido["ok"], pedido)
+        self.assertTrue(self.n.anular_venta(
+            pedido["venta_id"], "pedido cancelado")["ok"])
+        self.assertFalse(self.n.hay_movimientos())
+        self.assertEqual(self.n.ultimos_movimientos()["total"], 0)
+        r = self.n.reabrir_apertura()
+        self.assertTrue(r["ok"], r)
+
     def test_confirmar_pedido_bloqueado_sin_stock_y_costo(self):
         pid = self.n.crear_persona("Cami")["persona"]["id"]
         pedido = self.n.crear_pedido(pid, 100, 2000)

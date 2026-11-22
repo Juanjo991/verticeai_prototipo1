@@ -147,7 +147,11 @@ export function Inicio({ onSalir }: { onSalir: () => void }) {
         <Icono nombre="flecha" tamano={22} />
       </Link>
 
-      <section className="mt-5 grid grid-cols-3 gap-2">
+      <section className="mt-5 grid grid-cols-2 gap-2">
+        <Link to="/registrar" className="boton boton-tabaco flex items-center justify-center gap-2">
+          <Icono nombre="mas" tamano={18} />
+          Registrar
+        </Link>
         <Link to="/movimientos" className="boton flex items-center gap-2">
           <Icono nombre="reloj" tamano={18} />
           Historial
@@ -163,12 +167,18 @@ export function Inicio({ onSalir }: { onSalir: () => void }) {
       </section>
 
       {(panel.pedidos_hoy > 0 || panel.pedidos_pendientes > 0) && (
-        <section className="tarjeta mt-5 p-4">
-          <p className="etiqueta">Pendientes</p>
-          <p className="mt-1 text-sm">
-            {panel.pedidos_hoy} para hoy · {panel.pedidos_pendientes} pedidos abiertos
-          </p>
-        </section>
+        <Link
+          to="/pedidos"
+          className="tarjeta mt-5 flex items-center justify-between p-4"
+        >
+          <span>
+            <span className="etiqueta">Pendientes</span>
+            <span className="mt-1 block text-sm">
+              {panel.pedidos_hoy} para hoy · {panel.pedidos_pendientes} pedidos abiertos
+            </span>
+          </span>
+          <Icono nombre="flecha" tamano={20} />
+        </Link>
       )}
 
       <section className="mt-6">

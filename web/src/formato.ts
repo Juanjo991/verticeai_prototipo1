@@ -14,6 +14,24 @@ export const fechaCorta = (iso: string | null | undefined): string => {
   return `${dia}/${mes}/${anio}`
 }
 
+export const diasHasta = (iso: string | null | undefined): number | null => {
+  if (!iso) return null
+  const [anio, mes, dia] = iso.slice(0, 10).split('-').map(Number)
+  const fecha = new Date(anio, mes - 1, dia)
+  const hoy = new Date()
+  const hoyCero = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())
+  return Math.round((fecha.getTime() - hoyCero.getTime()) / 86400000)
+}
+
+export const textoEntrega = (iso: string | null | undefined): string => {
+  const dias = diasHasta(iso)
+  if (dias === null) return 'Sin fecha'
+  if (dias === 0) return 'Para hoy'
+  if (dias > 0) return `En ${dias} ${dias === 1 ? 'día' : 'días'}`
+  const atraso = Math.abs(dias)
+  return `Atrasado ${atraso} ${atraso === 1 ? 'día' : 'días'}`
+}
+
 export const hoyLocal = (dias = 0): string => {
   const d = new Date()
   d.setDate(d.getDate() + dias)

@@ -46,6 +46,11 @@ export type Stock = {
   capital_clp: number
 }
 
+export type StockRespuesta = {
+  stock: Stock
+  alerta: { bajo: boolean; gramos: number; minimo: number } | null
+}
+
 export type Apertura = {
   estado: 'pendiente' | 'confirmada'
   fecha: string
@@ -138,6 +143,105 @@ export type VentaCreada = {
   ok: boolean
   venta_id: number
   numero_mes: number
+  gramos: number
+  monto_clp: number
+  costo_total_clp: number
+  margen_clp: number
+  stock_gramos: number
+  stock_despues_gramos: number
+  excede_stock: boolean
+  hay_costo: boolean
+}
+
+export type Advertencia = {
+  cuenta: keyof Saldos
+  saldo_clp: number
+}
+
+export type MovimientoCreado = {
+  ok: boolean
+  id: number
+  advertencias?: Advertencia[]
+}
+
+export type CompraCreada = {
+  ok: boolean
+  compra_id: number
+  advertencias?: Advertencia[]
+}
+
+export type AjusteCreado = {
+  ok: boolean
+  id: number
+  costo_total_clp: number
+}
+
+export type MovimientoDetalle = {
+  id: number
+  fecha: string
+  tipo?: string
+  gramos?: number | null
+  monto_clp?: number | null
+  costo_total_clp?: number | null
+  detalle?: string
+  alias?: string | null
+  estado?: string
+  forma_pago?: string | null
+  numero_mes?: number | null
+  pagado?: number
+  saldo?: number
+  motivo_anulacion?: string | null
+  anulada_en?: string | null
+  categoria?: string
+  proveedor?: string | null
+  nota?: string | null
+  desde?: string
+  hacia?: string
+  motivo?: string | null
+}
+
+export type VentaDetalle = {
+  id: number
+  persona_id: number | null
+  alias: string | null
+  fecha: string
+  fecha_entrega: string | null
+  gramos: number
+  monto_clp: number
+  costo_total_clp: number
+  forma_pago: string | null
+  estado: 'borrador' | 'confirmada' | 'anulada'
+  numero_mes: number | null
+  motivo_anulacion: string | null
+  pagado: number
+  saldo: number
+  creada_en?: string
+  actualizada_en?: string | null
+}
+
+export type Pedido = {
+  id: number
+  persona_id: number
+  alias: string | null
+  fecha_pedido: string
+  fecha_entrega: string | null
+  gramos: number
+  monto_clp: number
+  creada_en: string
+  dias_para_entrega: number | null
+  atrasado: boolean
+}
+
+export type PedidosPagina = {
+  items: Pedido[]
+  total: number
+  pagina: number
+  paginas: number
+}
+
+export type PedidoGuardado = {
+  ok: boolean
+  venta_id: number
   gramos: number
   monto_clp: number
   costo_total_clp: number

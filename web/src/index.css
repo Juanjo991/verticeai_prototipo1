@@ -152,6 +152,12 @@ select:focus-visible {
   color: var(--paper);
 }
 
+.boton-oxido {
+  background: var(--oxido);
+  border-color: var(--oxido);
+  color: var(--paper);
+}
+
 .boton:disabled {
   cursor: not-allowed;
   opacity: 0.45;

@@ -4,7 +4,13 @@ import { Navegacion } from './Navegacion'
 
 export function Marco({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
-  const sinNav = pathname === '/vender'
+  const sinNav = [
+    '/vender',
+    '/comprar',
+    '/gasto',
+    '/ajuste',
+    '/pedidos/nuevo',
+  ].includes(pathname) || /^\/pedidos\/\d+\/editar$/.test(pathname)
   return (
     <>
       <main className={sinNav ? 'tapa tapa-sin-nav' : 'tapa'}>{children}</main>

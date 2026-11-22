@@ -1,14 +1,22 @@
 import type {
+  AjusteCreado,
   Apertura,
   CalculoVenta,
   ClientesPagina,
+  CompraCreada,
   Cuenta,
   DeudasPagina,
+  MovimientoCreado,
+  MovimientoDetalle,
   MovimientosPagina,
   PagoCreado,
   Panel,
+  PedidoGuardado,
+  PedidosPagina,
   Persona,
+  StockRespuesta,
   VentaCreada,
+  VentaDetalle,
 } from './types'
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
@@ -186,4 +194,82 @@ export const api = {
       headers: { 'Idempotency-Key': claveOperacion ?? clave() },
       body: JSON.stringify({ alias }),
     }),
+  crearCompra: (cuerpo: {
+    gramos: number
+    monto_clp: number
+    fecha: string
+    proveedor?: string
+    nota?: string
+  }, claveOperacion?: string) =>
+    pedir<CompraCreada>('/compras', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': claveOperacion ?? clave() },
+      body: JSON.stringify(cuerpo),
+    }),
+  crearGasto: (cuerpo: {
+    categoria: string
+    monto_clp: number
+    fecha: string
+    nota?: string
+  }, claveOperacion?: string) =>
+    pedir<MovimientoCreado>('/gastos', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': claveOperacion ?? clave() },
+      body: JSON.stringify(cuerpo),
+    }),
+  crearAjuste: (cuerpo: {
+    tipo: string
+    gramos: number
+    motivo: string
+    fecha: string
+  }, claveOperacion?: string) =>
+    pedir<AjusteCreado>('/ajustes', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': claveOperacion ?? clave() },
+      body: JSON.stringify(cuerpo),
+    }),
+  movimiento: (tipo: string, id: number) =>
+    pedir<MovimientoDetalle>(`/movimientos/${tipo}/${id}`),
+  anular: (tipo: string, id: number, motivo: string,
+           claveOperacion?: string) =>
+    pedir<MovimientoCreado>(`/movimientos/${tipo}/${id}/anular`, {
+      method: 'POST',
+      headers: { 'Idempotency-Key': claveOperacion ?? clave() },
+      body: JSON.stringify({ motivo }),
+    }),
+  pedidos: (pagina = 1) => pedir<PedidosPagina>(`/pedidos?pagina=${pagina}`),
+  crearPedido: (cuerpo: {
+    persona_id: number
+    gramos: number
+    monto_clp: number
+    fecha_entrega?: string
+  }, claveOperacion?: string) =>
+    pedir<PedidoGuardado>('/pedidos', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': claveOperacion ?? clave() },
+      body: JSON.stringify(cuerpo),
+    }),
+  editarPedido: (id: number, cuerpo: {
+    persona_id?: number
+    gramos?: number
+    monto_clp?: number
+    fecha_entrega?: string
+    sin_fecha?: boolean
+  }, claveOperacion?: string) =>
+    pedir<PedidoGuardado>(`/pedidos/${id}`, {
+      method: 'PATCH',
+      headers: { 'Idempotency-Key': claveOperacion ?? clave() },
+      body: JSON.stringify(cuerpo),
+    }),
+  confirmarPedido: (id: number, cuerpo: {
+    forma_pago: string
+  }, claveOperacion?: string) =>
+    pedir<VentaCreada>(`/pedidos/${id}/confirmar`, {
+      method: 'POST',
+      headers: { 'Idempotency-Key': claveOperacion ?? clave() },
+      body: JSON.stringify(cuerpo),
+    }),
+  venta: (id: number) => pedir<VentaDetalle>(`/ventas/${id}`),
+  stock: () => pedir<StockRespuesta>('/stock'),
+  proveedores: () => pedir<{ proveedores: string[] }>('/proveedores'),
 }

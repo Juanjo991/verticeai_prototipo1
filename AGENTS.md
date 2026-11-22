@@ -9,7 +9,7 @@ no hay IA conversacional.
 
 ```bash
 ./.venv/bin/python crear_db.py                   # crea negocio.db
-./.venv/bin/python -m unittest discover -s tests -t . -v  # 209 pruebas
+./.venv/bin/python -m unittest discover -s tests -t . -v  # 214 pruebas
 ./.venv/bin/python -m bot.simular                # prueba la conversación sin Telegram
 ./.venv/bin/python -m bot.app --check            # valida configuración y base
 ./.venv/bin/python -m bot.app                    # arranca el bot
@@ -89,7 +89,12 @@ usará la API. No se le agregan flujos nuevos.
 - `web/` consume la API; no toca la base ni el núcleo.
 - `npm run build` genera `dist/`; FastAPI lo sirve en el mismo origen.
 - La captura rápida manda sobre el dashboard: la home abre con Vender.
-- “Te deben” abre la pantalla Cobrar; registra pagos de ventas fiadas.
+- “Te deben” abre la pantalla Cobrar; registra pagos de ventas fiadas y permite
+  anular el pago reciente con motivo.
+- El botón “Registrar” abre Comprar stock, Gasto, Ajuste y Pedidos.
+- Movimientos abre el detalle de cada movimiento y permite anularlo con motivo.
+- Pedidos permite alta, edición, confirmación como venta y descarte con motivo.
+  Confirmar exige el par stock/costo de la apertura.
 - La apertura se carga desde la PWA y puede quedar pendiente sin bloquear el
   resto de la app. Vender sí exige el par stock/costo; `0 g + $0` es válido.
 - Las escrituras conservan la `Idempotency-Key` mientras el formulario no cambie.
@@ -123,7 +128,8 @@ usará la API. No se le agregan flujos nuevos.
 - La apertura se carga desde la PWA con bolsillo, ahorro, stock y costo del
   stock. No pide capital ni muestra cuadre. Puede quedar pendiente, pero
   Vender exige el par stock/costo; después del primer movimiento real los datos
-  ya conocidos quedan congelados y solo se completan los que faltan.
+  ya conocidos quedan congelados y solo se completan los que faltan. Un pedido
+  en borrador o descartado no cuenta como movimiento.
 - Los sellos de tiempo van en la zona horaria del negocio (`ahora()`), nunca
   en la del servidor.
 - El stock es una suma: compras − ventas confirmadas ± ajustes.

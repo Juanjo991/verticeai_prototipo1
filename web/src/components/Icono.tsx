@@ -10,6 +10,12 @@ type Icono =
   | 'listo'
   | 'cerrar'
   | 'plata'
+  | 'compra'
+  | 'gasto'
+  | 'ajuste'
+  | 'pedido'
+  | 'anular'
+  | 'calendario'
 
 const trazos: Record<Icono, string> = {
   casa: 'M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z',
@@ -24,6 +30,12 @@ const trazos: Record<Icono, string> = {
   listo: 'm5 13 4 4L19 7',
   cerrar: 'M6 6l12 12M18 6 6 18',
   plata: 'M12 3v18M17 8.5C17 6.57 14.76 5 12 5S7 6.57 7 8.5 9.24 12 12 12s5 1.57 5 3.5S14.76 19 12 19s-5-1.57-5-3.5',
+  compra: 'M6 8h12l-1 12H7L6 8zM9 8V6a3 3 0 0 1 6 0v2',
+  gasto: 'M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6M9 16h4',
+  ajuste: 'M4 7h16M4 12h16M4 17h16M8 5v4M16 10v4M10 15v4',
+  pedido: 'M8 4h8v3H8zM6 5h12v16H6zM9 11h6M9 15h6M9 19h4',
+  anular: 'M4 7h16M9 7V4h6v3M7 7l1 14h8l1-14M10 11v6M14 11v6',
+  calendario: 'M4 6h16v14H4zM8 3v4M16 3v4M4 10h16',
 }
 
 export function Icono({
