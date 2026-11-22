@@ -1,8 +1,11 @@
 import type {
+  Apertura,
   CalculoVenta,
   ClientesPagina,
   Cuenta,
+  DeudasPagina,
   MovimientosPagina,
+  PagoCreado,
   Panel,
   Persona,
   VentaCreada,
@@ -12,10 +15,38 @@ const BASE = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
 
 export class HttpError extends Error {
   status: number
-  constructor(status: number, message: string) {
+  codigo: string
+  constructor(status: number, message: string, codigo = '') {
     super(message)
     this.status = status
+    this.codigo = codigo
   }
+}
+
+function leerDetalle(detalle: unknown): { mensaje: string; codigo: string } {
+  if (typeof detalle === 'string') {
+    return { mensaje: detalle, codigo: '' }
+  }
+  if (Array.isArray(detalle)) {
+    const primero = detalle[0] as { loc?: unknown[]; msg?: string } | undefined
+    const campo = Array.isArray(primero?.loc)
+      ? primero.loc.filter((parte) => parte !== 'body').join('.')
+      : ''
+    return {
+      mensaje: campo ? `Revisa el campo: ${campo}.` : 'Revisa los datos enviados.',
+      codigo: 'validacion',
+    }
+  }
+  if (detalle && typeof detalle === 'object') {
+    const datos = detalle as { mensaje?: unknown; codigo?: unknown }
+    return {
+      mensaje: typeof datos.mensaje === 'string'
+        ? datos.mensaje
+        : 'No se pudo completar',
+      codigo: typeof datos.codigo === 'string' ? datos.codigo : '',
+    }
+  }
+  return { mensaje: 'No se pudo completar', codigo: '' }
 }
 
 async function pedir<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
@@ -23,23 +54,45 @@ async function pedir<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
   if (opciones.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
-  const respuesta = await fetch(`${BASE}${ruta}`, {
-    ...opciones,
-    headers,
-    credentials: 'include',
-  })
+
+  let respuesta: Response
+  try {
+    respuesta = await fetch(`${BASE}${ruta}`, {
+      ...opciones,
+      headers,
+      credentials: 'include',
+    })
+  } catch {
+    throw new HttpError(
+      0,
+      'No hay conexión con el servidor. Revisa Tailscale e intenta de nuevo.',
+    )
+  }
+
   if (!respuesta.ok) {
     let mensaje = 'No se pudo completar'
+    let codigo = ''
     try {
       const datos = await respuesta.json()
-      mensaje = datos.detail ?? datos.mensaje ?? mensaje
+      const detalle = leerDetalle(datos.detail ?? datos)
+      mensaje = detalle.mensaje
+      codigo = detalle.codigo
+      if (typeof datos.mensaje === 'string') mensaje = datos.mensaje
+      if (typeof datos.codigo === 'string') codigo = datos.codigo
     } catch {
-      // sin cuerpo JSON
+      if (respuesta.status === 503) {
+        mensaje = 'El servicio no está disponible. Intenta más tarde.'
+      } else if (respuesta.status >= 500) {
+        mensaje = 'No pudimos completar la operación. Intenta de nuevo.'
+      }
     }
-    if (respuesta.status === 401) {
+    const esLogin =
+      ruta === '/sesion' &&
+      (opciones.method ?? 'GET').toUpperCase() === 'POST'
+    if (respuesta.status === 401 && !esLogin) {
       window.dispatchEvent(new Event('vertice-sin-sesion'))
     }
-    throw new HttpError(respuesta.status, mensaje)
+    throw new HttpError(respuesta.status, mensaje, codigo)
   }
   if (respuesta.status === 204) return undefined as T
   return respuesta.json() as Promise<T>
@@ -58,9 +111,44 @@ export const api = {
     }),
   salir: () => pedir<{ autenticado: boolean }>('/sesion', { method: 'DELETE' }),
   panel: () => pedir<Panel>('/panel'),
+  apertura: () => pedir<Apertura>('/apertura'),
+  guardarApertura: (
+    cuerpo: {
+      bolsillo_clp: number | null
+      ahorro_clp: number | null
+      stock_gramos: number | null
+      stock_costo_clp: number | null
+      cerrar: boolean
+    },
+    claveOperacion?: string,
+  ) =>
+    pedir<{ ok: boolean } & Apertura>('/apertura', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': claveOperacion ?? clave() },
+      body: JSON.stringify(cuerpo),
+    }),
+  reabrirApertura: (frase: string, claveTexto: string,
+                    claveOperacion?: string) =>
+    pedir<{ ok: boolean } & Apertura>('/apertura/reabrir', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': claveOperacion ?? clave() },
+      body: JSON.stringify({ frase, clave: claveTexto }),
+    }),
   cuentas: () => pedir<{ cuentas: Cuenta[]; total_clp: number }>('/cuentas'),
   movimientos: (pagina = 1) =>
     pedir<MovimientosPagina>(`/movimientos?pagina=${pagina}`),
+  deudas: (pagina = 1) =>
+    pedir<DeudasPagina>(`/deudas?pagina=${pagina}`),
+  registrarPago: (ventaId: number, cuerpo: {
+    monto_clp: number
+    medio: string
+    fecha?: string
+  }, claveOperacion?: string) =>
+    pedir<PagoCreado>(`/ventas/${ventaId}/pagos`, {
+      method: 'POST',
+      headers: { 'Idempotency-Key': claveOperacion ?? clave() },
+      body: JSON.stringify(cuerpo),
+    }),
   clientes: (q = '') =>
     pedir<ClientesPagina>(`/clientes?pagina=1${q ? `&q=${encodeURIComponent(q)}` : ''}`),
   calcularVenta: (gramos: number) =>
@@ -92,10 +180,10 @@ export const api = {
       headers: { 'Idempotency-Key': claveOperacion ?? clave() },
       body: JSON.stringify(cuerpo),
     }),
-  crearCliente: (alias: string) =>
-    pedir<{ ok: boolean; persona: Persona }>('/clientes', {
+  crearCliente: (alias: string, claveOperacion?: string) =>
+    pedir<{ ok: boolean; creada?: boolean; persona: Persona }>('/clientes', {
       method: 'POST',
-      headers: { 'Idempotency-Key': clave() },
+      headers: { 'Idempotency-Key': claveOperacion ?? clave() },
       body: JSON.stringify({ alias }),
     }),
 }

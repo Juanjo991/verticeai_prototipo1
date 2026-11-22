@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api, HttpError } from '../api'
 import { clp } from '../formato'
 import type { Cuenta } from '../types'
@@ -43,6 +44,7 @@ export function Cuentas({ onSalir }: { onSalir: () => void }) {
   const [error, setError] = useState('')
   const [ok, setOk] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [claveOperacion, setClaveOperacion] = useState<string | null>(null)
 
   async function cargar() {
     const r = await api.cuentas()
@@ -51,7 +53,13 @@ export function Cuentas({ onSalir }: { onSalir: () => void }) {
   }
 
   useEffect(() => {
-    void cargar()
+    void cargar().catch((ex) => {
+      setError(
+        ex instanceof HttpError
+          ? ex.message
+          : 'No pude cargar las cuentas.',
+      )
+    })
   }, [])
 
   async function mover() {
@@ -64,6 +72,8 @@ export function Cuentas({ onSalir }: { onSalir: () => void }) {
     setError('')
     setOk('')
     const m = MOVIMIENTOS[indice]
+    const clave = claveOperacion ?? crypto.randomUUID()
+    setClaveOperacion(clave)
     try {
       await api.transferir({
         desde: m.desde,
@@ -71,17 +81,27 @@ export function Cuentas({ onSalir }: { onSalir: () => void }) {
         motivo: m.motivo,
         monto_clp: valor,
         nota: nota.trim() || undefined,
-      })
-      await cargar()
-      setMonto('')
-      setNota('')
-      setOk('Listo. La plata cambió de cuenta.')
+      }, clave)
     } catch (ex) {
       setError(ex instanceof HttpError ? ex.message : 'No se pudo mover la plata.')
+      setEnviando(false)
+      return
+    }
+
+    setClaveOperacion(null)
+    setMonto('')
+    setNota('')
+    setOk('Listo. La plata cambió de cuenta.')
+    try {
+      await cargar()
+    } catch {
+      setOk('La plata se movió. No pude actualizar los saldos; recarga la pantalla.')
     } finally {
       setEnviando(false)
     }
   }
+
+  const cuentasNegativas = cuentas.filter((c) => c.saldo_clp < 0)
 
   return (
     <div className="aparece">
@@ -91,6 +111,14 @@ export function Cuentas({ onSalir }: { onSalir: () => void }) {
         <p className="num mt-2 text-[2.4rem] leading-none">{clp(total)}</p>
         <p className="mt-1 text-sm text-[var(--tinta-suave)]">Entre las tres cuentas.</p>
       </header>
+
+      {cuentasNegativas.length > 0 && (
+        <p className="aviso mt-4 text-sm" role="status">
+          Hay saldo negativo en{' '}
+          {cuentasNegativas.map((c) => c.nombre).join(', ')}. Revisa
+          Movimientos o registra la plata que falta.
+        </p>
+      )}
 
       <ul className="mt-6 border-y border-[var(--linea)]">
         {cuentas.map((c) => (
@@ -121,6 +149,7 @@ export function Cuentas({ onSalir }: { onSalir: () => void }) {
                 setIndice(i)
                 setError('')
                 setOk('')
+                setClaveOperacion(null)
               }}
             >
               <p className="font-semibold">{m.etiqueta}</p>
@@ -139,7 +168,10 @@ export function Cuentas({ onSalir }: { onSalir: () => void }) {
           min="1"
           className="campo num text-2xl"
           value={monto}
-          onChange={(e) => setMonto(e.target.value)}
+          onChange={(e) => {
+            setMonto(e.target.value)
+            setClaveOperacion(null)
+          }}
           placeholder="0"
         />
 
@@ -150,7 +182,10 @@ export function Cuentas({ onSalir }: { onSalir: () => void }) {
           id="nota-mover"
           className="campo"
           value={nota}
-          onChange={(e) => setNota(e.target.value)}
+          onChange={(e) => {
+            setNota(e.target.value)
+            setClaveOperacion(null)
+          }}
           placeholder="Ej: devolución de inversión"
         />
 
@@ -166,7 +201,11 @@ export function Cuentas({ onSalir }: { onSalir: () => void }) {
         </button>
       </section>
 
-      <button className="boton mt-8 w-full" onClick={onSalir}>
+      <Link to="/apertura" className="boton mt-4 w-full">
+        Apertura
+      </Link>
+
+      <button className="boton mt-4 w-full" onClick={onSalir}>
         Cerrar sesión
       </button>
     </div>

@@ -2,7 +2,7 @@
 -- VÉRTICE — Prototipo 1
 -- Tabaco a granel, negocio informal.
 --
--- 11 tablas. Cada una responde una pregunta que el dueño
+-- 17 tablas. Cada una responde una pregunta que el dueño
 -- puede hacer en voz alta.
 --
 -- Reglas que la base impone sola:
@@ -102,6 +102,7 @@ CREATE TABLE aperturas (
                        CHECK (estado IN ('pendiente', 'confirmada')),
   capital_aportado_clp INTEGER NOT NULL DEFAULT 0 CHECK (capital_aportado_clp >= 0),
   notas                TEXT,
+  datos_faltantes      TEXT,
   creada_en            TEXT NOT NULL,
   confirmada_en        TEXT,
   CHECK (estado = 'pendiente' OR confirmada_en IS NOT NULL)

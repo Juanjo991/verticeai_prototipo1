@@ -19,9 +19,12 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [0010](decisiones/0010-consumo-personal.md) | 2026-11-19 | El consumo personal no resta ganancia (reemplaza 0008) | aceptada |
 | [0011](decisiones/0011-edicion-hibrida.md) | 2026-11-19 | En Telegram, botones editan y texto manda un panel nuevo | aceptada |
 | [0012](decisiones/0012-base-impone-anulacion.md) | 2026-11-20 | La base impone que los movimientos solo nazcan o se anulen | aceptada |
-| [0013](decisiones/0013-tres-cuentas.md) | 2026-11-20 | Tres cuentas y transferencias explícitas | aceptada |
+| [0013](decisiones/0013-tres-cuentas.md) | 2026-11-20 | Tres cuentas y transferencias explícitas | parcialmente reemplazada por 0016 |
 | [0014](decisiones/0014-api-fastapi.md) | 2026-11-21 | FastAPI como fachada de la PWA | aceptada |
 | [0015](decisiones/0015-pwa.md) | 2026-11-21 | La PWA es la cara de Vértice | aceptada |
+| [0016](decisiones/0016-apertura-simple.md) | 2026-11-22 | Apertura simple desde la PWA, sin capital ni cuadre | aceptada; ajustada por 0018 |
+| [0017](decisiones/0017-saldos-negativos-con-advertencia.md) | 2026-11-22 | Saldos negativos con advertencia | aceptada |
+| [0018](decisiones/0018-venta-exige-apertura.md) | 2026-11-22 | Vender exige el par stock/costo; `0 g + $0` es válido | aceptada |
 
 ## Sesiones
 
@@ -41,3 +44,17 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [2026-11-21](sesiones/2026-11-21-api.md) | API FastAPI |
 | [2026-11-21](sesiones/2026-11-21-pwa.md) | PWA |
 | [2026-11-21](sesiones/2026-11-21-cierre.md) | Cierre de sesión: de Telegram a PWA |
+| [2026-11-21](sesiones/2026-11-21-auditoria-pre-produccion.md) | Auditoría antes de probar con datos reales |
+| [2026-11-22](sesiones/2026-11-22-p0-01-archivos-estaticos.md) | Cierre de P0-01: archivos estáticos desde `web/dist` |
+| [2026-11-22](sesiones/2026-11-22-p0-02-hilos-sqlite.md) | Cierre de P0-02: SQLite entre hilos |
+| [2026-11-22](sesiones/2026-11-22-p2-06-salud.md) | Cierre de P2-06: healthcheck real |
+| [2026-11-22](sesiones/2026-11-22-p2-12-errores.md) | Cierre de P2-12: contrato de errores |
+| [2026-11-22](sesiones/2026-11-22-p1-01-idempotencia-atomica.md) | Cierre de P1-01: idempotencia atómica y numeración |
+| [2026-11-22](sesiones/2026-11-22-p1-03-p1-04-venta.md) | Cierre de P1-03/P1-04: stock posterior y “Otra venta” |
+| [2026-11-22](sesiones/2026-11-22-p1-05-saldos-negativos.md) | Cierre de P1-05: saldos negativos con advertencia |
+| [2026-11-22](sesiones/2026-11-22-p1-07-claves-pwa.md) | Cierre de P1-07: claves estables en la PWA |
+| [2026-11-22](sesiones/2026-11-22-apertura-simple.md) | Apertura simple desde la PWA |
+| [2026-11-22](sesiones/2026-11-22-cobrar-pwa.md) | Cobrar ventas fiadas desde la PWA |
+| [2026-11-22](sesiones/2026-11-22-cierre-auditoria.md) | Cierre de auditoría y correcciones: estado y pendientes |
+| [2026-11-22](sesiones/2026-11-22-revision-post-cierre.md) | Revisión después del cierre: hallazgos verificados y siguiente bloque |
+| [2026-11-22](sesiones/2026-11-22-venta-exige-apertura.md) | Vender exige stock y costo; apertura congelada e idempotencia vencida |

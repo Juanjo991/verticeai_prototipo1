@@ -10,6 +10,7 @@ export function Clientes() {
   const [error, setError] = useState('')
   const [ok, setOk] = useState('')
   const [cargando, setCargando] = useState(true)
+  const [claveAlta, setClaveAlta] = useState<string | null>(null)
 
   async function cargar(q = '') {
     setCargando(true)
@@ -38,13 +39,26 @@ export function Clientes() {
     if (!alias.trim()) return
     setError('')
     setOk('')
+    const clave = claveAlta ?? crypto.randomUUID()
+    setClaveAlta(clave)
+
+    let creada = true
     try {
-      await api.crearCliente(alias.trim())
-      setAlias('')
-      setOk('Cliente guardado.')
-      await cargar(busqueda.trim())
+      const r = await api.crearCliente(alias.trim(), clave)
+      creada = r.creada !== false
     } catch (ex) {
       setError(ex instanceof HttpError ? ex.message : 'No se pudo crear.')
+      return
+    }
+
+    setAlias('')
+    setClaveAlta(null)
+    const mensaje = creada ? 'Cliente guardado.' : 'Ese cliente ya existía.'
+    setOk(mensaje)
+    try {
+      await cargar(busqueda.trim())
+    } catch {
+      setOk(`${mensaje} No pude actualizar la lista; recarga la pantalla.`)
     }
   }
 
@@ -75,7 +89,10 @@ export function Clientes() {
           className="campo"
           placeholder="Alias del cliente nuevo"
           value={alias}
-          onChange={(e) => setAlias(e.target.value)}
+          onChange={(e) => {
+            setAlias(e.target.value)
+            setClaveAlta(null)
+          }}
         />
         <button className="boton px-4" type="submit">
           Agregar

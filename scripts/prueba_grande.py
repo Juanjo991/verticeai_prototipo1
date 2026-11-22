@@ -21,8 +21,25 @@ def paso(s, callback=None, texto=None):
     return r
 
 
+def preparar_apertura(n):
+    """La prueba grande agrega ventas; si la apertura está pendiente, la cierra
+    en cero para no bloquear el flujo."""
+    a = n.leer_apertura()
+    if a and not a["puede_vender"]:
+        r = n.guardar_apertura(
+            bolsillo_clp=a["bolsillo_clp"],
+            ahorro_clp=a["ahorro_clp"],
+            stock_gramos=0,
+            stock_costo_clp=0,
+            cerrar=True,
+        )
+        if not r["ok"]:
+            raise SystemExit(f"No pude preparar la apertura: {r['error']}")
+
+
 def main():
     n = Nucleo()
+    preparar_apertura(n)
     s = Sesion(n)
 
     print("=== MENÚ ===")

@@ -1,7 +1,13 @@
 import { useState } from 'react'
 import { api, HttpError } from '../api'
 
-export function Entrar({ onEntrar }: { onEntrar: () => void }) {
+export function Entrar({
+  onEntrar,
+  aviso,
+}: {
+  onEntrar: () => void
+  aviso?: string
+}) {
   const [clave, setClave] = useState('')
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -46,6 +52,12 @@ export function Entrar({ onEntrar }: { onEntrar: () => void }) {
         <p className="mt-4 max-w-[34ch] text-[var(--tinta-suave)]">
           Ventas, stock, deudas y la plata que tienes disponible. Todo en un solo lugar.
         </p>
+
+        {aviso && (
+          <p className="aviso mt-4 text-sm" role="status">
+            {aviso}
+          </p>
+        )}
 
         <form onSubmit={enviar} className="mt-10">
           <input

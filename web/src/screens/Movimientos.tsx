@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api } from '../api'
+import { api, HttpError } from '../api'
 import { fechaCorta, nombreTipo, valorMovimiento } from '../formato'
 import type { Movimiento } from '../types'
 
@@ -20,8 +20,12 @@ export function Movimientos() {
       setPaginas(r.paginas)
       setTotal(r.total)
       setError('')
-    } catch {
-      setError('No pude cargar los movimientos.')
+    } catch (ex) {
+      setError(
+        ex instanceof HttpError
+          ? ex.message
+          : 'No pude cargar los movimientos.',
+      )
     } finally {
       setCargando(false)
     }

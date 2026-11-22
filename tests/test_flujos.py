@@ -21,6 +21,9 @@ class Base(unittest.TestCase):
         con.commit()
         con.close()
         self.n = Nucleo(self.ruta)
+        self.assertTrue(self.n.guardar_apertura(
+            bolsillo_clp=0, ahorro_clp=0, stock_gramos=0,
+            stock_costo_clp=0, cerrar=True)["ok"])
         self.n.registrar_compra(gramos=1000, monto=8000)
 
     def tearDown(self):

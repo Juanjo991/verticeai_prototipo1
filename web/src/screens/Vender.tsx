@@ -3,7 +3,12 @@ import { Link } from 'react-router-dom'
 import { api, HttpError } from '../api'
 import { Icono } from '../components/Icono'
 import { clp, fechaCorta, gramos, hoyLocal } from '../formato'
-import type { CalculoVenta, Cliente, VentaCreada } from '../types'
+import type {
+  Apertura as DatosApertura,
+  CalculoVenta,
+  Cliente,
+  VentaCreada,
+} from '../types'
 
 const CHIPS_GRAMOS = [100, 200, 300, 500, 1000]
 const PAGOS = [
@@ -14,6 +19,9 @@ const PAGOS = [
 
 export function Vender() {
   const [clientes, setClientes] = useState<Cliente[]>([])
+  const [apertura, setApertura] = useState<DatosApertura | null>(null)
+  const [cargandoInicio, setCargandoInicio] = useState(true)
+  const [errorInicio, setErrorInicio] = useState('')
   const [busqueda, setBusqueda] = useState('')
   const [gramosTexto, setGramosTexto] = useState('300')
   const [montoTexto, setMontoTexto] = useState('')
@@ -27,9 +35,22 @@ export function Vender() {
   const [guardando, setGuardando] = useState(false)
   const [resultado, setResultado] = useState<VentaCreada | null>(null)
   const [claveOperacion, setClaveOperacion] = useState<string | null>(null)
+  const [recalculo, setRecalculo] = useState(0)
 
   useEffect(() => {
-    api.clientes().then((r) => setClientes(r.items)).catch(() => undefined)
+    Promise.all([api.clientes(), api.apertura()])
+      .then(([clientesPagina, datosApertura]) => {
+        setClientes(clientesPagina.items)
+        setApertura(datosApertura)
+      })
+      .catch((ex) => {
+        setErrorInicio(
+          ex instanceof HttpError
+            ? ex.message
+            : 'No pude cargar los datos para vender.',
+        )
+      })
+      .finally(() => setCargandoInicio(false))
   }, [])
 
   const gramosNumero = Number(gramosTexto) || 0
@@ -49,7 +70,7 @@ export function Vender() {
         .catch(() => undefined)
     }, 250)
     return () => window.clearTimeout(t)
-  }, [gramosNumero, montoManual])
+  }, [gramosNumero, montoManual, recalculo])
 
   const filtrados = useMemo(() => {
     const texto = busqueda.trim().toLowerCase()
@@ -110,6 +131,88 @@ export function Vender() {
     }
   }
 
+  function nuevaVenta() {
+    setResultado(null)
+    setGramosTexto('300')
+    setMontoTexto('')
+    setMontoManual(false)
+    setPersonaId(null)
+    setAlias('Anónimo')
+    setPago('efectivo')
+    setFecha(hoyLocal())
+    setBusqueda('')
+    setCalculo(null)
+    setError('')
+    setClaveOperacion(null)
+    setGuardando(false)
+    setRecalculo((n) => n + 1)
+  }
+
+  if (cargandoInicio) {
+    return (
+      <div className="py-10">
+        <p className="etiqueta">Cargando…</p>
+      </div>
+    )
+  }
+
+  if (errorInicio) {
+    return (
+      <div className="py-10">
+        <p className="aviso">{errorInicio}</p>
+        <button className="boton mt-4" onClick={() => location.reload()}>
+          Reintentar
+        </button>
+        <Link to="/" className="boton mt-2 block text-center">
+          Volver a Inicio
+        </Link>
+      </div>
+    )
+  }
+
+  if (!apertura?.puede_vender) {
+    return (
+      <div className="aparece pb-10">
+        <header className="fila">
+          <Link
+            to="/"
+            className="boton flex items-center gap-2 px-3"
+            aria-label="Volver al inicio"
+          >
+            <Icono nombre="atras" tamano={18} />
+            Inicio
+          </Link>
+          <p className="etiqueta">Venta rápida</p>
+        </header>
+
+        <div className="mt-10">
+          <p className="etiqueta">Falta la apertura</p>
+          <h1 className="titulo mt-2 text-3xl">Primero el stock y su costo.</h1>
+          <p className="mt-3 text-sm text-[var(--tinta-suave)]">
+            Para vender necesito saber cuántos gramos tienes y cuánto pagaste
+            por ellos. Sin eso, el margen de la venta no es confiable.
+          </p>
+          <p className="mt-2 text-sm text-[var(--tinta-suave)]">
+            Si no tienes stock, deja los dos en 0. Si no lo sabes, déjalo
+            pendiente y vuelve cuando lo sepas.
+          </p>
+          <Link
+            to="/apertura"
+            className="boton boton-primario mt-6 flex w-full items-center justify-center"
+          >
+            Completar apertura
+          </Link>
+          <Link
+            to="/"
+            className="boton mt-2 flex w-full items-center justify-center"
+          >
+            Volver a Inicio
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
   if (resultado) {
     return (
       <div className="aparece">
@@ -140,18 +243,24 @@ export function Vender() {
           </div>
           <div className="fila mt-2">
             <span className="etiqueta">Stock después</span>
-            <span className="num">{gramos(resultado.stock_gramos)}</span>
+            <span className="num">{gramos(resultado.stock_despues_gramos)}</span>
           </div>
         </div>
 
+        {!resultado.hay_costo && (
+          <p className="aviso mt-4 text-sm">
+            Esta venta se guardó sin costo cargado. El margen no es confiable;
+            completa el costo del stock en Apertura.
+          </p>
+        )}
+
         <div className="mt-6 grid grid-cols-2 gap-2">
-          <Link
-            to="/vender"
+          <button
             className="boton boton-tabaco flex items-center justify-center"
-            onClick={() => setResultado(null)}
+            onClick={nuevaVenta}
           >
             Otra venta
-          </Link>
+          </button>
           <Link to="/" className="boton flex items-center justify-center">
             Inicio
           </Link>
@@ -247,6 +356,13 @@ export function Vender() {
         <p className="aviso mt-3 text-sm">
           Tienes {gramos(calculo.stock_gramos)} anotados. Puedes vender igual, pero el stock
           quedará negativo.
+        </p>
+      )}
+
+      {calculo && !calculo.hay_costo && (
+        <p className="aviso mt-3 text-sm">
+          No hay costo cargado. El margen no es confiable; completa el costo
+          del stock en Apertura.
         </p>
       )}
 

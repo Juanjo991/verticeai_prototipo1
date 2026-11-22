@@ -16,8 +16,11 @@ INSERT INTO cuentas (codigo, nombre, orden, es_negocio) VALUES
   ('bolsillo', 'Bolsillo', 2, 0),
   ('ahorro',   'Ahorro',   3, 0);
 
-INSERT INTO aperturas (id, fecha, estado, capital_aportado_clp, notas, creada_en)
-VALUES (1, '2026-11-19', 'pendiente', 0, 'Apertura inicial pendiente', datetime('now'));
+INSERT INTO aperturas (id, fecha, estado, capital_aportado_clp, notas,
+                       datos_faltantes, creada_en)
+VALUES (1, '2026-11-19', 'pendiente', 0, 'Apertura inicial pendiente',
+        '["bolsillo_clp","ahorro_clp","stock_gramos","stock_costo_clp"]',
+        datetime('now'));
 
 INSERT INTO apertura_saldos (cuenta, saldo_clp) VALUES
   ('empresa', 0), ('bolsillo', 0), ('ahorro', 0);

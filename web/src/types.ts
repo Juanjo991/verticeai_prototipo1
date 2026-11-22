@@ -46,6 +46,19 @@ export type Stock = {
   capital_clp: number
 }
 
+export type Apertura = {
+  estado: 'pendiente' | 'confirmada'
+  fecha: string
+  bolsillo_clp: number
+  ahorro_clp: number
+  stock_gramos: number
+  stock_costo_clp: number
+  faltantes: string[]
+  puede_cerrar: boolean
+  puede_vender: boolean
+  bloqueada: boolean
+}
+
 export type Panel = {
   duenio_nombre: string
   hoy: string
@@ -65,16 +78,7 @@ export type Panel = {
     por_cobrar: number
     total: number
   }
-  cuadre: {
-    empresa: number
-    stock: number
-    por_cobrar: number
-    activos: number
-    capital: number
-    utilidad: number
-    diferencia: number
-  }
-  capital_neto_clp: number
+  apertura: Apertura
 }
 
 export type MovimientosPagina = {
@@ -82,6 +86,31 @@ export type MovimientosPagina = {
   total: number
   pagina: number
   paginas: number
+}
+
+export type Deuda = {
+  venta_id: number
+  persona_id: number | null
+  fecha: string
+  alias: string | null
+  monto_clp: number
+  pagado: number
+  saldo: number
+}
+
+export type DeudasPagina = {
+  items: Deuda[]
+  total: number
+  pagina: number
+  paginas: number
+  total_deuda_clp: number
+}
+
+export type PagoCreado = {
+  ok: boolean
+  venta_id: number
+  pago_id: number
+  saldo: number
 }
 
 export type ClientesPagina = {
@@ -100,6 +129,7 @@ export type CalculoVenta = {
   costo_total_clp: number
   margen_clp: number
   stock_gramos: number
+  stock_despues_gramos: number
   excede_stock: boolean
   hay_costo: boolean
 }
@@ -113,5 +143,7 @@ export type VentaCreada = {
   costo_total_clp: number
   margen_clp: number
   stock_gramos: number
+  stock_despues_gramos: number
   excede_stock: boolean
+  hay_costo: boolean
 }

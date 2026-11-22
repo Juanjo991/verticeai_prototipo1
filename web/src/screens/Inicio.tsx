@@ -5,6 +5,12 @@ import { Icono } from '../components/Icono'
 import { clp, fechaLarga, fechaCorta, gramos, nombreTipo, valorMovimiento } from '../formato'
 import type { Movimiento, Panel } from '../types'
 
+const NOMBRES_CUENTA: Record<string, string> = {
+  empresa: 'Empresa',
+  bolsillo: 'Bolsillo',
+  ahorro: 'Ahorro',
+}
+
 export function Inicio({ onSalir }: { onSalir: () => void }) {
   const [panel, setPanel] = useState<Panel | null>(null)
   const [movimientos, setMovimientos] = useState<Movimiento[]>([])
@@ -18,7 +24,11 @@ export function Inicio({ onSalir }: { onSalir: () => void }) {
       })
       .catch((ex) => {
         if (ex instanceof HttpError && ex.status === 401) return
-        setError('No pude cargar el panel. Revisa la conexión.')
+        setError(
+          ex instanceof HttpError
+            ? ex.message
+            : 'No pude cargar el panel. Revisa la conexión.',
+        )
       })
   }, [])
 
@@ -40,6 +50,10 @@ export function Inicio({ onSalir }: { onSalir: () => void }) {
       </div>
     )
   }
+
+  const cuentasNegativas = Object.entries(panel.saldos).filter(
+    ([, saldo]) => saldo < 0,
+  )
 
   return (
     <div className="aparece">
@@ -79,6 +93,40 @@ export function Inicio({ onSalir }: { onSalir: () => void }) {
         </div>
       </section>
 
+      {panel.apertura.estado === 'pendiente' && (
+        <Link
+          to="/apertura"
+          className="tarjeta mt-3 flex items-center justify-between p-4"
+        >
+          <span>
+            <span className="etiqueta">
+              {panel.apertura.puede_vender
+                ? 'Apertura pendiente'
+                : 'Falta stock y costo'}
+            </span>
+            <span className="mt-1 block text-sm text-[var(--tinta-suave)]">
+              {panel.apertura.puede_vender
+                ? 'Completa bolsillo y ahorro cuando puedas. Vender ya está disponible.'
+                : 'Para vender, carga el stock y lo que pagaste por él.'}
+            </span>
+          </span>
+          <Icono nombre="flecha" tamano={20} />
+        </Link>
+      )}
+
+      {cuentasNegativas.length > 0 && (
+        <p className="aviso mt-3 text-sm" role="status">
+          Hay una cuenta en negativo:{' '}
+          {cuentasNegativas
+            .map(
+              ([cuenta, saldo]) =>
+                `${NOMBRES_CUENTA[cuenta] ?? cuenta} ${clp(saldo)}`,
+            )
+            .join(' · ')}
+          . Revisa Movimientos o registra la plata que falta.
+        </p>
+      )}
+
       <section className="mt-3 grid grid-cols-3 gap-2">
         <div className="tarjeta p-3">
           <p className="etiqueta">Ventas hoy</p>
@@ -88,10 +136,10 @@ export function Inicio({ onSalir }: { onSalir: () => void }) {
           <p className="etiqueta">Hoy entró</p>
           <p className="num mt-1 text-lg">{clp(panel.pagos_hoy.monto)}</p>
         </div>
-        <div className="tarjeta p-3">
+        <Link to="/cobrar" className="tarjeta block p-3">
           <p className="etiqueta">Te deben</p>
           <p className="num mt-1 text-sm">{clp(panel.deuda_total_clp)}</p>
-        </div>
+        </Link>
       </section>
 
       <Link to="/vender" className="boton boton-verde mt-4 flex w-full items-center justify-between px-5 text-lg">

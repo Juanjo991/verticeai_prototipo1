@@ -1,18 +1,22 @@
 # Vértice — prototipo 1
 
 Este repo es el sistema de registro de un negocio informal que compra y vende
-tabaco a granel. La v1 captura por Telegram, con un núcleo determinístico en
-Python y SQLite. No hay IA ni web todavía.
+tabaco a granel. La v1 tiene un núcleo determinístico en Python y SQLite, una
+API FastAPI y una PWA. El bot de Telegram queda como legado congelado. Todavía
+no hay IA conversacional.
 
 ## Comandos
 
 ```bash
-python3 crear_db.py                              # crea negocio.db
-python3 -m unittest discover -s tests -t . -v     # 138 pruebas
-python3 -m bot.simular                           # prueba la conversación sin Telegram
-./.venv/bin/python -m bot.app --check            # valida token, chat y base
+./.venv/bin/python crear_db.py                   # crea negocio.db
+./.venv/bin/python -m unittest discover -s tests -t . -v  # 209 pruebas
+./.venv/bin/python -m bot.simular                # prueba la conversación sin Telegram
+./.venv/bin/python -m bot.app --check            # valida configuración y base
 ./.venv/bin/python -m bot.app                    # arranca el bot
 ./.venv/bin/python scripts/clave.py              # genera el hash de la API
+./.venv/bin/python -c "import secrets; print(secrets.token_hex(32))"  # VERTICE_SESION_SECRET
+# La API no lee .env sola: carga los secretos antes de arrancar.
+set -a; source ~/developer/.env; set +a
 ./.venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
@@ -41,10 +45,14 @@ Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
 - `bot/flujos/` — venta, pedido, consumo, stock, gasto, ajuste, personal, cobrar,
   gestión de pedidos y anular. Funciones puras, sin Telegram.
 - `scripts/` — datos de prueba, clave de API y prueba grande.
-- `tests/` — núcleo, informes, flujos, menú, sesión y API.
+- `tests/` — núcleo, apertura, informes, flujos, menú, sesión, API,
+  estáticos y concurrencia.
 - `bitacora/` — por qué está así.
 
 ## Bot de Telegram
+
+Queda como legado congelado. La interfaz principal es la PWA; el agente futuro
+usará la API. No se le agregan flujos nuevos.
 
 - Solo el chat de `TELEGRAM_CHAT_ID` puede usarlo. Sin token o sin chat no arranca.
 - Los botones editan el panel; el texto escrito manda un panel nuevo (ADR-0011).
@@ -56,9 +64,21 @@ Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
 ## API
 
 - Se arranca con Uvicorn; la documentación viva está en `/api/docs`.
+- `/api/v1/salud` es público y de solo lectura: comprueba base, configuración
+  y esquema, e informa si falta el build de la PWA.
+- `/api/v1/apertura` permite cargar o completar la apertura desde la PWA;
+  reabrir una apertura cerrada exige frase exacta y clave, y se rechaza si ya
+  hay movimientos.
+- Una venta confirmada exige el par stock/costo de la apertura; si falta, el
+  núcleo devuelve `estado` y la API responde 409. Un pedido en borrador se
+  puede crear; confirmarlo también exige el par.
+- Los errores del núcleo llevan un código estable (`validacion`,
+  `no_encontrado`, `conflicto`, `saldo`, `estado`) y la API los traduce a
+  422/404/409. Los detalles de SQLite solo van al log.
 - La API no tiene SQL: llama al núcleo y a `servicios/`.
 - Una conexión SQLite por request; nunca compartir `Nucleo` entre hilos.
-- Las escrituras exigen `Idempotency-Key`; la misma clave y el mismo cuerpo no
+- Las escrituras exigen `Idempotency-Key`; la clave, la acción y la respuesta
+  se confirman en una sola transacción. La misma clave y el mismo cuerpo no
   duplican.
 - La sesión es una cookie HttpOnly firmada; no se guardan tokens en el cliente.
 - En producción, `VERTICE_COOKIE_SECURE=1` y Tailscale; nunca exponer el puerto
@@ -69,8 +89,12 @@ Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
 - `web/` consume la API; no toca la base ni el núcleo.
 - `npm run build` genera `dist/`; FastAPI lo sirve en el mismo origen.
 - La captura rápida manda sobre el dashboard: la home abre con Vender.
+- “Te deben” abre la pantalla Cobrar; registra pagos de ventas fiadas.
+- La apertura se carga desde la PWA y puede quedar pendiente sin bloquear el
+  resto de la app. Vender sí exige el par stock/costo; `0 g + $0` es válido.
 - Las escrituras conservan la `Idempotency-Key` mientras el formulario no cambie.
-- Sin escrituras offline en la v1: se cachea lectura, no plata.
+- Sin escrituras offline en la v1: el service worker cachea el shell; la caché
+  de lectura queda pendiente.
 - El diseño vive en `web/src/index.css`: papel, tinta, verde libro y tabaco.
 
 ## Reglas de datos
@@ -89,13 +113,21 @@ Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
   que los movimientos solo nazcan o se anulen: no se editan ni se resucitan.
 - Tres cuentas: Empresa, Bolsillo y Ahorro. Saldos derivados, nunca guardados.
   Las transferencias mueven plata y no cambian la ganancia ni el total.
+- Una salida o una anulación puede dejar una cuenta en negativo: se permite,
+  pero devuelve una advertencia visible. Las transferencias nuevas sin saldo
+  siguen bloqueadas.
 - El ahorro es personal; la inversión del dueño es capital, no deuda.
 - El stock va a costo histórico en el cuadre y a promedio en la pantalla.
-- Toda escritura del núcleo es todo-o-nada: ante cualquier error se deshace.
+- Toda escritura del núcleo es todo-o-nada y toma el lock de escritura antes
+  de leer y escribir; así la numeración del mes no se repite.
+- La apertura se carga desde la PWA con bolsillo, ahorro, stock y costo del
+  stock. No pide capital ni muestra cuadre. Puede quedar pendiente, pero
+  Vender exige el par stock/costo; después del primer movimiento real los datos
+  ya conocidos quedan congelados y solo se completan los que faltan.
 - Los sellos de tiempo van en la zona horaria del negocio (`ahora()`), nunca
   en la del servidor.
 - El stock es una suma: compras − ventas confirmadas ± ajustes.
-- El costo del gramo es el promedio de las compras.
+- El costo del gramo es el promedio de las compras y del stock inicial.
 - El reparto es sobre la ganancia; la reinversión se deriva.
 
 ## Cómo trabajar acá
@@ -109,8 +141,9 @@ Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
 
 ## Lo que no es
 
-- No es el agente del producto. Ese será una plantilla de despliegue
-  (`deploy/agente/AGENTS.md.tmpl`), no un `AGENTS.md` de este árbol.
-- No hay IA: el bot es 100% determinístico.
-- No hay web ni dashboard.
+- No es el agente del producto. El agente futuro usará la API; todavía no está
+  construido.
+- No hay IA conversacional: el bot y la PWA son determinísticos.
 - No emite boletas ni facturas.
+- No es un sistema contable formal: el cuadre y el capital quedan como
+  diagnóstico interno, no como una obligación de la PWA.

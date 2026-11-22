@@ -1,6 +1,8 @@
 """Pruebas del núcleo. No necesitan Telegram ni internet."""
+import concurrent.futures
 import sqlite3
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -20,6 +22,9 @@ class Base(unittest.TestCase):
         con.commit()
         con.close()
         self.n = Nucleo(self.ruta)
+        self.assertTrue(self.n.guardar_apertura(
+            bolsillo_clp=0, ahorro_clp=0, stock_gramos=0,
+            stock_costo_clp=0, cerrar=True)["ok"])
 
     def tearDown(self):
         self.n.cerrar()
@@ -64,6 +69,7 @@ class Ventas(Base):
         self.assertEqual(r["costo_total_clp"], 2400)
         self.assertEqual(r["margen_clp"], 3600)
         self.assertEqual(r["numero_mes"], 1)
+        self.assertEqual(r["stock_despues_gramos"], 700)
         self.assertEqual(self.n.stock()["gramos"], 700)
         self.assertEqual(self.n.ganancia("2026-11")["ganancia"], 3600)
         self.assertEqual(self.n.caja("2026-11")["caja"], -2000)
@@ -87,6 +93,8 @@ class Ventas(Base):
         chica = self.n.calcular_venta(500, 1000)
         self.assertFalse(chica["excede_stock"])
         self.assertTrue(chica["hay_costo"])
+        self.assertEqual(chica["stock_despues_gramos"],
+                         chica["stock_gramos"] - 500)
         self.n.anular_compra(1, "prueba")
         sin_compra = self.n.calcular_venta(100, 2000)
         self.assertFalse(sin_compra["hay_costo"])
@@ -327,6 +335,18 @@ class Transaccion(Base):
         with self.assertRaises(sqlite3.OperationalError):
             self.n.confirmar_pedido(p["venta_id"], "efectivo")
         self.assertEqual(self.n.venta(p["venta_id"])["estado"], "borrador")
+        self.assertEqual(
+            self.n.c.execute("SELECT COUNT(*) FROM pagos").fetchone()[0], 0)
+
+    def test_transaccion_escritura_deshace_todo(self):
+        with self.assertRaises(RuntimeError):
+            with self.n.transaccion_escritura():
+                self.assertTrue(self.n.registrar_venta(
+                    gramos=100, monto=2000)["ok"])
+                raise RuntimeError("falla después de escribir")
+
+        self.assertEqual(
+            self.n.c.execute("SELECT COUNT(*) FROM ventas").fetchone()[0], 0)
         self.assertEqual(
             self.n.c.execute("SELECT COUNT(*) FROM pagos").fetchone()[0], 0)
 
@@ -607,6 +627,132 @@ class Fase0(Base):
                                     fecha_venta="2026-12-05")
         self.assertEqual(c["numero_mes"], 1)
         self.assertEqual(self.n.numero_mes(p["venta_id"]), 1)
+
+
+class SaldosNegativos(Base):
+    """La operación se permite, pero devuelve una advertencia visible."""
+
+    def test_compra_sin_caja_avisa(self):
+        r = self.n.registrar_compra(1000, 8000)
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["advertencias"][0]["cuenta"], "empresa")
+        self.assertLess(r["advertencias"][0]["saldo_clp"], 0)
+
+    def test_gasto_sin_caja_avisa(self):
+        r = self.n.registrar_gasto("otro", 500)
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["advertencias"][0]["cuenta"], "empresa")
+        self.assertLess(r["advertencias"][0]["saldo_clp"], 0)
+
+    def test_gasto_personal_sin_bolsillo_avisa(self):
+        r = self.n.registrar_gasto_personal("comida", 1000)
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["advertencias"][0]["cuenta"], "bolsillo")
+        self.assertLess(r["advertencias"][0]["saldo_clp"], 0)
+
+    def test_anular_venta_tras_gastar_avisa(self):
+        v = self.n.registrar_venta(gramos=100, monto=10000)
+        self.assertTrue(v["ok"], v)
+        self.assertTrue(self.n.registrar_gasto("otro", 5000)["ok"])
+        r = self.n.anular_venta(v["venta_id"], "prueba")
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["advertencias"][0]["cuenta"], "empresa")
+        self.assertLess(r["advertencias"][0]["saldo_clp"], 0)
+
+    def test_anular_transferencia_tras_gastar_avisa(self):
+        v = self.n.registrar_venta(gramos=100, monto=10000)
+        self.assertTrue(v["ok"], v)
+        t = self.n.transferir("empresa", "bolsillo", "retiro_ganancia", 1000)
+        self.assertTrue(t["ok"], t)
+        self.assertTrue(self.n.registrar_gasto_personal("comida", 1000)["ok"])
+        r = self.n.anular_transferencia(t["id"], "prueba")
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["advertencias"][0]["cuenta"], "bolsillo")
+        self.assertLess(r["advertencias"][0]["saldo_clp"], 0)
+
+
+class ConcurrenciaNucleo(Base):
+    """La protección de escritura vale para cualquier entrada, no solo la API."""
+
+    def test_dos_entradas_concurrentes_no_repiten_numero(self):
+        barrera = threading.Barrier(8)
+
+        def vender(i):
+            n = Nucleo(self.ruta)
+            try:
+                barrera.wait()
+                return n.registrar_venta(gramos=10 + i, monto=1000)
+            finally:
+                n.cerrar()
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+            resultados = list(pool.map(vender, range(8)))
+
+        self.assertTrue(all(r["ok"] for r in resultados), resultados)
+        numeros = sorted(r["numero_mes"] for r in resultados)
+        self.assertEqual(numeros, list(range(1, 9)), numeros)
+        self.assertEqual(
+            self.n.c.execute("SELECT COUNT(*) FROM ventas").fetchone()[0], 8)
+
+
+class CodigosDeError(Base):
+    """Los errores llevan un código estable además del mensaje."""
+
+    def test_calcular_venta_invalida_es_validacion(self):
+        r = self.n.calcular_venta(0)
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["codigo"], "validacion")
+
+    def test_persona_inexistente_es_no_encontrado(self):
+        r = self.n.registrar_venta(persona_id=99999, gramos=10, monto=1000,
+                                   forma_pago="fiado")
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["codigo"], "no_encontrado")
+
+    def test_anular_dos_veces_es_estado(self):
+        vid = self.n.registrar_venta(gramos=10, monto=1000)["venta_id"]
+        self.assertTrue(self.n.anular_venta(vid, "prueba")["ok"])
+        r = self.n.anular_venta(vid, "prueba")
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["codigo"], "estado")
+
+    def test_anular_inexistente_es_no_encontrado(self):
+        r = self.n.anular_venta(99999, "prueba")
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["codigo"], "no_encontrado")
+
+    def test_transferencia_sin_saldo_es_saldo(self):
+        r = self.n.transferir("empresa", "bolsillo", "retiro_ganancia", 1000)
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["codigo"], "saldo")
+
+    def test_error_sql_no_filtra_detalle(self):
+        r = self.n._error_sql(sqlite3.IntegrityError(
+            "UNIQUE constraint failed: index 'ux_ventas_numero_mes'"))
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["codigo"], "conflicto")
+        self.assertNotIn("UNIQUE", r["error"])
+        self.assertNotIn("ux_ventas", r["error"])
+
+
+class Idempotencia(Base):
+    """Una clave vencida se trata como nueva, no como un conflicto."""
+
+    def test_clave_vencida_se_puede_reutilizar(self):
+        self.n.c.execute(
+            "INSERT INTO operaciones_idempotentes "
+            "(clave, endpoint, huella, estado_http, respuesta_json, "
+            "creada_en, expira_en) VALUES "
+            "('vieja', 'POST /ventas', 'huella', 201, '{}', "
+            "'2020-01-01T00:00:00', '2020-01-02T00:00:00')")
+        self.n.c.commit()
+        self.assertIsNone(self.n.idempotencia_buscar("vieja"))
+
+        self.assertTrue(self.n.idempotencia_guardar(
+            "vieja", "POST /ventas", "huella-nueva", 201, '{"ok": true}'))
+        guardada = self.n.idempotencia_buscar("vieja")
+        self.assertIsNotNone(guardada)
+        self.assertEqual(guardada["huella"], "huella-nueva")
 
 
 if __name__ == "__main__":

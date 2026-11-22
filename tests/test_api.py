@@ -4,11 +4,13 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
 from api.auth import hash_clave
 from api.main import app
+from nucleo import Nucleo
 
 RAIZ = Path(__file__).resolve().parent.parent
 CLAVE = "clave-de-prueba"
@@ -48,12 +50,73 @@ class Base(unittest.TestCase):
         self.assertEqual(r.status_code, 200, r.text)
         return r
 
+    def cerrar_apertura_cero(self):
+        r = self.cliente.post(
+            "/api/v1/apertura",
+            json={"bolsillo_clp": 0, "ahorro_clp": 0,
+                  "stock_gramos": 0, "stock_costo_clp": 0,
+                  "cerrar": True},
+            headers={"Idempotency-Key": "apertura-cero"})
+        self.assertEqual(r.status_code, 200, r.text)
+        return r
+
+    def _sql(self, sentencia):
+        con = sqlite3.connect(Path(self.tmp.name) / "negocio.db")
+        con.executescript(sentencia)
+        con.commit()
+        con.close()
+
 
 class Salud(Base):
+    def _db(self):
+        return Path(self.tmp.name) / "negocio.db"
+
+    def _sql(self, sentencia):
+        con = sqlite3.connect(self._db())
+        con.executescript(sentencia)
+        con.commit()
+        con.close()
+
     def test_salud_sin_sesion(self):
         r = self.cliente.get("/api/v1/salud")
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()["estado"], "ok")
+        datos = r.json()
+        self.assertEqual(datos["estado"], "ok")
+        self.assertEqual(datos["base"], "ok")
+        self.assertEqual(datos["esquema"], "ok")
+        self.assertIn(datos["pwa"], ("ok", "falta"))
+
+    def test_salud_sin_base(self):
+        self._db().unlink()
+        r = self.cliente.get("/api/v1/salud")
+        self.assertEqual(r.status_code, 503)
+        self.assertNotIn(str(self.tmp.name), r.text)
+        self.assertNotIn("negocio.db", r.text)
+
+    def test_salud_sin_tabla(self):
+        self._sql("DROP TABLE ventas;")
+        r = self.cliente.get("/api/v1/salud")
+        self.assertEqual(r.status_code, 503)
+        self.assertNotIn("ventas", r.text)
+        self.assertNotIn("no such", r.text)
+
+    def test_salud_sin_vista(self):
+        self._sql("DROP VIEW v_cuadre;")
+        r = self.cliente.get("/api/v1/salud")
+        self.assertEqual(r.status_code, 503)
+        self.assertNotIn("v_cuadre", r.text)
+
+    def test_salud_config_invalida(self):
+        self._sql("DELETE FROM config WHERE clave = 'zona_horaria';")
+        r = self.cliente.get("/api/v1/salud")
+        self.assertEqual(r.status_code, 503)
+        self.assertNotIn("zona_horaria", r.text)
+
+    def test_salud_pwa_falta(self):
+        with patch("api.main._WEB", Path(self.tmp.name)):
+            r = self.cliente.get("/api/v1/salud")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["pwa"], "falta")
 
     def test_openapi(self):
         r = self.cliente.get("/api/openapi.json")
@@ -120,6 +183,7 @@ class Escritura(Base):
     def setUp(self):
         super().setUp()
         self.entrar()
+        self.cerrar_apertura_cero()
         r = self.post("/compras", {"gramos": 1000, "monto_clp": 8000},
                       "compra-1")
         self.assertEqual(r.status_code, 201, r.text)
@@ -137,6 +201,15 @@ class Escritura(Base):
         self.assertEqual(a.json()["venta_id"], b.json()["venta_id"])
         panel = self.cliente.get("/api/v1/panel").json()
         self.assertEqual(panel["ventas_hoy"]["ventas"], 1)
+
+    def test_venta_devuelve_stock_despues(self):
+        antes = self.cliente.get("/api/v1/stock").json()["stock"]["gramos"]
+        r = self.post("/ventas", {"gramos": 100, "monto_clp": 2000},
+                      "stock-1")
+        self.assertEqual(r.status_code, 201, r.text)
+        self.assertEqual(r.json()["stock_despues_gramos"], antes - 100)
+        despues = self.cliente.get("/api/v1/stock").json()["stock"]["gramos"]
+        self.assertEqual(despues, antes - 100)
 
     def test_venta_sin_clave(self):
         r = self.post("/ventas", {"gramos": 100, "monto_clp": 2000})
@@ -202,6 +275,25 @@ class Escritura(Base):
                       {"motivo": "no era"}, "ga")
         self.assertEqual(a.status_code, 200, a.text)
 
+    def test_cobrar_venta_fiada(self):
+        p = self.post("/clientes", {"alias": "Cami"}, "cl")
+        pid = p.json()["persona"]["id"]
+        v = self.post("/ventas", {
+            "gramos": 100, "monto_clp": 2000,
+            "persona_id": pid, "forma_pago": "fiado"}, "vf")
+        vid = v.json()["venta_id"]
+
+        deudas = self.cliente.get("/api/v1/deudas").json()
+        self.assertEqual(deudas["items"][0]["saldo"], 2000)
+
+        pago = self.post(f"/ventas/{vid}/pagos", {
+            "monto_clp": 500, "medio": "efectivo"}, "pago-vf")
+        self.assertEqual(pago.status_code, 201, pago.text)
+
+        deudas = self.cliente.get("/api/v1/deudas").json()
+        self.assertEqual(deudas["items"][0]["saldo"], 1500)
+        self.assertEqual(deudas["total_deuda_clp"], 1500)
+
     def test_cliente_patch(self):
         p = self.post("/clientes", {"alias": "Sofi"}, "cs")
         pid = p.json()["persona"]["id"]
@@ -211,6 +303,186 @@ class Escritura(Base):
         self.assertEqual(r.status_code, 200, r.text)
         self.assertEqual(r.json()["persona"]["origen"], "amigo")
         self.assertEqual(r.json()["persona"]["contacto"], "@sofi")
+
+
+class Errores(Base):
+    def setUp(self):
+        super().setUp()
+        self.entrar()
+        self.cerrar_apertura_cero()
+
+    def post(self, ruta, cuerpo, clave=None):
+        headers = {"Idempotency-Key": clave} if clave else {}
+        return self.cliente.post(f"/api/v1{ruta}", json=cuerpo, headers=headers)
+
+    def test_validacion_del_nucleo_es_422(self):
+        r = self.post("/ventas", {"gramos": 0, "monto_clp": 1000}, "e1")
+        self.assertEqual(r.status_code, 422, r.text)
+        self.assertEqual(r.json()["detail"]["codigo"], "validacion")
+
+    def test_persona_inexistente_es_404(self):
+        r = self.post("/ventas", {
+            "gramos": 100, "monto_clp": 2000, "persona_id": 99999,
+            "forma_pago": "fiado"}, "e2")
+        self.assertEqual(r.status_code, 404, r.text)
+        self.assertEqual(r.json()["detail"]["codigo"], "no_encontrado")
+
+    def test_estado_anulado_es_409(self):
+        v = self.post("/ventas", {"gramos": 100, "monto_clp": 2000}, "e3")
+        vid = v.json()["venta_id"]
+        self.assertEqual(self.post(f"/movimientos/venta/{vid}/anular",
+                                   {"motivo": "prueba"}, "e4").status_code, 200)
+        r = self.post(f"/movimientos/venta/{vid}/anular",
+                      {"motivo": "otra vez"}, "e5")
+        self.assertEqual(r.status_code, 409, r.text)
+        self.assertEqual(r.json()["detail"]["codigo"], "estado")
+
+    def test_saldo_insuficiente_es_409(self):
+        r = self.post("/transferencias", {
+            "desde": "empresa", "hacia": "bolsillo",
+            "motivo": "retiro_ganancia", "monto_clp": 1000}, "e6")
+        self.assertEqual(r.status_code, 409, r.text)
+        self.assertEqual(r.json()["detail"]["codigo"], "saldo")
+
+    def test_compra_sin_caja_devuelve_advertencia(self):
+        r = self.post("/compras", {"gramos": 1000, "monto_clp": 8000}, "w1")
+        self.assertEqual(r.status_code, 201, r.text)
+        self.assertEqual(r.json()["advertencias"][0]["cuenta"], "empresa")
+        self.assertLess(r.json()["advertencias"][0]["saldo_clp"], 0)
+
+    def test_falta_clave_es_400_con_codigo(self):
+        r = self.post("/ventas", {"gramos": 100, "monto_clp": 2000})
+        self.assertEqual(r.status_code, 400, r.text)
+        self.assertEqual(r.json()["detail"]["codigo"], "idempotencia")
+
+    def test_clave_repetida_otro_cuerpo_es_409(self):
+        self.post("/ventas", {"gramos": 100, "monto_clp": 2000}, "e7")
+        r = self.post("/ventas", {"gramos": 200, "monto_clp": 4000}, "e7")
+        self.assertEqual(r.status_code, 409, r.text)
+        self.assertEqual(r.json()["detail"]["codigo"], "idempotencia")
+
+    def test_pydantic_es_422(self):
+        r = self.post("/ventas", {"gramos": "muchos", "monto_clp": 2000},
+                      "e8")
+        self.assertEqual(r.status_code, 422, r.text)
+        self.assertIsInstance(r.json()["detail"], list)
+
+    def test_error_de_sqlite_no_filtra_detalle(self):
+        self._sql("DROP TABLE operaciones_idempotentes;")
+        r = self.post("/ventas", {"gramos": 100, "monto_clp": 2000}, "e9")
+        self.assertEqual(r.status_code, 503, r.text)
+        self.assertEqual(r.json()["detail"]["codigo"], "base")
+        self.assertNotIn("no such table", r.text)
+        self.assertNotIn("operaciones_idempotentes", r.text)
+
+    def test_si_falla_idempotencia_no_queda_venta(self):
+        with patch.object(
+            Nucleo, "idempotencia_guardar",
+            side_effect=sqlite3.OperationalError("disco lleno"),
+        ):
+            r = self.post("/ventas", {"gramos": 100, "monto_clp": 2000},
+                          "e10")
+        self.assertEqual(r.status_code, 503, r.text)
+
+        con = sqlite3.connect(Path(self.tmp.name) / "negocio.db")
+        ventas = con.execute("SELECT COUNT(*) FROM ventas").fetchone()[0]
+        claves = con.execute(
+            "SELECT COUNT(*) FROM operaciones_idempotentes "
+            "WHERE clave = 'e10'").fetchone()[0]
+        con.close()
+        self.assertEqual(ventas, 0)
+        self.assertEqual(claves, 0)
+
+    def test_clave_vencida_no_bloquea(self):
+        self._sql(
+            "INSERT INTO operaciones_idempotentes "
+            "(clave, endpoint, huella, estado_http, respuesta_json, "
+            "creada_en, expira_en) VALUES "
+            "('vencida', 'POST /ventas', 'huella', 201, '{}', "
+            "'2020-01-01T00:00:00', '2020-01-02T00:00:00');")
+        r = self.post("/ventas", {"gramos": 100, "monto_clp": 2000},
+                      "vencida")
+        self.assertEqual(r.status_code, 201, r.text)
+
+
+class AperturaApi(Base):
+    def setUp(self):
+        super().setUp()
+        self.entrar()
+
+    def post(self, ruta, cuerpo, clave):
+        return self.cliente.post(
+            f"/api/v1{ruta}", json=cuerpo,
+            headers={"Idempotency-Key": clave})
+
+    def cerrar_apertura(self):
+        return self.post("/apertura", {
+            "bolsillo_clp": 50000,
+            "ahorro_clp": 33000,
+            "stock_gramos": 2000,
+            "stock_costo_clp": 18000,
+            "cerrar": True,
+        }, "apertura-1")
+
+    def test_apertura_inicial_pendiente(self):
+        r = self.cliente.get("/api/v1/apertura")
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(r.json()["estado"], "pendiente")
+        self.assertFalse(r.json()["puede_cerrar"])
+        self.assertFalse(r.json()["puede_vender"])
+
+    def test_venta_bloqueada_hasta_cargar_stock_y_costo(self):
+        r = self.post("/ventas", {"gramos": 100, "monto_clp": 2000}, "v1")
+        self.assertEqual(r.status_code, 409, r.text)
+        self.assertEqual(r.json()["detail"]["codigo"], "estado")
+
+        c = self.post("/apertura", {
+            "bolsillo_clp": 0, "ahorro_clp": 0,
+            "stock_gramos": 0, "stock_costo_clp": 0,
+            "cerrar": True,
+        }, "apertura-cero")
+        self.assertEqual(c.status_code, 200, c.text)
+
+        r = self.post("/ventas", {"gramos": 100, "monto_clp": 2000}, "v2")
+        self.assertEqual(r.status_code, 201, r.text)
+
+    def test_par_de_stock_incompleto_es_422(self):
+        r = self.post("/apertura", {"stock_gramos": 100}, "par-1")
+        self.assertEqual(r.status_code, 422, r.text)
+        self.assertEqual(r.json()["detail"]["codigo"], "validacion")
+
+    def test_guardar_parcial_y_cerrar(self):
+        p = self.post("/apertura", {"bolsillo_clp": 10000,
+                                    "cerrar": False}, "apertura-p")
+        self.assertEqual(p.status_code, 200, p.text)
+        self.assertEqual(p.json()["estado"], "pendiente")
+        c = self.cerrar_apertura()
+        self.assertEqual(c.status_code, 200, c.text)
+        self.assertEqual(c.json()["estado"], "confirmada")
+        self.assertFalse(c.json()["faltantes"])
+
+    def test_no_se_edita_una_apertura_cerrada(self):
+        self.assertEqual(self.cerrar_apertura().status_code, 200)
+        r = self.post("/apertura", {"bolsillo_clp": 1}, "apertura-2")
+        self.assertEqual(r.status_code, 409, r.text)
+        self.assertEqual(r.json()["detail"]["codigo"], "estado")
+
+    def test_reabrir_exige_frase_y_clave(self):
+        self.assertEqual(self.cerrar_apertura().status_code, 200)
+        mala_frase = self.post("/apertura/reabrir", {
+            "frase": "abrir", "clave": CLAVE}, "reabrir-1")
+        self.assertEqual(mala_frase.status_code, 422, mala_frase.text)
+
+        mala_clave = self.post("/apertura/reabrir", {
+            "frase": "REABRIR CONTABILIDAD", "clave": "mala"},
+            "reabrir-2")
+        self.assertEqual(mala_clave.status_code, 401, mala_clave.text)
+
+        ok = self.post("/apertura/reabrir", {
+            "frase": "REABRIR CONTABILIDAD", "clave": CLAVE},
+            "reabrir-3")
+        self.assertEqual(ok.status_code, 200, ok.text)
+        self.assertEqual(ok.json()["estado"], "pendiente")
 
 
 if __name__ == "__main__":

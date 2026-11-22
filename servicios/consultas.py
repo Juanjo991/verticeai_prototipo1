@@ -22,8 +22,7 @@ def panel(n):
         "deuda_total_clp": n.deudas_total(),
         "saldos": n.saldos(),
         "plata": plata,
-        "cuadre": n.cuadre(),
-        "capital_neto_clp": n.capital_neto(),
+        "apertura": n.leer_apertura(),
     }
 
 

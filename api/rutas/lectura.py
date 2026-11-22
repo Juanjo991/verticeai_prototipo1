@@ -15,6 +15,17 @@ def panel(n: Nucleo = Depends(get_nucleo)):
     return consultas.panel(n)
 
 
+@router.get("/apertura")
+def apertura(n: Nucleo = Depends(get_nucleo)):
+    datos = n.leer_apertura()
+    if not datos:
+        raise HTTPException(
+            status_code=404,
+            detail={"codigo": "no_encontrado",
+                    "mensaje": "Apertura no encontrada"})
+    return datos
+
+
 @router.get("/cuentas")
 def cuentas(n: Nucleo = Depends(get_nucleo)):
     return consultas.cuentas(n)
@@ -23,7 +34,9 @@ def cuentas(n: Nucleo = Depends(get_nucleo)):
 @router.get("/cuentas/{cuenta}")
 def cuenta(cuenta: str, n: Nucleo = Depends(get_nucleo)):
     if cuenta not in ("empresa", "bolsillo", "ahorro"):
-        raise HTTPException(status_code=404, detail="Cuenta desconocida")
+        raise HTTPException(
+            status_code=404,
+            detail={"codigo": "no_encontrado", "mensaje": "Cuenta desconocida"})
     return {"cuenta": cuenta, "saldo_clp": n.saldo_cuenta(cuenta)}
 
 
@@ -38,7 +51,10 @@ def movimiento(tipo: str, registro_id: int,
                n: Nucleo = Depends(get_nucleo)):
     m = n.movimiento(tipo, registro_id)
     if not m:
-        raise HTTPException(status_code=404, detail="Movimiento no encontrado")
+        raise HTTPException(
+            status_code=404,
+            detail={"codigo": "no_encontrado",
+                    "mensaje": "Movimiento no encontrado"})
     return m
 
 
@@ -52,7 +68,10 @@ def clientes(pagina: int = Query(1, ge=1), q: str | None = None,
 def cliente(persona_id: int, n: Nucleo = Depends(get_nucleo)):
     r = consultas.cliente(n, persona_id)
     if not r:
-        raise HTTPException(status_code=404, detail="Cliente no encontrado")
+        raise HTTPException(
+            status_code=404,
+            detail={"codigo": "no_encontrado",
+                    "mensaje": "Cliente no encontrado"})
     return r
 
 
@@ -72,7 +91,10 @@ def pedidos(pagina: int = Query(1, ge=1),
 def venta(venta_id: int, n: Nucleo = Depends(get_nucleo)):
     v = n.venta(venta_id)
     if not v:
-        raise HTTPException(status_code=404, detail="Venta no encontrada")
+        raise HTTPException(
+            status_code=404,
+            detail={"codigo": "no_encontrado",
+                    "mensaje": "Venta no encontrada"})
     return v
 
 

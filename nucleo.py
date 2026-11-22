@@ -9,6 +9,8 @@ Convención:
 """
 from __future__ import annotations
 
+import json
+import logging
 import os
 import sqlite3
 import unicodedata
@@ -18,6 +20,15 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 AQUI = Path(__file__).resolve().parent
+LOGGER = logging.getLogger("vertice.nucleo")
+
+# Códigos estables de error. El texto puede cambiar; el código no.
+VALIDACION = "validacion"
+NO_ENCONTRADO = "no_encontrado"
+CONFLICTO = "conflicto"
+SALDO = "saldo"
+ESTADO = "estado"
+INTERNO = "interno"
 
 ORIGENES = (None, "universidad", "amigo", "otro")
 FORMAS_PAGO = ("efectivo", "transferencia", "fiado")
@@ -28,6 +39,24 @@ TIPOS_INGRESO = ("trabajo", "regalo", "otro")
 TIPOS_AJUSTE = ("faltante", "sobrante")
 TIPOS_DISTRIBUCION = ("retiro", "ahorro")
 CUENTAS = ("empresa", "bolsillo", "ahorro")
+
+# Lo mínimo que la API necesita para operar. Si falta algo de esto, el
+# healthcheck responde 503 en vez de dejar pasar una base incompleta.
+TABLAS_REQUERIDAS = (
+    "config", "_migraciones", "operaciones_idempotentes", "cuentas",
+    "transferencias", "aperturas", "apertura_saldos", "apertura_stock",
+    "personas", "ventas", "pagos", "compras", "gastos",
+    "gastos_personales", "ingresos", "ajustes", "distribuciones",
+)
+
+VISTAS_REQUERIDAS = (
+    "v_costo_promedio", "v_stock_actual", "v_stock_historico",
+    "v_stock_promedio", "v_ventas_mensuales", "v_ganancia_mensual",
+    "v_caja_mensual", "v_por_cobrar", "v_resumen_cliente",
+    "v_movimientos_cuenta", "v_saldos_cuenta", "v_flujo_cuenta_mensual",
+    "v_capital_aportado", "v_utilidad_retenida", "v_cuadre",
+    "v_donde_esta_la_plata", "v_pedidos",
+)
 MOTIVOS_TRANSFERENCIA = {
     "empresa->bolsillo": ("retiro_ganancia", "devolucion_inversion", "otro_retiro"),
     "bolsillo->empresa": ("inversion",),
@@ -65,8 +94,13 @@ class Nucleo:
             raise FileNotFoundError(
                 f"No existe la base {self.ruta}. Corre python3 crear_db.py primero."
             )
-        self.c = sqlite3.connect(self.ruta, timeout=5)
+        # Cada conexión vive dentro de un pedido. FastAPI puede ejecutar la
+        # dependencia y el endpoint en hilos distintos, así que SQLite no debe
+        # atarse al hilo que abrió la conexión. No se comparte entre pedidos.
+        self.c = sqlite3.connect(self.ruta, timeout=5,
+                                 check_same_thread=False)
         self.c.row_factory = sqlite3.Row
+        self._en_transaccion = False
         self.c.execute("PRAGMA foreign_keys = ON")
         self.c.execute("PRAGMA busy_timeout = 5000")
         self._validar_config()
@@ -107,23 +141,333 @@ class Nucleo:
                 raise ValueError(f"Falta config.{clave}")
             self._cfg_int(clave)
 
+    def salud(self):
+        """Comprueba que la base y el esquema estén listos para operar.
+
+        Es una foto barata y de solo lectura: no revisa la exactitud de los
+        datos ni ejecuta `integrity_check`. El detalle queda para el log; la
+        API solo publica si está ok o no.
+        """
+        try:
+            self._validar_config()
+        except ValueError:
+            return {"ok": False, "motivo": "configuracion"}
+        except sqlite3.Error:
+            return {"ok": False, "motivo": "base"}
+
+        try:
+            tablas = {
+                fila["name"] for fila in self.c.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'table'")
+            }
+            vistas = {
+                fila["name"] for fila in self.c.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'view'")
+            }
+        except sqlite3.Error:
+            return {"ok": False, "motivo": "base"}
+
+        faltan_tablas = [t for t in TABLAS_REQUERIDAS if t not in tablas]
+        faltan_vistas = [v for v in VISTAS_REQUERIDAS if v not in vistas]
+        if faltan_tablas or faltan_vistas:
+            return {
+                "ok": False,
+                "motivo": "esquema",
+                "faltan_tablas": faltan_tablas,
+                "faltan_vistas": faltan_vistas,
+            }
+
+        try:
+            self.c.execute("SELECT 1 FROM v_cuadre LIMIT 1").fetchone()
+        except sqlite3.Error:
+            return {"ok": False, "motivo": "base"}
+
+        return {"ok": True, "tablas": len(tablas), "vistas": len(vistas)}
+
     @staticmethod
-    def _error(texto):
-        return {"ok": False, "error": texto}
+    def _error(texto, codigo=CONFLICTO):
+        return {"ok": False, "error": texto, "codigo": codigo}
+
+    @staticmethod
+    def _error_sql(ex, codigo=CONFLICTO,
+                   mensaje="No se pudo guardar por un conflicto con otra operación"):
+        """Registra el error real y devuelve un mensaje seguro para el cliente."""
+        LOGGER.warning("Error de base: %s", ex)
+        return {"ok": False, "error": mensaje, "codigo": codigo}
+
+    @staticmethod
+    def _advertencias_saldo(antes, despues, cuentas):
+        """Avisa cuando una operación dejó una cuenta en negativo.
+
+        Solo avisa si la cuenta empeoró: una anulación que mejora una cuenta
+        que ya estaba negativa no es la causa del problema.
+        """
+        avisos = []
+        for cuenta in cuentas:
+            saldo = despues.get(cuenta, 0)
+            if saldo < 0 and saldo < antes.get(cuenta, 0):
+                avisos.append({"cuenta": cuenta, "saldo_clp": saldo})
+        return avisos
+
+    @staticmethod
+    def _con_advertencias(resultado, advertencias):
+        if advertencias:
+            resultado["advertencias"] = advertencias
+        return resultado
 
     @contextmanager
     def _transaccion(self):
-        """Todo o nada: si algo falla, se deshace lo escrito y el error sube.
+        """Todo o nada, con lock de escritura desde el inicio.
 
-        Sin esto, un error a medias (disco lleno, base bloqueada) deja la
-        transacción abierta y el próximo guardado arrastra lo que quedó dentro.
+        `BEGIN IMMEDIATE` toma el lock antes de leer. Así dos escritores no
+        pueden leer el mismo `MAX(numero_mes)` ni reservar la misma clave de
+        idempotencia. Si ya hay una transacción abierta (por ejemplo, la API
+        que abarca acción e idempotencia), esta solo se suma a ella.
         """
+        if self._en_transaccion:
+            yield
+            return
+
+        self.c.execute("BEGIN IMMEDIATE")
+        self._en_transaccion = True
         try:
             yield
             self.c.commit()
         except Exception:
             self.c.rollback()
             raise
+        finally:
+            self._en_transaccion = False
+
+    @contextmanager
+    def transaccion_escritura(self):
+        """Transacción de escritura para envolver varias operaciones.
+
+        La usa la API para que buscar la clave, ejecutar la acción y guardar
+        la respuesta sean una sola operación atómica.
+        """
+        with self._transaccion():
+            yield
+
+    # ------------------------------------------------------------------
+    # Apertura
+    # ------------------------------------------------------------------
+    CAMPOS_APERTURA = (
+        ("bolsillo_clp", "bolsillo"),
+        ("ahorro_clp", "ahorro"),
+        ("stock_gramos", "stock"),
+        ("stock_costo_clp", "costo del stock"),
+    )
+
+    def leer_apertura(self):
+        fila = self.c.execute(
+            "SELECT * FROM aperturas WHERE id = 1").fetchone()
+        if not fila:
+            return None
+
+        saldos = {
+            f["cuenta"]: int(f["saldo_clp"])
+            for f in self.c.execute(
+                "SELECT cuenta, saldo_clp FROM apertura_saldos")
+        }
+        stock = self.c.execute(
+            "SELECT gramos, costo_total_clp FROM apertura_stock WHERE id = 1"
+        ).fetchone()
+        try:
+            faltantes = json.loads(fila["datos_faltantes"] or "[]")
+        except (TypeError, ValueError):
+            faltantes = []
+
+        return {
+            "estado": fila["estado"],
+            "fecha": fila["fecha"],
+            "bolsillo_clp": saldos.get("bolsillo", 0),
+            "ahorro_clp": saldos.get("ahorro", 0),
+            "stock_gramos": int(stock["gramos"]) if stock else 0,
+            "stock_costo_clp": (int(stock["costo_total_clp"])
+                                if stock else 0),
+            "faltantes": faltantes,
+            "puede_cerrar": not faltantes,
+            "puede_vender": not (set(faltantes)
+                                & {"stock_gramos", "stock_costo_clp"}),
+            "bloqueada": self.hay_movimientos(),
+        }
+
+    def guardar_apertura(self, bolsillo_clp=None, ahorro_clp=None,
+                         stock_gramos=None, stock_costo_clp=None,
+                         cerrar=False):
+        actual = self.leer_apertura()
+        if not actual:
+            return self._error("No existe la apertura", NO_ENCONTRADO)
+        if actual["estado"] == "confirmada":
+            return self._error("La apertura ya está cerrada", ESTADO)
+
+        faltantes_actuales = set(actual["faltantes"])
+        bloqueada = self.hay_movimientos()
+        valores = {
+            "bolsillo_clp": bolsillo_clp,
+            "ahorro_clp": ahorro_clp,
+            "stock_gramos": stock_gramos,
+            "stock_costo_clp": stock_costo_clp,
+        }
+        faltantes = set(faltantes_actuales)
+
+        for campo, etiqueta in self.CAMPOS_APERTURA:
+            valor = valores[campo]
+            conocido = campo not in faltantes_actuales
+
+            if valor is None:
+                if conocido and bloqueada:
+                    return self._error(
+                        f"La apertura ya tiene movimientos: no puedes cambiar "
+                        f"{etiqueta}. Solo puedes completar lo que falta.",
+                        ESTADO)
+                if conocido:
+                    faltantes.add(campo)
+                continue
+
+            try:
+                valor = int(valor)
+            except (TypeError, ValueError):
+                return self._error(f"{etiqueta} tiene que ser un número entero",
+                                   VALIDACION)
+            if valor < 0:
+                return self._error(f"{etiqueta} no puede ser negativo",
+                                   VALIDACION)
+            if conocido and bloqueada and valor != actual[campo]:
+                return self._error(
+                    f"La apertura ya tiene movimientos: no puedes cambiar "
+                    f"{etiqueta}. Solo puedes completar lo que falta.",
+                    ESTADO)
+            valores[campo] = valor
+            faltantes.discard(campo)
+
+        # El stock y su costo son un solo dato: o están los dos, o no está
+        # ninguno. Así el stock nunca queda aplicado con costo cero.
+        falta_gramos = "stock_gramos" in faltantes
+        falta_costo = "stock_costo_clp" in faltantes
+        if falta_gramos != falta_costo:
+            return self._error(
+                "El stock y su costo van juntos: carga ambos o deja ambos "
+                "pendientes.", VALIDACION)
+        if not falta_gramos:
+            gramos = valores["stock_gramos"]
+            costo = valores["stock_costo_clp"]
+            if gramos == 0 and costo != 0:
+                return self._error(
+                    "Si no hay gramos de stock, el costo tiene que ser 0.",
+                    VALIDACION)
+            if gramos > 0 and costo == 0:
+                return self._error(
+                    "El costo del stock tiene que ser mayor que cero. Si no "
+                    "lo sabes, deja el stock pendiente.", VALIDACION)
+
+        if cerrar and faltantes:
+            etiquetas_faltantes = [
+                etiqueta for campo, etiqueta in self.CAMPOS_APERTURA
+                if campo in faltantes
+            ]
+            return self._error(
+                "Faltan datos: " + ", ".join(etiquetas_faltantes), VALIDACION)
+
+        estado = "confirmada" if cerrar else "pendiente"
+        faltantes_json = None if cerrar else json.dumps(
+            [campo for campo, _ in self.CAMPOS_APERTURA if campo in faltantes])
+        confirmada_en = self.ahora() if cerrar else None
+        bolsillo = (0 if "bolsillo_clp" in faltantes
+                    else valores["bolsillo_clp"])
+        ahorro = (0 if "ahorro_clp" in faltantes
+                  else valores["ahorro_clp"])
+        gramos = (0 if falta_gramos else valores["stock_gramos"])
+        costo = (0 if falta_costo else valores["stock_costo_clp"])
+
+        try:
+            with self._transaccion():
+                self.c.execute(
+                    "INSERT OR REPLACE INTO apertura_saldos "
+                    "(cuenta, saldo_clp) VALUES (?, ?)",
+                    ("empresa", 0))
+                self.c.execute(
+                    "INSERT OR REPLACE INTO apertura_saldos "
+                    "(cuenta, saldo_clp) VALUES (?, ?)",
+                    ("bolsillo", bolsillo))
+                self.c.execute(
+                    "INSERT OR REPLACE INTO apertura_saldos "
+                    "(cuenta, saldo_clp) VALUES (?, ?)",
+                    ("ahorro", ahorro))
+                self.c.execute(
+                    "INSERT OR REPLACE INTO apertura_stock "
+                    "(id, gramos, costo_total_clp) VALUES (1, ?, ?)",
+                    (gramos, costo))
+                self.c.execute(
+                    "INSERT INTO aperturas "
+                    "(id, fecha, estado, capital_aportado_clp, notas, "
+                    "datos_faltantes, creada_en, confirmada_en) "
+                    "VALUES (1, ?, ?, 0, NULL, ?, ?, ?) "
+                    "ON CONFLICT(id) DO UPDATE SET "
+                    "fecha = CASE WHEN excluded.estado = 'confirmada' "
+                    "             THEN excluded.fecha ELSE aperturas.fecha END, "
+                    "estado = excluded.estado, "
+                    "datos_faltantes = excluded.datos_faltantes, "
+                    "confirmada_en = excluded.confirmada_en",
+                    (self.hoy(), estado, faltantes_json, self.ahora(),
+                     confirmada_en))
+        except sqlite3.IntegrityError as ex:
+            return self._error_sql(ex)
+
+        return {"ok": True, **self.leer_apertura()}
+
+    def reabrir_apertura(self):
+        actual = self.leer_apertura()
+        if not actual:
+            return self._error("No existe la apertura", NO_ENCONTRADO)
+        if actual["estado"] != "confirmada":
+            return self._error("La apertura no está cerrada", ESTADO)
+        if self.hay_movimientos():
+            return self._error(
+                "Hay movimientos: no se puede reabrir la apertura", ESTADO)
+
+        try:
+            with self._transaccion():
+                self.c.execute(
+                    "UPDATE aperturas SET estado = 'pendiente', "
+                    "confirmada_en = NULL WHERE id = 1")
+        except sqlite3.IntegrityError as ex:
+            return self._error_sql(ex)
+
+        return {"ok": True, **self.leer_apertura()}
+
+    def hay_movimientos(self):
+        """Si ya pasó algo que movió stock o plata.
+
+        Un pedido en borrador no cuenta: todavía no movió nada. Una venta
+        confirmada o anulada sí cuenta, igual que cualquier movimiento de
+        plata o de stock.
+        """
+        if self.c.execute(
+                "SELECT 1 FROM ventas WHERE estado <> 'borrador' LIMIT 1"
+        ).fetchone():
+            return True
+        for tabla in ("pagos", "compras", "gastos",
+                      "gastos_personales", "ingresos", "ajustes",
+                      "transferencias", "distribuciones"):
+            if self.c.execute(
+                    f"SELECT 1 FROM {tabla} LIMIT 1").fetchone():
+                return True
+        return False
+
+    def _apertura_para_vender(self):
+        """Una venta necesita el par stock/costo, aunque la apertura siga
+        pendiente. `0 g + $0` es válido: significa que no hay stock."""
+        actual = self.leer_apertura()
+        if not actual:
+            return self._error("No existe la apertura", NO_ENCONTRADO)
+        faltan = set(actual["faltantes"])
+        if faltan & {"stock_gramos", "stock_costo_clp"}:
+            return self._error(
+                "Antes de vender, completa el stock y su costo en Apertura.",
+                ESTADO)
+        return None
 
     # ------------------------------------------------------------------
     # Idempotencia de la API
@@ -140,17 +484,21 @@ class Nucleo:
                              respuesta_json):
         expira = (datetime.fromisoformat(self.ahora())
                   + timedelta(days=7)).isoformat(timespec="seconds")
-        try:
-            with self._transaccion():
-                self.c.execute(
-                    "INSERT OR REPLACE INTO operaciones_idempotentes "
-                    "(clave, endpoint, huella, estado_http, respuesta_json, "
-                    "creada_en, expira_en) VALUES (?,?,?,?,?,?,?)",
-                    (clave, endpoint, huella, estado_http, respuesta_json,
-                     self.ahora(), expira),
-                )
-        except sqlite3.IntegrityError:
-            return False
+        with self._transaccion():
+            # Una clave vencida se trata como nueva. Si la fila vieja se
+            # quedara, el INSERT chocaría con la clave primaria y devolvería
+            # un 409 aunque hayan pasado los siete días.
+            self.c.execute(
+                "DELETE FROM operaciones_idempotentes "
+                "WHERE expira_en IS NOT NULL AND expira_en <= ?",
+                (self.ahora(),))
+            self.c.execute(
+                "INSERT INTO operaciones_idempotentes "
+                "(clave, endpoint, huella, estado_http, respuesta_json, "
+                "creada_en, expira_en) VALUES (?,?,?,?,?,?,?)",
+                (clave, endpoint, huella, estado_http, respuesta_json,
+                 self.ahora(), expira),
+            )
         return True
 
     @staticmethod
@@ -182,10 +530,37 @@ class Nucleo:
 
     def _anular(self, tabla, registro_id, motivo):
         if tabla not in TABLAS_ANULABLES:
-            return self._error(f"Tabla no anulable: {tabla}")
+            return self._error(f"Tabla no anulable: {tabla}", INTERNO)
         motivo = (motivo or "").strip()
         if not motivo:
-            return self._error("El motivo de anulación no puede estar vacío")
+            return self._error("El motivo de anulación no puede estar vacío",
+                               VALIDACION)
+
+        if tabla == "transferencias":
+            fila = self.c.execute(
+                "SELECT anulada_en, desde, hacia FROM transferencias WHERE id = ?",
+                (registro_id,),
+            ).fetchone()
+            cuentas = (fila["desde"], fila["hacia"]) if fila else ()
+        else:
+            fila = self.c.execute(
+                f"SELECT anulada_en FROM {tabla} WHERE id = ?",
+                (registro_id,),
+            ).fetchone()
+            cuentas = {
+                "pagos": ("empresa",),
+                "ingresos": ("bolsillo",),
+                "gastos_personales": ("bolsillo",),
+                "gastos": ("empresa",),
+                "compras": ("empresa",),
+            }.get(tabla, ())
+
+        if not fila:
+            return self._error("No existe ese movimiento", NO_ENCONTRADO)
+        if fila["anulada_en"] is not None:
+            return self._error("Ese movimiento ya está anulado", ESTADO)
+
+        antes = self.saldos()
         try:
             with self._transaccion():
                 cur = self.c.execute(
@@ -194,10 +569,17 @@ class Nucleo:
                     (self.ahora(), motivo, registro_id),
                 )
                 if cur.rowcount == 0:
-                    raise ValueError("No existe o ya está anulado")
-        except (sqlite3.IntegrityError, ValueError) as ex:
-            return self._error(str(ex))
-        return {"ok": True, "id": registro_id}
+                    raise ValueError("cambió mientras se anulaba")
+        except ValueError:
+            return self._error("El movimiento cambió mientras se anulaba",
+                               CONFLICTO)
+        except sqlite3.IntegrityError as ex:
+            return self._error_sql(ex)
+
+        despues = self.saldos()
+        return self._con_advertencias(
+            {"ok": True, "id": registro_id},
+            self._advertencias_saldo(antes, despues, cuentas))
 
     # ------------------------------------------------------------------
     # Tiempo
@@ -288,9 +670,9 @@ class Nucleo:
     def actualizar_persona(self, persona_id, origen=None, contacto=None,
                            notas=None):
         if not self._persona_existe(persona_id):
-            return self._error("No existe esa persona")
+            return self._error("No existe esa persona", NO_ENCONTRADO)
         if origen is not None and origen not in ORIGENES:
-            return self._error(f"Origen desconocido: {origen}")
+            return self._error(f"Origen desconocido: {origen}", VALIDACION)
         campos, params = [], []
         if origen is not None:
             campos.append("origen = ?"); params.append(origen)
@@ -308,18 +690,19 @@ class Nucleo:
                     params,
                 )
         except sqlite3.IntegrityError as ex:
-            return self._error(str(ex))
+            return self._error_sql(ex)
         return {"ok": True, "persona": self.persona(persona_id)}
 
     def crear_persona(self, alias, origen=None, contacto=None):
         alias = (alias or "").strip()
         if not alias:
-            return self._error("El alias no puede estar vacío")
+            return self._error("El alias no puede estar vacío", VALIDACION)
         if origen not in ORIGENES:
-            return self._error(f"Origen desconocido: {origen}")
+            return self._error(f"Origen desconocido: {origen}", VALIDACION)
         normalizado = normalizar_alias(alias)
         if not normalizado:
-            return self._error("El alias necesita al menos una letra o número")
+            return self._error("El alias necesita al menos una letra o número",
+                               VALIDACION)
 
         existente = self.c.execute(
             "SELECT id, alias, origen, contacto FROM personas "
@@ -345,7 +728,7 @@ class Nucleo:
             ).fetchone()
             if existente:
                 return {"ok": True, "creada": False, "persona": dict(existente)}
-            return self._error("No se pudo crear la persona")
+            return self._error("No se pudo crear la persona", CONFLICTO)
 
         return {"ok": True, "creada": True,
                 "persona": {"id": cur.lastrowid, "alias": alias,
@@ -363,9 +746,11 @@ class Nucleo:
         try:
             gramos = int(gramos)
         except (TypeError, ValueError):
-            return self._error("Los gramos tienen que ser un número entero")
+            return self._error("Los gramos tienen que ser un número entero",
+                                   VALIDACION)
         if gramos <= 0:
-            return self._error("Los gramos tienen que ser mayores que cero")
+            return self._error("Los gramos tienen que ser mayores que cero",
+                                   VALIDACION)
 
         referencia = self._cfg_int("precio_referencia_gramo")
         if monto is None:
@@ -373,9 +758,10 @@ class Nucleo:
         try:
             monto = int(monto)
         except (TypeError, ValueError):
-            return self._error("El monto tiene que ser un número entero")
+            return self._error("El monto tiene que ser un número entero",
+                                   VALIDACION)
         if monto < 0:
-            return self._error("El monto no puede ser negativo")
+            return self._error("El monto no puede ser negativo", VALIDACION)
 
         costo_gramo = self.costo_promedio()
         costo_total = gramos * costo_gramo
@@ -389,6 +775,7 @@ class Nucleo:
             "costo_total_clp": costo_total,
             "margen_clp": monto - costo_total,
             "stock_gramos": stock,
+            "stock_despues_gramos": stock - gramos,
             "excede_stock": gramos > stock,
             "hay_costo": costo_gramo > 0,
         }
@@ -397,19 +784,25 @@ class Nucleo:
                         fecha=None, forma_pago="efectivo",
                         estado="confirmada"):
         if estado not in ("borrador", "confirmada"):
-            return self._error("Estado inválido para una venta nueva")
+            return self._error("Estado inválido para una venta nueva", VALIDACION)
         if forma_pago is not None and forma_pago not in FORMAS_PAGO:
-            return self._error(f"Forma de pago desconocida: {forma_pago}")
+            return self._error(f"Forma de pago desconocida: {forma_pago}",
+                               VALIDACION)
         if estado == "confirmada" and forma_pago is None:
             forma_pago = "efectivo"
         if estado == "confirmada" and forma_pago == "fiado" and persona_id is None:
-            return self._error("Para fiar necesito saber a quién")
+            return self._error("Para fiar necesito saber a quién", VALIDACION)
         if persona_id is not None and not self._persona_existe(persona_id):
-            return self._error("No existe esa persona")
+            return self._error("No existe esa persona", NO_ENCONTRADO)
 
         fecha = fecha or self.hoy()
         if not self._fecha_valida(fecha):
-            return self._error(f"Fecha inválida: {fecha}")
+            return self._error(f"Fecha inválida: {fecha}", VALIDACION)
+
+        if estado == "confirmada":
+            bloqueo = self._apertura_para_vender()
+            if bloqueo:
+                return bloqueo
 
         calc = self.calcular_venta(gramos, monto)
         if not calc["ok"]:
@@ -436,7 +829,7 @@ class Nucleo:
                         (venta_id, fecha, calc["monto_clp"], forma_pago, self.ahora()),
                     )
         except sqlite3.IntegrityError as ex:
-            return self._error(str(ex))
+            return self._error_sql(ex)
 
         return {"ok": True, "venta_id": venta_id,
                 "numero_mes": numero, **calc}
@@ -459,15 +852,16 @@ class Nucleo:
     def crear_pedido(self, persona_id=None, gramos=None, monto=None,
                      fecha_entrega=None, fecha=None):
         if persona_id is None:
-            return self._error("El pedido necesita un cliente")
+            return self._error("El pedido necesita un cliente", VALIDACION)
         if not self._persona_existe(persona_id):
-            return self._error("No existe esa persona")
+            return self._error("No existe esa persona", NO_ENCONTRADO)
         if fecha_entrega is not None and not self._fecha_valida(fecha_entrega):
-            return self._error(f"Fecha de entrega inválida: {fecha_entrega}")
+            return self._error(f"Fecha de entrega inválida: {fecha_entrega}",
+                               VALIDACION)
 
         fecha = fecha or self.hoy()
         if not self._fecha_valida(fecha):
-            return self._error(f"Fecha inválida: {fecha}")
+            return self._error(f"Fecha inválida: {fecha}", VALIDACION)
 
         calc = self.calcular_venta(gramos, monto)
         if not calc["ok"]:
@@ -483,7 +877,7 @@ class Nucleo:
                      calc["monto_clp"], calc["costo_total_clp"], self.ahora()),
                 )
         except sqlite3.IntegrityError as ex:
-            return self._error(str(ex))
+            return self._error_sql(ex)
 
         return {"ok": True, "venta_id": cur.lastrowid, **calc}
 
@@ -493,15 +887,16 @@ class Nucleo:
         """Edita un borrador. None = no tocar ese campo; sin_fecha = borrar la fecha."""
         v = self._venta(venta_id)
         if not v:
-            return self._error("No existe esa venta")
+            return self._error("No existe esa venta", NO_ENCONTRADO)
         if v["estado"] != "borrador":
-            return self._error("Solo se edita un pedido en borrador")
+            return self._error("Solo se edita un pedido en borrador", ESTADO)
         if persona_id is not None and not self._persona_existe(persona_id):
-            return self._error("No existe esa persona")
+            return self._error("No existe esa persona", NO_ENCONTRADO)
         if fecha_entrega is not None and not self._fecha_valida(fecha_entrega):
-            return self._error(f"Fecha de entrega inválida: {fecha_entrega}")
+            return self._error(f"Fecha de entrega inválida: {fecha_entrega}",
+                               VALIDACION)
         if fecha is not None and not self._fecha_valida(fecha):
-            return self._error(f"Fecha inválida: {fecha}")
+            return self._error(f"Fecha inválida: {fecha}", VALIDACION)
 
         nuevos_gramos = v["gramos"] if gramos is None else gramos
         nuevo_monto = v["monto_clp"] if monto is None else monto
@@ -529,22 +924,27 @@ class Nucleo:
                      self.ahora(), venta_id),
                 )
         except sqlite3.IntegrityError as ex:
-            return self._error(str(ex))
+            return self._error_sql(ex)
 
         return {"ok": True, "venta_id": venta_id, **calc}
 
     def confirmar_pedido(self, venta_id, forma_pago="efectivo", fecha_venta=None):
         v = self._venta(venta_id)
         if not v:
-            return self._error("No existe esa venta")
+            return self._error("No existe esa venta", NO_ENCONTRADO)
         if v["estado"] != "borrador":
-            return self._error("Solo se confirma un pedido en borrador")
+            return self._error("Solo se confirma un pedido en borrador", ESTADO)
         if forma_pago not in FORMAS_PAGO:
-            return self._error(f"Forma de pago desconocida: {forma_pago}")
+            return self._error(f"Forma de pago desconocida: {forma_pago}",
+                               VALIDACION)
+
+        bloqueo = self._apertura_para_vender()
+        if bloqueo:
+            return bloqueo
 
         fecha = fecha_venta or self.hoy()
         if not self._fecha_valida(fecha):
-            return self._error(f"Fecha inválida: {fecha}")
+            return self._error(f"Fecha inválida: {fecha}", VALIDACION)
 
         # El costo se congela al confirmar, no al anotar el pedido.
         calc = self.calcular_venta(v["gramos"], v["monto_clp"])
@@ -568,7 +968,7 @@ class Nucleo:
                         (venta_id, fecha, v["monto_clp"], forma_pago, self.ahora()),
                     )
         except sqlite3.IntegrityError as ex:
-            return self._error(str(ex))
+            return self._error_sql(ex)
 
         return {"ok": True, "venta_id": venta_id,
                 "numero_mes": numero, **calc}
@@ -576,12 +976,14 @@ class Nucleo:
     def anular_venta(self, venta_id, motivo=None):
         v = self._venta(venta_id)
         if not v:
-            return self._error("No existe esa venta")
+            return self._error("No existe esa venta", NO_ENCONTRADO)
         if v["estado"] == "anulada":
-            return self._error("Esa venta ya está anulada")
+            return self._error("Esa venta ya está anulada", ESTADO)
         motivo = (motivo or "").strip()
         if not motivo:
-            return self._error("El motivo de anulación no puede estar vacío")
+            return self._error("El motivo de anulación no puede estar vacío",
+                               VALIDACION)
+        antes = self.saldos()
         try:
             with self._transaccion():
                 self.c.execute(
@@ -590,8 +992,12 @@ class Nucleo:
                     (motivo, self.ahora(), venta_id),
                 )
         except sqlite3.IntegrityError as ex:
-            return self._error(str(ex))
-        return {"ok": True, "venta_id": venta_id}
+            return self._error_sql(ex)
+
+        despues = self.saldos()
+        return self._con_advertencias(
+            {"ok": True, "venta_id": venta_id},
+            self._advertencias_saldo(antes, despues, ("empresa",)))
 
     def venta(self, venta_id):
         fila = self.c.execute(
@@ -668,22 +1074,23 @@ class Nucleo:
     def registrar_pago(self, venta_id, monto, fecha=None, medio=None):
         v = self._venta(venta_id)
         if not v:
-            return self._error("No existe esa venta")
+            return self._error("No existe esa venta", NO_ENCONTRADO)
         if v["estado"] != "confirmada":
-            return self._error("Solo se abona a una venta confirmada")
+            return self._error("Solo se abona a una venta confirmada", ESTADO)
         try:
             monto = int(monto)
         except (TypeError, ValueError):
-            return self._error("El monto tiene que ser un número entero")
+            return self._error("El monto tiene que ser un número entero",
+                                   VALIDACION)
         if monto <= 0:
-            return self._error("El pago tiene que ser mayor que cero")
+            return self._error("El pago tiene que ser mayor que cero", VALIDACION)
 
         fecha = fecha or self.hoy()
         if not self._fecha_valida(fecha):
-            return self._error(f"Fecha inválida: {fecha}")
+            return self._error(f"Fecha inválida: {fecha}", VALIDACION)
         medio = medio or ("transferencia" if v["forma_pago"] == "transferencia" else "efectivo")
         if medio not in MEDIOS_PAGO:
-            return self._error(f"Medio de pago desconocido: {medio}")
+            return self._error(f"Medio de pago desconocido: {medio}", VALIDACION)
 
         pagado = self.c.execute(
             "SELECT COALESCE(SUM(monto_clp), 0) FROM pagos "
@@ -692,7 +1099,7 @@ class Nucleo:
         ).fetchone()[0]
         saldo = v["monto_clp"] - pagado
         if monto > saldo:
-            return self._error(f"El pago supera el saldo (${saldo})")
+            return self._error(f"El pago supera el saldo (${saldo})", SALDO)
 
         try:
             with self._transaccion():
@@ -702,7 +1109,7 @@ class Nucleo:
                     (venta_id, fecha, monto, medio, self.ahora()),
                 )
         except sqlite3.IntegrityError as ex:
-            return self._error(str(ex))
+            return self._error_sql(ex)
 
         return {"ok": True, "venta_id": venta_id, "pago_id": cur.lastrowid,
                 "saldo": saldo - monto}
@@ -814,15 +1221,19 @@ class Nucleo:
         try:
             gramos, monto = int(gramos), int(monto)
         except (TypeError, ValueError):
-            return self._error("Gramos y monto tienen que ser números enteros")
+            return self._error("Gramos y monto tienen que ser números enteros",
+                               VALIDACION)
         if gramos <= 0:
-            return self._error("Los gramos tienen que ser mayores que cero")
+            return self._error("Los gramos tienen que ser mayores que cero",
+                                   VALIDACION)
         if monto <= 0:
-            return self._error("El monto tiene que ser mayor que cero")
+            return self._error("El monto tiene que ser mayor que cero",
+                                   VALIDACION)
         fecha = fecha or self.hoy()
         if not self._fecha_valida(fecha):
-            return self._error(f"Fecha inválida: {fecha}")
+            return self._error(f"Fecha inválida: {fecha}", VALIDACION)
 
+        antes = self.saldos()
         try:
             with self._transaccion():
                 cur = self.c.execute(
@@ -832,8 +1243,12 @@ class Nucleo:
                      self.ahora()),
                 )
         except sqlite3.IntegrityError as ex:
-            return self._error(str(ex))
-        return {"ok": True, "compra_id": cur.lastrowid}
+            return self._error_sql(ex)
+
+        despues = self.saldos()
+        return self._con_advertencias(
+            {"ok": True, "compra_id": cur.lastrowid},
+            self._advertencias_saldo(antes, despues, ("empresa",)))
 
     def anular_compra(self, compra_id, motivo=None):
         return self._anular("compras", compra_id, motivo)
@@ -849,7 +1264,7 @@ class Nucleo:
 
     def registrar_gasto(self, categoria, monto, fecha=None, nota=None):
         if categoria not in CATEGORIAS_GASTO:
-            return self._error(f"Categoría desconocida: {categoria}")
+            return self._error(f"Categoría desconocida: {categoria}", VALIDACION)
         return self._registrar_salida("gastos", categoria, monto, fecha, nota)
 
     def anular_gasto(self, gasto_id, motivo=None):
@@ -857,7 +1272,7 @@ class Nucleo:
 
     def registrar_gasto_personal(self, categoria, monto, fecha=None, nota=None):
         if categoria not in CATEGORIAS_PERSONAL:
-            return self._error(f"Categoría desconocida: {categoria}")
+            return self._error(f"Categoría desconocida: {categoria}", VALIDACION)
         return self._registrar_salida("gastos_personales", categoria, monto, fecha, nota)
 
     def anular_gasto_personal(self, gasto_id, motivo=None):
@@ -866,17 +1281,21 @@ class Nucleo:
     def _registrar_salida(self, tabla, categoria, monto, fecha, nota):
         # La tabla viene de una lista cerrada; no se interpola entrada de usuario.
         if tabla not in ("gastos", "gastos_personales"):
-            return self._error("Tabla no permitida")
+            return self._error("Tabla no permitida", INTERNO)
         try:
             monto = int(monto)
         except (TypeError, ValueError):
-            return self._error("El monto tiene que ser un número entero")
+            return self._error("El monto tiene que ser un número entero",
+                                   VALIDACION)
         if monto <= 0:
-            return self._error("El monto tiene que ser mayor que cero")
+            return self._error("El monto tiene que ser mayor que cero",
+                                   VALIDACION)
         fecha = fecha or self.hoy()
         if not self._fecha_valida(fecha):
-            return self._error(f"Fecha inválida: {fecha}")
+            return self._error(f"Fecha inválida: {fecha}", VALIDACION)
 
+        cuenta = "empresa" if tabla == "gastos" else "bolsillo"
+        antes = self.saldos()
         try:
             with self._transaccion():
                 cur = self.c.execute(
@@ -885,21 +1304,27 @@ class Nucleo:
                     (fecha, categoria, monto, nota, self.ahora()),
                 )
         except sqlite3.IntegrityError as ex:
-            return self._error(str(ex))
-        return {"ok": True, "id": cur.lastrowid}
+            return self._error_sql(ex)
+
+        despues = self.saldos()
+        return self._con_advertencias(
+            {"ok": True, "id": cur.lastrowid},
+            self._advertencias_saldo(antes, despues, (cuenta,)))
 
     def registrar_ingreso(self, tipo, monto, fecha=None, nota=None):
         if tipo not in TIPOS_INGRESO:
-            return self._error(f"Tipo desconocido: {tipo}")
+            return self._error(f"Tipo desconocido: {tipo}", VALIDACION)
         try:
             monto = int(monto)
         except (TypeError, ValueError):
-            return self._error("El monto tiene que ser un número entero")
+            return self._error("El monto tiene que ser un número entero",
+                                   VALIDACION)
         if monto <= 0:
-            return self._error("El monto tiene que ser mayor que cero")
+            return self._error("El monto tiene que ser mayor que cero",
+                                   VALIDACION)
         fecha = fecha or self.hoy()
         if not self._fecha_valida(fecha):
-            return self._error(f"Fecha inválida: {fecha}")
+            return self._error(f"Fecha inválida: {fecha}", VALIDACION)
 
         try:
             with self._transaccion():
@@ -909,7 +1334,7 @@ class Nucleo:
                     (fecha, tipo, monto, nota, self.ahora()),
                 )
         except sqlite3.IntegrityError as ex:
-            return self._error(str(ex))
+            return self._error_sql(ex)
         return {"ok": True, "id": cur.lastrowid}
 
     def anular_ingreso(self, ingreso_id, motivo=None):
@@ -917,16 +1342,18 @@ class Nucleo:
 
     def registrar_ajuste(self, tipo, gramos, motivo=None, fecha=None):
         if tipo not in TIPOS_AJUSTE:
-            return self._error(f"Tipo de ajuste desconocido: {tipo}")
+            return self._error(f"Tipo de ajuste desconocido: {tipo}", VALIDACION)
         try:
             gramos = int(gramos)
         except (TypeError, ValueError):
-            return self._error("Los gramos tienen que ser un número entero")
+            return self._error("Los gramos tienen que ser un número entero",
+                                   VALIDACION)
         if gramos <= 0:
-            return self._error("Los gramos tienen que ser mayores que cero")
+            return self._error("Los gramos tienen que ser mayores que cero",
+                                   VALIDACION)
         fecha = fecha or self.hoy()
         if not self._fecha_valida(fecha):
-            return self._error(f"Fecha inválida: {fecha}")
+            return self._error(f"Fecha inválida: {fecha}", VALIDACION)
 
         costo_total = gramos * self.costo_promedio()
         try:
@@ -937,7 +1364,7 @@ class Nucleo:
                     (fecha, tipo, gramos, costo_total, motivo, self.ahora()),
                 )
         except sqlite3.IntegrityError as ex:
-            return self._error(str(ex))
+            return self._error_sql(ex)
         return {"ok": True, "id": cur.lastrowid, "costo_total_clp": costo_total}
 
     def anular_ajuste(self, ajuste_id, motivo=None):
@@ -946,7 +1373,7 @@ class Nucleo:
     def distribuir(self, tipo, monto, fecha=None, nota=None):
         """Compatibilidad con el bot: retiro y ahorro son transferencias."""
         if tipo not in TIPOS_DISTRIBUCION:
-            return self._error(f"Tipo desconocido: {tipo}")
+            return self._error(f"Tipo desconocido: {tipo}", VALIDACION)
         if tipo == "retiro":
             return self.transferir("empresa", "bolsillo", "retiro_ganancia",
                                    monto, fecha=fecha, nota=nota)
@@ -974,27 +1401,32 @@ class Nucleo:
 
     def transferir(self, desde, hacia, motivo, monto, fecha=None, nota=None):
         if desde not in CUENTAS or hacia not in CUENTAS:
-            return self._error("Cuenta desconocida")
+            return self._error("Cuenta desconocida", VALIDACION)
         if desde == hacia:
-            return self._error("No se puede transferir a la misma cuenta")
+            return self._error("No se puede transferir a la misma cuenta",
+                               VALIDACION)
         motivo = (motivo or "").strip()
         permitidos = MOTIVOS_TRANSFERENCIA.get(f"{desde}->{hacia}")
         if not permitidos or motivo not in permitidos:
-            return self._error("Ese motivo no corresponde a esa transferencia")
+            return self._error("Ese motivo no corresponde a esa transferencia",
+                               VALIDACION)
         try:
             monto = int(monto)
         except (TypeError, ValueError):
-            return self._error("El monto tiene que ser un número entero")
+            return self._error("El monto tiene que ser un número entero",
+                                   VALIDACION)
         if monto <= 0:
-            return self._error("El monto tiene que ser mayor que cero")
+            return self._error("El monto tiene que ser mayor que cero",
+                                   VALIDACION)
         fecha = fecha or self.hoy()
         if not self._fecha_valida(fecha):
-            return self._error(f"Fecha inválida: {fecha}")
+            return self._error(f"Fecha inválida: {fecha}", VALIDACION)
 
         saldo_antes = self.saldo_cuenta(desde)
         if monto > saldo_antes:
             return self._error(
-                f"En {desde} hay ${saldo_antes}; no puedes mover ${monto}")
+                f"En {desde} hay ${saldo_antes}; no puedes mover ${monto}",
+                SALDO)
         try:
             with self._transaccion():
                 cur = self.c.execute(
@@ -1003,7 +1435,8 @@ class Nucleo:
                     (fecha, desde, hacia, monto, motivo, nota, self.ahora()),
                 )
         except sqlite3.IntegrityError as ex:
-            return self._error(str(ex))
+            return self._error_sql(
+                ex, SALDO, "No hay saldo suficiente en la cuenta de origen")
         return {"ok": True, "id": cur.lastrowid, "saldos": self.saldos(),
                 "saldo_antes": saldo_antes, "saldo_despues": saldo_antes - monto,
                 "caja_antes": saldo_antes, "excede_caja": False}

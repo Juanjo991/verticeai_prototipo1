@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { api } from './api'
 import { Marco } from './components/Marco'
+import { Apertura } from './screens/Apertura'
 import { Clientes } from './screens/Clientes'
+import { Cobrar } from './screens/Cobrar'
 import { Cuentas } from './screens/Cuentas'
 import { Entrar } from './screens/Entrar'
 import { Inicio } from './screens/Inicio'
@@ -13,14 +15,23 @@ type Estado = 'cargando' | 'dentro' | 'fuera'
 
 export default function App() {
   const [estado, setEstado] = useState<Estado>('cargando')
+  const [aviso, setAviso] = useState('')
+  const primeraVerificacion = useRef(true)
 
   useEffect(() => {
     api
       .sesion()
       .then(() => setEstado('dentro'))
       .catch(() => setEstado('fuera'))
+      .finally(() => {
+        primeraVerificacion.current = false
+      })
 
-    const sinSesion = () => setEstado('fuera')
+    const sinSesion = () => {
+      if (primeraVerificacion.current) return
+      setAviso('Tu sesión expiró. Vuelve a entrar.')
+      setEstado('fuera')
+    }
     window.addEventListener('vertice-sin-sesion', sinSesion)
     return () => window.removeEventListener('vertice-sin-sesion', sinSesion)
   }, [])
@@ -29,6 +40,7 @@ export default function App() {
     try {
       await api.salir()
     } finally {
+      setAviso('')
       setEstado('fuera')
     }
   }
@@ -42,7 +54,15 @@ export default function App() {
   }
 
   if (estado === 'fuera') {
-    return <Entrar onEntrar={() => setEstado('dentro')} />
+    return (
+      <Entrar
+        aviso={aviso}
+        onEntrar={() => {
+          setAviso('')
+          setEstado('dentro')
+        }}
+      />
+    )
   }
 
   return (
@@ -54,6 +74,8 @@ export default function App() {
           <Route path="/movimientos" element={<Movimientos />} />
           <Route path="/cuentas" element={<Cuentas onSalir={salir} />} />
           <Route path="/clientes" element={<Clientes />} />
+          <Route path="/cobrar" element={<Cobrar />} />
+          <Route path="/apertura" element={<Apertura />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Marco>

@@ -1,9 +1,12 @@
 """Rutas de escritura de la API v1. Toda escritura exige Idempotency-Key."""
 from __future__ import annotations
 
+import os
+
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
+from api.auth import verificar_clave
 from api.deps import get_nucleo, require_sesion
 from api.idempotencia import ejecutar
 from nucleo import Nucleo
@@ -96,6 +99,19 @@ class AnularIn(BaseModel):
     motivo: str = Field(min_length=1)
 
 
+class AperturaIn(BaseModel):
+    bolsillo_clp: int | None = None
+    ahorro_clp: int | None = None
+    stock_gramos: int | None = None
+    stock_costo_clp: int | None = None
+    cerrar: bool = False
+
+
+class ReabrirAperturaIn(BaseModel):
+    frase: str
+    clave: str
+
+
 class PersonaIn(BaseModel):
     alias: str
     origen: str | None = None
@@ -112,7 +128,10 @@ class PersonaPatch(BaseModel):
 def calcular_venta(datos: VentaIn, n: Nucleo = Depends(get_nucleo)):
     r = n.calcular_venta(datos.gramos, datos.monto_clp)
     if not r["ok"]:
-        raise HTTPException(status_code=422, detail=r["error"])
+        raise HTTPException(
+            status_code=422,
+            detail={"codigo": r.get("codigo", "validacion"),
+                    "mensaje": r["error"]})
     return r
 
 
@@ -266,6 +285,52 @@ def editar_cliente(persona_id: int, datos: PersonaPatch,
                         contacto=datos.contacto, notas=datos.notas))
 
 
+@router.post("/apertura")
+def guardar_apertura(
+        datos: AperturaIn,
+        clave_idempotencia: str | None = Header(None,
+                                                alias="Idempotency-Key"),
+        n: Nucleo = Depends(get_nucleo)):
+    payload = datos.model_dump()
+    return ejecutar(
+        n, clave_idempotencia, "POST /apertura", payload,
+        lambda: n.guardar_apertura(
+            bolsillo_clp=datos.bolsillo_clp,
+            ahorro_clp=datos.ahorro_clp,
+            stock_gramos=datos.stock_gramos,
+            stock_costo_clp=datos.stock_costo_clp,
+            cerrar=datos.cerrar))
+
+
+@router.post("/apertura/reabrir")
+def reabrir_apertura(
+        datos: ReabrirAperturaIn,
+        clave_idempotencia: str | None = Header(None,
+                                                alias="Idempotency-Key"),
+        n: Nucleo = Depends(get_nucleo)):
+    if datos.frase.strip() != "REABRIR CONTABILIDAD":
+        raise HTTPException(
+            status_code=422,
+            detail={"codigo": "validacion",
+                    "mensaje": "La frase de confirmación no coincide"})
+
+    guardado = os.environ.get("VERTICE_CLAVE_HASH", "").strip()
+    if not guardado:
+        raise HTTPException(
+            status_code=503,
+            detail={"codigo": "base", "mensaje": "Servicio no disponible"})
+    if not verificar_clave(datos.clave, guardado):
+        raise HTTPException(
+            status_code=401,
+            detail={"codigo": "credenciales", "mensaje": "Clave incorrecta"})
+
+    # La clave de acceso no entra en la huella de idempotencia.
+    payload = {"frase": datos.frase}
+    return ejecutar(
+        n, clave_idempotencia, "POST /apertura/reabrir", payload,
+        lambda: n.reabrir_apertura())
+
+
 _ANULAR = {
     "venta": "anular_venta",
     "compra": "anular_compra",
@@ -285,7 +350,9 @@ def anular_movimiento(tipo: str, registro_id: int, datos: AnularIn,
                       n: Nucleo = Depends(get_nucleo)):
     funcion = _ANULAR.get(tipo)
     if not funcion:
-        raise HTTPException(status_code=404, detail="Tipo no anulable")
+        raise HTTPException(
+            status_code=404,
+            detail={"codigo": "no_encontrado", "mensaje": "Tipo no anulable"})
     payload = {"tipo": tipo, "id": registro_id, "motivo": datos.motivo}
     return ejecutar(n, clave, f"POST /movimientos/{tipo}/{registro_id}/anular",
                     payload, lambda: getattr(n, funcion)(

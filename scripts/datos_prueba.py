@@ -17,12 +17,33 @@ from nucleo import Nucleo
 import reportes as rep
 
 
+def preparar_apertura(n):
+    """Los datos de prueba necesitan poder vender.
+
+    Si la base nació con la apertura pendiente, se cierra en cero: el stock
+    inicial de la prueba son las compras que vienen abajo.
+    """
+    a = n.leer_apertura()
+    if a and not a["puede_vender"]:
+        r = n.guardar_apertura(
+            bolsillo_clp=a["bolsillo_clp"],
+            ahorro_clp=a["ahorro_clp"],
+            stock_gramos=0,
+            stock_costo_clp=0,
+            cerrar=True,
+        )
+        if not r["ok"]:
+            raise SystemExit(f"No pude preparar la apertura: {r['error']}")
+
+
 def main():
     n = Nucleo()
     if n.c.execute("SELECT COUNT(*) FROM ventas").fetchone()[0] > 0:
         print("La base ya tiene ventas. No agrego nada para no duplicar.")
         n.cerrar()
         return 0
+
+    preparar_apertura(n)
 
     personas = {}
     for alias, origen, contacto in [
