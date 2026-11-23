@@ -60,3 +60,4 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [2026-11-22](sesiones/2026-11-22-venta-exige-apertura.md) | Vender exige stock y costo; apertura congelada e idempotencia vencida |
 | [2026-11-22](sesiones/2026-11-22-pantallas-operacion.md) | Pantallas de compras, gastos, ajustes, anulaciones y pedidos |
 | [2026-11-22](sesiones/2026-11-22-cierre-errores.md) | Cierre de errores: timeout, reintento, clientes, pagos y cuadre |
+| [2026-11-23](sesiones/2026-11-23-traspaso-despliegue.md) | Traspaso para auditar el VPS y desplegar en el puerto 8443 |

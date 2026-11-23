@@ -184,3 +184,7 @@ Pendiente antes de entregar:
 La base de prueba del repo tiene la apertura confirmada en cero y puede vender.
 Para probar el bloqueo de Vender hay que usar una base nueva o una copia con la
 apertura pendiente.
+
+El contexto para la siguiente etapa, auditoría y despliegue con systemd y
+Tailscale, está en
+`bitacora/sesiones/2026-11-23-traspaso-despliegue.md`.

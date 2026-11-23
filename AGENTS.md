@@ -15,10 +15,15 @@ no hay IA conversacional.
 ./.venv/bin/python -m bot.app                    # arranca el bot
 ./.venv/bin/python scripts/clave.py              # genera el hash de la API
 ./.venv/bin/python -c "import secrets; print(secrets.token_hex(32))"  # VERTICE_SESION_SECRET
+./.venv/bin/python scripts/migracion_6_apertura.py  # bases anteriores a la apertura simple
+./.venv/bin/python scripts/migracion_7_cuadre.py     # bases anteriores al cuadre con apertura
 # La API no lee .env sola: carga los secretos antes de arrancar.
 set -a; source ~/developer/.env; set +a
 ./.venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
+
+Las migraciones 6 y 7 hacen un respaldo antes de tocar la base. Todavía no hay
+un runner general de migraciones.
 
 La PWA vive en `web/`:
 
@@ -151,6 +156,9 @@ usará la API. No se le agregan flujos nuevos.
   (`calcular_venta`). No dupliques cuentas.
 - Antes de decir "listo": corre las pruebas y di cuántas pasaron.
 - Nunca datos reales en el repo.
+- El despliegue previsto (systemd, Tailscale 8443, respaldo y restauración)
+  está en `bitacora/sesiones/2026-11-23-traspaso-despliegue.md`. Todavía no hay
+  servicio creado.
 
 ## Lo que no es
 
