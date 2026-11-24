@@ -5,6 +5,7 @@ import { EstadoError } from '../components/EstadoError'
 import { useRefrescarAlVolver } from '../hooks/useRefrescarAlVolver'
 import { clp, fechaCorta } from '../formato'
 import type { Cliente } from '../types'
+import { ejecutarEscritura } from '../offlineQueue'
 
 export function Clientes() {
   const [items, setItems] = useState<Cliente[]>([])
@@ -66,20 +67,27 @@ export function Clientes() {
     const clave = claveAlta ?? crypto.randomUUID()
     setClaveAlta(clave)
 
-    let creada = true
-    try {
-      const r = await api.crearCliente(alias.trim(), clave)
-      creada = r.creada !== false
-    } catch (ex) {
-      setError(ex instanceof HttpError ? ex.message : 'No se pudo crear.')
-      return
-    }
+    const aliasNuevo = alias.trim()
 
-    setAlias('')
-    setClaveAlta(null)
-    const mensaje = creada ? 'Cliente guardado.' : 'Ese cliente ya existía.'
-    setOk(mensaje)
-    await cargar(busqueda.trim(), 1)
+    await ejecutarEscritura<{ ok: boolean; creada?: boolean }>(
+      () => api.crearCliente(aliasNuevo, clave),
+      {
+        metodo: 'POST',
+        ruta: '/api/v1/clientes',
+        cuerpo: { alias: aliasNuevo },
+        claveIdempotencia: clave,
+        onExito: (r) => {
+          setAlias('')
+          setClaveAlta(null)
+          const mensaje = r.creada !== false ? 'Cliente guardado.' : 'Ese cliente ya existía.'
+          setOk(mensaje)
+          void cargar(busqueda.trim(), 1)
+        },
+        onError: (ex) => {
+          setError(ex instanceof HttpError ? ex.message : 'No se pudo crear.')
+        },
+      }
+    )
   }
 
   if (error && items.length === 0 && !cargando) {

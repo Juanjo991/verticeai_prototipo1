@@ -5,6 +5,7 @@ import { useRefrescarAlVolver } from '../hooks/useRefrescarAlVolver'
 import { BotonVolver } from '../navegacion'
 import { clp } from '../formato'
 import type { Cuenta } from '../types'
+import { ejecutarEscritura } from '../offlineQueue'
 
 const MOVIMIENTOS = [
   {
@@ -85,31 +86,36 @@ export function Cuentas() {
     const m = MOVIMIENTOS[indice]
     const clave = claveOperacion ?? crypto.randomUUID()
     setClaveOperacion(clave)
-    try {
-      await api.transferir({
-        desde: m.desde,
-        hacia: m.hacia,
-        motivo: m.motivo,
-        monto_clp: valor,
-        nota: nota.trim() || undefined,
-      }, clave)
-    } catch (ex) {
-      setError(ex instanceof HttpError ? ex.message : 'No se pudo mover la plata.')
-      setEnviando(false)
-      return
+
+    const cuerpo = {
+      desde: m.desde,
+      hacia: m.hacia,
+      motivo: m.motivo,
+      monto_clp: valor,
+      nota: nota.trim() || undefined,
     }
 
-    setClaveOperacion(null)
-    setMonto('')
-    setNota('')
-    setOk('Listo. La plata cambió de cuenta.')
-    try {
-      await cargar()
-    } catch {
-      setOk('La plata se movió. No pude actualizar los saldos; recarga la pantalla.')
-    } finally {
-      setEnviando(false)
-    }
+    await ejecutarEscritura<{ ok: boolean; saldos: Record<string, number> }>(
+      () => api.transferir(cuerpo, clave),
+      {
+        metodo: 'POST',
+        ruta: '/api/v1/transferencias',
+        cuerpo,
+        claveIdempotencia: clave,
+        onExito: () => {
+          setClaveOperacion(null)
+          setMonto('')
+          setNota('')
+          setOk('Listo. La plata cambió de cuenta.')
+          void cargar()
+        },
+        onError: (ex) => {
+          setError(ex instanceof HttpError ? ex.message : 'No se pudo mover la plata.')
+        },
+      }
+    )
+
+    setEnviando(false)
   }
 
   if (cargando && cuentas.length === 0) {

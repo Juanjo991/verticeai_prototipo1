@@ -24,10 +24,32 @@ import { Personal } from './screens/Personal'
 import { Vender } from './screens/Vender'
 import { Ajustes } from './screens/Ajustes'
 import { setHoyNegocio } from './tiempo'
+import { ToastProvider, useToast } from './ToastContext'
+import { inicializarToast, procesarCola } from './offlineQueue'
+import { inicializarTemaSistema, leerTema, aplicarTema } from './preferencias'
 
 type Estado = 'cargando' | 'dentro' | 'fuera' | 'error'
 
-export default function App() {
+// Componente interno que usa el toast
+function AppConToast() {
+  const { mostrarToast } = useToast()
+  
+  // Inicializar el sistema de toast global para la cola offline
+  useEffect(() => {
+    inicializarToast(mostrarToast)
+    // Procesar cola pendiente al cargar
+    procesarCola()
+  }, [mostrarToast])
+
+  // Inicializar listener para cambios en la preferencia del sistema
+  useEffect(() => {
+    // Aplicar tema guardado (o sistema si no hay guardado)
+    aplicarTema(leerTema())
+    // Configurar listener para cambios del sistema
+    const limpiar = inicializarTemaSistema()
+    return limpiar
+  }, [])
+
   const [estado, setEstado] = useState<Estado>('cargando')
   const [aviso, setAviso] = useState('')
   const [errorSesion, setErrorSesion] = useState('')
@@ -146,5 +168,13 @@ export default function App() {
         </Routes>
       </Marco>
     </BrowserRouter>
+  )
+}
+
+export default function App() {
+  return (
+    <ToastProvider>
+      <AppConToast />
+    </ToastProvider>
   )
 }

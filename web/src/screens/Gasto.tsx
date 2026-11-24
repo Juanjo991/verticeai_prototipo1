@@ -6,10 +6,12 @@ import {
   CampoTexto,
   SelectorFecha,
 } from '../components/Campo'
+import { ChipSelector } from '../components/ChipSelector'
 import { BotonVolver, useVolver } from '../navegacion'
 import { clp } from '../formato'
 import { getHoyNegocio } from '../tiempo'
 import type { MovimientoCreado } from '../types'
+import { ejecutarEscritura } from '../offlineQueue'
 
 const CATEGORIAS = [
   { valor: 'transporte', etiqueta: 'Transporte' },
@@ -48,8 +50,9 @@ export function Gasto() {
     setError('')
     const clave = claveOperacion ?? crypto.randomUUID()
     setClaveOperacion(clave)
-    try {
-      const r = await api.crearGasto({
+
+    await ejecutarEscritura<MovimientoCreado>(
+      () => api.crearGasto({
         categoria,
         categoria_detalle: categoria === 'otro'
           ? categoriaNombre.trim()
@@ -57,14 +60,29 @@ export function Gasto() {
         monto_clp: montoNumero,
         fecha,
         nota: nota.trim() || undefined,
-      }, clave)
-      setClaveOperacion(null)
-      setResultado(r)
-    } catch (ex) {
-      setError(ex instanceof HttpError ? ex.message : 'No pude guardar el gasto.')
-    } finally {
-      setGuardando(false)
-    }
+      }, clave),
+      {
+        metodo: 'POST',
+        ruta: '/api/v1/gastos',
+        cuerpo: {
+          categoria,
+          categoria_detalle: categoria === 'otro' ? categoriaNombre.trim() : undefined,
+          monto_clp: montoNumero,
+          fecha,
+          nota: nota.trim() || undefined,
+        },
+        claveIdempotencia: clave,
+        onExito: (r) => {
+          setClaveOperacion(null)
+          setResultado(r)
+        },
+        onError: (ex) => {
+          setError(ex instanceof HttpError ? ex.message : 'No pude guardar el gasto.')
+        },
+      }
+    )
+
+    setGuardando(false)
   }
 
   function otroGasto() {
@@ -128,21 +146,17 @@ export function Gasto() {
       </p>
 
       <p className="etiqueta mt-5 mb-2">Categoría</p>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {CATEGORIAS.map((c) => (
-          <button
-            key={c.valor}
-            type="button"
-            className={`chip ${categoria === c.valor ? 'chip-activo' : ''}`}
-            onClick={() => {
-              setCategoria(c.valor)
-              setClaveOperacion(null)
-            }}
-          >
-            {c.etiqueta}
-          </button>
-        ))}
-      </div>
+      <ChipSelector
+        items={CATEGORIAS.map((c) => ({
+          value: c.valor,
+          label: c.etiqueta,
+        }))}
+        selected={categoria}
+        onSelect={(valor) => {
+          setCategoria(valor)
+          setClaveOperacion(null)
+        }}
+      />
 
       {categoria === 'transporte' && (
         <p className="mt-2 text-xs text-[var(--tinta-suave)]">

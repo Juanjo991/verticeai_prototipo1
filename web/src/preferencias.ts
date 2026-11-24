@@ -64,3 +64,23 @@ export function guardarTema(tema: Tema): void {
   guardar(CLAVE_TEMA, tema)
   aplicarTema(tema)
 }
+
+// Inicializar listener para cambios en la preferencia del sistema
+// Solo aplica si el usuario NO ha guardado una preferencia explícita
+export function inicializarTemaSistema(): () => void {
+  const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
+  
+  const handler = (e: MediaQueryListEvent) => {
+    const guardado = leer(CLAVE_TEMA)
+    // Solo cambiar automáticamente si no hay preferencia guardada
+    if (!guardado) {
+      const nuevoTema = e.matches ? 'oscuro' : 'claro'
+      aplicarTema(nuevoTema)
+    }
+  }
+  
+  mediaQuery.addEventListener('change', handler)
+  
+  // Retornar función de limpieza
+  return () => mediaQuery.removeEventListener('change', handler)
+}

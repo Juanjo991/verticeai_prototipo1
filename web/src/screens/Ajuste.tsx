@@ -5,6 +5,7 @@ import { BotonVolver, useVolver } from '../navegacion'
 import { clp, gramos } from '../formato'
 import { getHoyNegocio } from '../tiempo'
 import type { AjusteCreado } from '../types'
+import { ejecutarEscritura } from '../offlineQueue'
 
 const TIPOS = [
   {
@@ -49,20 +50,35 @@ export function Ajuste() {
     setError('')
     const clave = claveOperacion ?? crypto.randomUUID()
     setClaveOperacion(clave)
-    try {
-      const r = await api.crearAjuste({
+
+    await ejecutarEscritura<AjusteCreado>(
+      () => api.crearAjuste({
         tipo,
         gramos: gramosNumero,
         motivo: motivo.trim(),
         fecha,
-      }, clave)
-      setClaveOperacion(null)
-      setResultado(r)
-    } catch (ex) {
-      setError(ex instanceof HttpError ? ex.message : 'No pude guardar el ajuste.')
-    } finally {
-      setGuardando(false)
-    }
+      }, clave),
+      {
+        metodo: 'POST',
+        ruta: '/api/v1/ajustes',
+        cuerpo: {
+          tipo,
+          gramos: gramosNumero,
+          motivo: motivo.trim(),
+          fecha,
+        },
+        claveIdempotencia: clave,
+        onExito: (r) => {
+          setClaveOperacion(null)
+          setResultado(r)
+        },
+        onError: (ex) => {
+          setError(ex instanceof HttpError ? ex.message : 'No pude guardar el ajuste.')
+        },
+      }
+    )
+
+    setGuardando(false)
   }
 
   function otroAjuste() {

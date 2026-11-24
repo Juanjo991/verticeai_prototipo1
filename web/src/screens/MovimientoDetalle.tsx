@@ -6,9 +6,11 @@ import { Icono } from '../components/Icono'
 import { clp, fechaCorta, gramos, nombreTipo } from '../formato'
 import type {
   Advertencia,
+  MovimientoCreado,
   MovimientoDetalle,
   PagoDeVenta,
 } from '../types'
+import { ejecutarEscritura } from '../offlineQueue'
 
 const MOTIVOS_TRANSFERENCIA: Record<string, string> = {
   retiro_ganancia: 'Retiro de ganancia',
@@ -236,24 +238,30 @@ export function MovimientoDetalle() {
     setErrorAnular('')
     const clave = claveOperacion ?? crypto.randomUUID()
     setClaveOperacion(clave)
-    try {
-      const r = await api.anular(tipo, registroId, motivo.trim(), clave)
-      setAnuladoLocal(true)
-      setMotivoAnulado(motivo.trim())
-      setAdvertencias(r.advertencias)
-      setMotivo('')
-      setClaveOperacion(null)
-      // El estado y los pagos cambiaron: se vuelven a leer para que la
-      // pantalla no quede mostrando "confirmada" ni un pago activo.
-      recargarMovimiento()
-      recargarPagos()
-    } catch (ex) {
-      setErrorAnular(
-        ex instanceof HttpError ? ex.message : 'No pude anular el movimiento.',
-      )
-    } finally {
-      setAnulando(false)
-    }
+
+    await ejecutarEscritura<MovimientoCreado>(
+      () => api.anular(tipo, registroId, motivo.trim(), clave),
+      {
+        metodo: 'POST',
+        ruta: `/api/v1/movimientos/${tipo}/${registroId}/anular`,
+        cuerpo: { motivo: motivo.trim() },
+        claveIdempotencia: clave,
+        onExito: (r) => {
+          setAnuladoLocal(true)
+          setMotivoAnulado(motivo.trim())
+          setAdvertencias(r.advertencias ?? [])
+          setMotivo('')
+          setClaveOperacion(null)
+          recargarMovimiento()
+          recargarPagos()
+        },
+        onError: (ex) => {
+          setErrorAnular(ex instanceof HttpError ? ex.message : 'No pude anular el movimiento.')
+        },
+      }
+    )
+
+    setAnulando(false)
   }
 
   async function anularPago(pagoId: number) {
@@ -266,23 +274,30 @@ export function MovimientoDetalle() {
     setOkPago('')
     const clave = clavePago ?? crypto.randomUUID()
     setClavePago(clave)
-    try {
-      const r = await api.anular(
-        'pago', pagoId, motivoPago.trim(), clave)
-      setAdvertencias(r.advertencias)
-      setPagoSeleccionado(null)
-      setMotivoPago('Error de cobro')
-      setClavePago(null)
-      setOkPago('Pago anulado. La deuda volvió a subir.')
-      recargarPagos()
-      recargarMovimiento()
-    } catch (ex) {
-      setErrorPago(
-        ex instanceof HttpError ? ex.message : 'No pude anular el pago.',
-      )
-    } finally {
-      setAnulandoPago(false)
-    }
+
+    await ejecutarEscritura<MovimientoCreado>(
+      () => api.anular('pago', pagoId, motivoPago.trim(), clave),
+      {
+        metodo: 'POST',
+        ruta: `/api/v1/movimientos/pago/${pagoId}/anular`,
+        cuerpo: { motivo: motivoPago.trim() },
+        claveIdempotencia: clave,
+        onExito: (r) => {
+          setAdvertencias(r.advertencias ?? [])
+          setPagoSeleccionado(null)
+          setMotivoPago('Error de cobro')
+          setClavePago(null)
+          setOkPago('Pago anulado. La deuda volvió a subir.')
+          recargarPagos()
+          recargarMovimiento()
+        },
+        onError: (ex) => {
+          setErrorPago(ex instanceof HttpError ? ex.message : 'No pude anular el pago.')
+        },
+      }
+    )
+
+    setAnulandoPago(false)
   }
 
   return (

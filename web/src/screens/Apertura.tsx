@@ -4,6 +4,7 @@ import { api, HttpError } from '../api'
 import { EstadoError } from '../components/EstadoError'
 import { clp, fechaCorta, gramos } from '../formato'
 import type { Apertura as DatosApertura } from '../types'
+import { ejecutarEscritura } from '../offlineQueue'
 
 function Campo({
   id,
@@ -200,23 +201,35 @@ export function Apertura() {
       : crypto.randomUUID()
     setClaveOperacion(clave)
     setClaveCerrar(cerrar)
-    try {
-      const r = await api.guardarApertura({
-        bolsillo_clp: numero(bolsillo, sinBolsillo),
-        ahorro_clp: numero(ahorro, sinAhorro),
-        stock_gramos: numero(stock, sinPar),
-        stock_costo_clp: numero(costo, sinPar),
-        cerrar,
-      }, clave)
-      setClaveOperacion(null)
-      setClaveCerrar(null)
-      cargar(r)
-      setOk(cerrar ? 'Apertura cerrada.' : 'Guardado. Puedes completar el resto después.')
-    } catch (ex) {
-      setError(ex instanceof HttpError ? ex.message : 'No pude guardar la apertura.')
-    } finally {
-      setGuardando(false)
+
+    const cuerpo = {
+      bolsillo_clp: numero(bolsillo, sinBolsillo),
+      ahorro_clp: numero(ahorro, sinAhorro),
+      stock_gramos: numero(stock, sinPar),
+      stock_costo_clp: numero(costo, sinPar),
+      cerrar,
     }
+
+    await ejecutarEscritura<DatosApertura>(
+      () => api.guardarApertura(cuerpo, clave),
+      {
+        metodo: 'POST',
+        ruta: '/api/v1/apertura',
+        cuerpo,
+        claveIdempotencia: clave,
+        onExito: (r) => {
+          setClaveOperacion(null)
+          setClaveCerrar(null)
+          cargar(r)
+          setOk(cerrar ? 'Apertura cerrada.' : 'Guardado. Puedes completar el resto después.')
+        },
+        onError: (ex) => {
+          setError(ex instanceof HttpError ? ex.message : 'No pude guardar la apertura.')
+        },
+      }
+    )
+
+    setGuardando(false)
   }
 
   async function reabrir() {
@@ -225,19 +238,30 @@ export function Apertura() {
     setOk('')
     const claveReabrirOperacion = claveReabrir ?? crypto.randomUUID()
     setClaveReabrir(claveReabrirOperacion)
-    try {
-      const r = await api.reabrirApertura(
-        frase.trim(), clave, claveReabrirOperacion)
-      setClaveReabrir(null)
-      cargar(r)
-      setFrase('')
-      setClave('')
-      setOk('Apertura reabierta. Puedes corregirla.')
-    } catch (ex) {
-      setError(ex instanceof HttpError ? ex.message : 'No pude reabrir la apertura.')
-    } finally {
-      setReabriendo(false)
-    }
+
+    const cuerpoReabrir = { frase: frase.trim(), clave }
+
+    await ejecutarEscritura<DatosApertura>(
+      () => api.reabrirApertura(frase.trim(), clave, claveReabrirOperacion),
+      {
+        metodo: 'POST',
+        ruta: '/api/v1/apertura/reabrir',
+        cuerpo: cuerpoReabrir,
+        claveIdempotencia: claveReabrirOperacion,
+        onExito: (r) => {
+          setClaveReabrir(null)
+          cargar(r)
+          setFrase('')
+          setClave('')
+          setOk('Apertura reabierta. Puedes corregirla.')
+        },
+        onError: (ex) => {
+          setError(ex instanceof HttpError ? ex.message : 'No pude reabrir la apertura.')
+        },
+      }
+    )
+
+    setReabriendo(false)
   }
 
   return (

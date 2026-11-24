@@ -6,10 +6,12 @@ import {
   CampoTexto,
   SelectorFecha,
 } from '../components/Campo'
+import { ChipSelector } from '../components/ChipSelector'
 import { BotonVolver, useVolver } from '../navegacion'
 import { clp, gramos } from '../formato'
 import { getHoyNegocio } from '../tiempo'
 import type { CompraCreada } from '../types'
+import { ejecutarEscritura } from '../offlineQueue'
 
 const KILOS = [
   { valor: 100, etiqueta: '100 g' },
@@ -68,25 +70,41 @@ export function Comprar() {
     setError('')
     const clave = claveOperacion ?? crypto.randomUUID()
     setClaveOperacion(clave)
-    try {
-      const r = await api.crearCompra({
+
+    await ejecutarEscritura<CompraCreada>(
+      () => api.crearCompra({
         gramos: gramosNumero,
         monto_clp: montoNumero,
         fecha,
         proveedor: proveedor.trim() || undefined,
         nota: nota.trim() || undefined,
-      }, clave)
-      setClaveOperacion(null)
-      setResultado(r)
-      api
-        .stock()
-        .then((respuesta) => setStockDespues(respuesta.stock.gramos))
-        .catch(() => undefined)
-    } catch (ex) {
-      setError(ex instanceof HttpError ? ex.message : 'No pude guardar la compra.')
-    } finally {
-      setGuardando(false)
-    }
+      }, clave),
+      {
+        metodo: 'POST',
+        ruta: '/api/v1/compras',
+        cuerpo: {
+          gramos: gramosNumero,
+          monto_clp: montoNumero,
+          fecha,
+          proveedor: proveedor.trim() || undefined,
+          nota: nota.trim() || undefined,
+        },
+        claveIdempotencia: clave,
+        onExito: (r) => {
+          setClaveOperacion(null)
+          setResultado(r)
+          api
+            .stock()
+            .then((respuesta) => setStockDespues(respuesta.stock.gramos))
+            .catch(() => undefined)
+        },
+        onError: (ex) => {
+          setError(ex instanceof HttpError ? ex.message : 'No pude guardar la compra.')
+        },
+      }
+    )
+
+    setGuardando(false)
   }
 
   function otraCompra() {
@@ -163,18 +181,14 @@ export function Comprar() {
         Anota los gramos y lo que pagaste. El costo por gramo se calcula solo.
       </p>
 
-      <div className="mt-4 grid grid-cols-3 gap-2">
-        {KILOS.map((kilo) => (
-          <button
-            key={kilo.valor}
-            type="button"
-            className={`chip ${gramosNumero === kilo.valor ? 'chip-activo' : ''}`}
-            onClick={() => editarGramos(String(kilo.valor))}
-          >
-            {kilo.etiqueta}
-          </button>
-        ))}
-      </div>
+      <ChipSelector
+        items={KILOS.map((k) => ({
+          value: k.valor,
+          label: k.etiqueta,
+        }))}
+        selected={gramosNumero}
+        onSelect={(valor) => editarGramos(String(valor))}
+      />
 
       <CampoNumero
         id="compra-gramos"
@@ -211,21 +225,18 @@ export function Comprar() {
       />
 
       {proveedores.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-2">
-          {proveedores.map((nombre) => (
-            <button
-              key={nombre}
-              type="button"
-              className={`chip ${proveedor === nombre ? 'chip-activo' : ''}`}
-              onClick={() => {
-                setProveedor(nombre)
-                setClaveOperacion(null)
-              }}
-            >
-              {nombre}
-            </button>
-          ))}
-        </div>
+        <ChipSelector
+          items={proveedores.map((nombre) => ({
+            value: nombre,
+            label: nombre,
+          }))}
+          selected={proveedor || null}
+          onSelect={(valor) => {
+            setProveedor(valor)
+            setClaveOperacion(null)
+          }}
+          allowDeselect
+        />
       )}
 
       <SelectorFecha

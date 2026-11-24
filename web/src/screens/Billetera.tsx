@@ -6,6 +6,7 @@ import { Esqueleto } from '../components/Esqueleto'
 import { GraficoBarras } from '../components/GraficoBarras'
 import { GraficoDona } from '../components/GraficoDona'
 import { GraficoNegocio } from '../components/GraficoNegocio'
+import { ChipSelector } from '../components/ChipSelector'
 import { Icono } from '../components/Icono'
 import { useRefrescarAlVolver } from '../hooks/useRefrescarAlVolver'
 import { estadoVolver } from '../navegacion'
@@ -432,22 +433,14 @@ export function Billetera() {
 
           <section className="mt-6">
             <h2 className="titulo text-xl">Composición del mes</h2>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                className={`chip ${composicionTipo === 'gastos' ? 'chip-activo' : ''}`}
-                onClick={() => setComposicionTipo('gastos')}
-              >
-                Gastos
-              </button>
-              <button
-                type="button"
-                className={`chip ${composicionTipo === 'ingresos' ? 'chip-activo' : ''}`}
-                onClick={() => setComposicionTipo('ingresos')}
-              >
-                Ingresos
-              </button>
-            </div>
+            <ChipSelector<'gastos' | 'ingresos'>
+              items={[
+                { value: 'gastos', label: 'Gastos' },
+                { value: 'ingresos', label: 'Ingresos' },
+              ]}
+              selected={composicionTipo}
+              onSelect={setComposicionTipo}
+            />
             <GraficoDona
               datos={composicion}
               vacio={

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, HttpError } from '../api'
+import { ChipSelector } from '../components/ChipSelector'
 import { Icono } from '../components/Icono'
 import { formatearMiles, soloDigitos } from '../formato'
 import {
@@ -11,6 +12,7 @@ import {
   type InventarioValor,
   type Tema,
 } from '../preferencias'
+import { ejecutarEscritura } from '../offlineQueue'
 
 export function Ajustes({ onSalir }: { onSalir: () => void }) {
   const [inventario, setInventario] = useState<InventarioValor>(
@@ -83,28 +85,37 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
     setOk('')
     const clave = claveOperacion.current ?? crypto.randomUUID()
     claveOperacion.current = clave
-    try {
-      await api.guardarConfig(
-        {
-          precio_referencia_gramo: precio,
-          stock_minimo_g: minimo,
-        },
-        clave,
-      )
-      claveOperacion.current = null
-      setPrecioTexto(String(precio))
-      setMinimoTexto(String(minimo))
-      setOk('Guardado.')
-    } catch (ex) {
-      setError(
-        ex instanceof HttpError
-          ? ex.message
-          : 'No pude guardar los precios y el stock mínimo.',
-      )
-    } finally {
-      guardandoRef.current = false
-      setGuardando(false)
+
+    const cuerpo = {
+      precio_referencia_gramo: precio,
+      stock_minimo_g: minimo,
     }
+
+    await ejecutarEscritura<{ ok: boolean }>(
+      () => api.guardarConfig(cuerpo, clave),
+      {
+        metodo: 'PATCH',
+        ruta: '/api/v1/config',
+        cuerpo,
+        claveIdempotencia: clave,
+        onExito: () => {
+          claveOperacion.current = null
+          setPrecioTexto(String(precio))
+          setMinimoTexto(String(minimo))
+          setOk('Guardado.')
+        },
+        onError: (ex) => {
+          setError(
+            ex instanceof HttpError
+              ? ex.message
+              : 'No pude guardar los precios y el stock mínimo.',
+          )
+        },
+      }
+    )
+
+    guardandoRef.current = false
+    setGuardando(false)
   }
 
   return (
@@ -122,22 +133,14 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
         <p className="mt-2 text-sm text-[var(--tinta-suave)]">
           Claro u oscuro. Se guarda en este teléfono.
         </p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            className={`chip ${tema === 'claro' ? 'chip-activo' : ''}`}
-            onClick={() => cambiarTema('claro')}
-          >
-            Claro
-          </button>
-          <button
-            type="button"
-            className={`chip ${tema === 'oscuro' ? 'chip-activo' : ''}`}
-            onClick={() => cambiarTema('oscuro')}
-          >
-            Oscuro
-          </button>
-        </div>
+        <ChipSelector<'claro' | 'oscuro'>
+          items={[
+            { value: 'claro', label: 'Claro' },
+            { value: 'oscuro', label: 'Oscuro' },
+          ]}
+          selected={tema}
+          onSelect={(valor) => cambiarTema(valor)}
+        />
       </section>
 
       <section className="mt-6 border-t border-[var(--linea)] pt-4">
@@ -146,22 +149,14 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
           Elige cómo se muestra el valor del inventario en el Home. La página
           del Negocio muestra las dos valorizaciones.
         </p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            className={`chip ${inventario === 'costo' ? 'chip-activo' : ''}`}
-            onClick={() => cambiarInventario('costo')}
-          >
-            A costo
-          </button>
-          <button
-            type="button"
-            className={`chip ${inventario === 'venta' ? 'chip-activo' : ''}`}
-            onClick={() => cambiarInventario('venta')}
-          >
-            A precio de venta
-          </button>
-        </div>
+        <ChipSelector<'costo' | 'venta'>
+          items={[
+            { value: 'costo', label: 'A costo' },
+            { value: 'venta', label: 'A precio de venta' },
+          ]}
+          selected={inventario}
+          onSelect={(valor) => cambiarInventario(valor)}
+        />
       </section>
 
       <section className="mt-6 border-t border-[var(--linea)] pt-4">

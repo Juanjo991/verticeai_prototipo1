@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { api, HttpError } from '../api'
 import { SelectorFecha } from '../components/Campo'
 import { SelectorCliente } from '../components/SelectorCliente'
+import { ChipSelector } from '../components/ChipSelector'
 import { BotonVolver, useVolver } from '../navegacion'
 import {
   clp,
@@ -19,6 +20,7 @@ import type {
   Cliente,
   VentaCreada,
 } from '../types'
+import { ejecutarEscritura } from '../offlineQueue'
 
 const CHIPS_GRAMOS = [1, 2, 5, 10]
 const PAGOS = [
@@ -139,8 +141,9 @@ export function Vender() {
     setError('')
     const clave = claveOperacion.current ?? crypto.randomUUID()
     claveOperacion.current = clave
-    try {
-      const r = await api.crearVenta(
+    
+    await ejecutarEscritura<VentaCreada>(
+      () => api.crearVenta(
         {
           gramos: gramosNumero,
           monto_clp: monto,
@@ -149,15 +152,30 @@ export function Vender() {
           fecha,
         },
         clave,
-      )
-      guardarUltimaCantidad(r.gramos)
-      setResultado(r)
-    } catch (ex) {
-      setError(ex instanceof HttpError ? ex.message : 'No se pudo guardar.')
-    } finally {
-      guardandoRef.current = false
-      setGuardando(false)
-    }
+      ),
+      {
+        metodo: 'POST',
+        ruta: '/api/v1/ventas',
+        cuerpo: {
+          gramos: gramosNumero,
+          monto_clp: monto,
+          persona_id: personaId,
+          forma_pago: pago,
+          fecha,
+        },
+        claveIdempotencia: clave,
+        onExito: (r) => {
+          guardarUltimaCantidad(r.gramos)
+          setResultado(r)
+        },
+        onError: (ex) => {
+          setError(ex instanceof HttpError ? ex.message : 'No se pudo guardar.')
+        },
+      }
+    )
+    
+    guardandoRef.current = false
+    setGuardando(false)
   }
 
   function nuevaVenta() {
@@ -306,33 +324,39 @@ export function Vender() {
 
       <h1 className="titulo mt-6 text-3xl">¿Cuánto vendiste?</h1>
 
-      <div className="mt-4 grid grid-cols-3 gap-2">
-        {CHIPS_GRAMOS.map((g) => (
-          <button
-            key={g}
-            className={`chip ${gramosNumero === g ? 'chip-activo' : ''}`}
-            onClick={() => elegirGramos(g)}
-          >
-            {g} g
-          </button>
-        ))}
-        {ultima > 0 && !CHIPS_GRAMOS.includes(ultima) && (
-          <button
-            className={`chip ${gramosNumero === ultima ? 'chip-activo' : ''}`}
-            onClick={() => elegirGramos(ultima)}
-            aria-label={`Última venta: ${ultima} gramos`}
-            title={`Última venta: ${ultima} g`}
-          >
-            Última
-          </button>
-        )}
-        <button
-          className={`chip ${!CHIPS_GRAMOS.includes(gramosNumero) && gramosNumero !== ultima ? 'chip-activo' : ''}`}
-          onClick={() => document.getElementById('gramos')?.focus()}
-        >
-          Otro
-        </button>
-      </div>
+      <ChipSelector
+        items={[
+          ...CHIPS_GRAMOS.map((g) => ({
+            value: g,
+            label: `${g} g`,
+          })),
+          ...(ultima > 0 && !CHIPS_GRAMOS.includes(ultima)
+            ? [{
+                value: ultima,
+                label: 'Última',
+                extraProps: {
+                  'aria-label': `Última venta: ${ultima} gramos`,
+                  title: `Última venta: ${ultima} g`,
+                },
+              } as const]
+            : []),
+          {
+            value: -1, // Valor especial para "Otro"
+            label: 'Otro',
+            extraProps: {
+              onClick: () => document.getElementById('gramos')?.focus(),
+            },
+          },
+        ]}
+        selected={gramosNumero === 0 || (ultima > 0 && !CHIPS_GRAMOS.includes(ultima) && gramosNumero === ultima) ? gramosNumero : (CHIPS_GRAMOS.includes(gramosNumero) ? gramosNumero : -1)}
+        onSelect={(valor) => {
+          if (valor === -1) {
+            document.getElementById('gramos')?.focus()
+          } else {
+            elegirGramos(valor)
+          }
+        }}
+      />
 
       <label htmlFor="gramos" className="etiqueta mt-5 mb-2 block">
         Gramos
@@ -414,13 +438,11 @@ export function Vender() {
 
       <div className="mt-6">
         <p className="etiqueta mb-2">Pago</p>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="flex flex-wrap gap-2">
           {PAGOS.map((p) => (
             <button
               key={p.valor}
-              className={`chip text-sm ${
-                p.valor === 'fiado' ? 'col-span-2 sm:col-span-1' : ''
-              } ${pago === p.valor ? 'chip-activo' : ''}`}
+              className={`chip text-sm ${pago === p.valor ? 'chip-activo' : ''}`}
               onClick={() => {
                 if (p.valor === 'fiado' && !personaId) {
                   setError(

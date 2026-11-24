@@ -14,6 +14,7 @@ import type {
   VentaCreada,
   VentaDetalle,
 } from '../types'
+import { ejecutarEscritura } from '../offlineQueue'
 
 const PAGOS = [
   { valor: 'efectivo', etiqueta: 'Efectivo' },
@@ -206,17 +207,25 @@ export function PedidoDetalle() {
     setErrorConfirmar('')
     const clave = claveOperacion ?? crypto.randomUUID()
     setClaveOperacion(clave)
-    try {
-      const r = await api.confirmarPedido(pedidoId, { forma_pago: pago }, clave)
-      setClaveOperacion(null)
-      setConfirmada(r)
-    } catch (ex) {
-      setErrorConfirmar(
-        ex instanceof HttpError ? ex.message : 'No pude confirmar el pedido.',
-      )
-    } finally {
-      setConfirmando(false)
-    }
+
+    await ejecutarEscritura<VentaCreada>(
+      () => api.confirmarPedido(pedidoId, { forma_pago: pago }, clave),
+      {
+        metodo: 'POST',
+        ruta: `/api/v1/pedidos/${pedidoId}/confirmar`,
+        cuerpo: { forma_pago: pago },
+        claveIdempotencia: clave,
+        onExito: (r) => {
+          setClaveOperacion(null)
+          setConfirmada(r)
+        },
+        onError: (ex) => {
+          setErrorConfirmar(ex instanceof HttpError ? ex.message : 'No pude confirmar el pedido.')
+        },
+      }
+    )
+
+    setConfirmando(false)
   }
 
   async function descartar() {
@@ -228,17 +237,25 @@ export function PedidoDetalle() {
     setErrorDescarte('')
     const clave = claveDescarte ?? crypto.randomUUID()
     setClaveDescarte(clave)
-    try {
-      await api.anular('venta', pedidoId, motivoDescarte.trim(), clave)
-      setClaveDescarte(null)
-      setDescartado(true)
-    } catch (ex) {
-      setErrorDescarte(
-        ex instanceof HttpError ? ex.message : 'No pude descartar el pedido.',
-      )
-    } finally {
-      setDescartando(false)
-    }
+
+    await ejecutarEscritura<unknown>(
+      () => api.anular('venta', pedidoId, motivoDescarte.trim(), clave),
+      {
+        metodo: 'POST',
+        ruta: `/api/v1/movimientos/venta/${pedidoId}/anular`,
+        cuerpo: { motivo: motivoDescarte.trim() },
+        claveIdempotencia: clave,
+        onExito: () => {
+          setClaveDescarte(null)
+          setDescartado(true)
+        },
+        onError: (ex) => {
+          setErrorDescarte(ex instanceof HttpError ? ex.message : 'No pude descartar el pedido.')
+        },
+      }
+    )
+
+    setDescartando(false)
   }
 
   const aperturaDesconocida = apertura === null

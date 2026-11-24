@@ -8,6 +8,7 @@ import { useRefrescarAlVolver } from '../hooks/useRefrescarAlVolver'
 import { BotonVolver } from '../navegacion'
 import { clp, fechaCorta } from '../formato'
 import type { Deuda } from '../types'
+import { ejecutarEscritura } from '../offlineQueue'
 
 type GrupoDeuda = {
   clave: string
@@ -140,39 +141,39 @@ export function Cobrar() {
     const deuda = seleccionada
     const clave = claveOperacion ?? crypto.randomUUID()
     setClaveOperacion(clave)
-    let pagoId: number
-    try {
-      const r = await api.registrarPago(deuda.venta_id, {
-        monto_clp: valor,
-        medio,
-      }, clave)
-      pagoId = r.pago_id
-    } catch (ex) {
-      setError(ex instanceof HttpError ? ex.message : 'No pude registrar el pago.')
-      setEnviando(false)
-      return
-    }
 
-    setClaveOperacion(null)
-    setUltimoPago({
-      pagoId,
-      monto: valor,
-      alias: deuda.alias || 'Anónimo',
-    })
-    setAnulandoPago(false)
-    setErrorPago('')
-    setMotivoPago('Error de cobro')
-    setClavePago(null)
-    setSeleccionada(null)
-    setMonto('')
-    setOk(`Cobraste ${clp(valor)}.`)
-    try {
-      await cargar(1)
-    } catch {
-      setOk(`Cobraste ${clp(valor)}. No pude actualizar la lista; recarga la pantalla.`)
-    } finally {
-      setEnviando(false)
-    }
+    const cuerpo = { monto_clp: valor, medio }
+
+    await ejecutarEscritura<{ pago_id: number }>(
+      () => api.registrarPago(deuda.venta_id, cuerpo, clave),
+      {
+        metodo: 'POST',
+        ruta: `/api/v1/ventas/${deuda.venta_id}/pagos`,
+        cuerpo,
+        claveIdempotencia: clave,
+        onExito: (r) => {
+          setClaveOperacion(null)
+          setUltimoPago({
+            pagoId: r.pago_id,
+            monto: valor,
+            alias: deuda.alias || 'Anónimo',
+          })
+          setAnulandoPago(false)
+          setErrorPago('')
+          setMotivoPago('Error de cobro')
+          setClavePago(null)
+          setSeleccionada(null)
+          setMonto('')
+          setOk(`Cobraste ${clp(valor)}.`)
+          void cargar(1)
+        },
+        onError: (ex) => {
+          setError(ex instanceof HttpError ? ex.message : 'No pude registrar el pago.')
+        },
+      }
+    )
+
+    setEnviando(false)
   }
 
   async function anularPago() {
@@ -185,22 +186,29 @@ export function Cobrar() {
     setErrorPago('')
     const clave = clavePago ?? crypto.randomUUID()
     setClavePago(clave)
-    try {
-      await api.anular(
-        'pago', ultimoPago.pagoId, motivoPago.trim(), clave)
-      setClavePago(null)
-      setUltimoPago(null)
-      setAnulandoPago(false)
-      setMotivoPago('Error de cobro')
-      setOk('Pago anulado. La deuda volvió a la lista.')
-      await cargar(1)
-    } catch (ex) {
-      setErrorPago(
-        ex instanceof HttpError ? ex.message : 'No pude anular el pago.',
-      )
-    } finally {
-      setAnulando(false)
-    }
+
+    await ejecutarEscritura<unknown>(
+      () => api.anular('pago', ultimoPago.pagoId, motivoPago.trim(), clave),
+      {
+        metodo: 'POST',
+        ruta: `/api/v1/movimientos/pago/${ultimoPago.pagoId}/anular`,
+        cuerpo: { motivo: motivoPago.trim() },
+        claveIdempotencia: clave,
+        onExito: () => {
+          setClavePago(null)
+          setUltimoPago(null)
+          setAnulandoPago(false)
+          setMotivoPago('Error de cobro')
+          setOk('Pago anulado. La deuda volvió a la lista.')
+          void cargar(1)
+        },
+        onError: (ex) => {
+          setErrorPago(ex instanceof HttpError ? ex.message : 'No pude anular el pago.')
+        },
+      }
+    )
+
+    setAnulando(false)
   }
 
   if (error && deudas.length === 0 && !cargando) {

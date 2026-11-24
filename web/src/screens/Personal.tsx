@@ -7,10 +7,12 @@ import {
   CampoTexto,
   SelectorFecha,
 } from '../components/Campo'
+import { ChipSelector } from '../components/ChipSelector'
 import { Icono } from '../components/Icono'
 import { clp } from '../formato'
 import { getHoyNegocio } from '../tiempo'
 import type { MovimientoCreado } from '../types'
+import { ejecutarEscritura } from '../offlineQueue'
 
 const GASTOS = [
   { valor: 'comida', etiqueta: 'Comida' },
@@ -69,35 +71,63 @@ export function Personal() {
     setError('')
     const clave = claveOperacion ?? crypto.randomUUID()
     setClaveOperacion(clave)
-    try {
-      const r = tipo === 'gasto'
-        ? await api.crearGastoPersonal({
-          categoria,
-          categoria_detalle: categoria === 'otro'
-            ? categoriaNombre.trim()
-            : undefined,
-          monto_clp: montoNumero,
-          fecha,
-          nota: nota.trim() || undefined,
-        }, clave)
-        : await api.crearIngreso({
-          tipo: categoria,
-          categoria_detalle: categoria === 'otro'
-            ? categoriaNombre.trim()
-            : undefined,
-          monto_clp: montoNumero,
-          fecha,
-          nota: nota.trim() || undefined,
-        }, clave)
-      setClaveOperacion(null)
-      setResultado(r)
-    } catch (ex) {
-      setError(
-        ex instanceof HttpError ? ex.message : 'No pude guardar el movimiento.',
+
+    const esGasto = tipo === 'gasto'
+    const ruta = esGasto ? '/api/v1/personal/gastos' : '/api/v1/personal/ingresos'
+
+    if (esGasto) {
+      const cuerpo = {
+        categoria,
+        categoria_detalle: categoria === 'otro' ? categoriaNombre.trim() : undefined,
+        monto_clp: montoNumero,
+        fecha,
+        nota: nota.trim() || undefined,
+      }
+
+      await ejecutarEscritura<MovimientoCreado>(
+        () => api.crearGastoPersonal(cuerpo, clave),
+        {
+          metodo: 'POST',
+          ruta,
+          cuerpo,
+          claveIdempotencia: clave,
+          onExito: (r) => {
+            setClaveOperacion(null)
+            setResultado(r)
+          },
+          onError: (ex) => {
+            setError(ex instanceof HttpError ? ex.message : 'No pude guardar el movimiento.')
+          },
+        }
       )
-    } finally {
-      setGuardando(false)
+    } else {
+      const cuerpo = {
+        tipo: categoria,
+        categoria_detalle: categoria === 'otro' ? categoriaNombre.trim() : undefined,
+        monto_clp: montoNumero,
+        fecha,
+        nota: nota.trim() || undefined,
+      }
+
+      await ejecutarEscritura<MovimientoCreado>(
+        () => api.crearIngreso(cuerpo, clave),
+        {
+          metodo: 'POST',
+          ruta,
+          cuerpo,
+          claveIdempotencia: clave,
+          onExito: (r) => {
+            setClaveOperacion(null)
+            setResultado(r)
+          },
+          onError: (ex) => {
+            setError(ex instanceof HttpError ? ex.message : 'No pude guardar el movimiento.')
+          },
+        }
+      )
     }
+
+    setGuardando(false)
   }
 
   function otro() {
@@ -173,39 +203,29 @@ export function Personal() {
         Esto no toca la caja del negocio. Es plata tuya.
       </p>
 
-      <div className="mt-5 grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          className={`chip ${tipo === 'gasto' ? 'chip-activo' : ''}`}
-          onClick={() => cambiarTipo('gasto')}
-        >
-          Gasto
-        </button>
-        <button
-          type="button"
-          className={`chip ${tipo === 'ingreso' ? 'chip-activo' : ''}`}
-          onClick={() => cambiarTipo('ingreso')}
-        >
-          Ingreso
-        </button>
+      <div className="mt-5 flex gap-2">
+        <ChipSelector<'gasto' | 'ingreso'>
+          items={[
+            { value: 'gasto', label: 'Gasto' },
+            { value: 'ingreso', label: 'Ingreso' },
+          ]}
+          selected={tipo}
+          onSelect={(valor) => cambiarTipo(valor)}
+        />
       </div>
 
       <p className="etiqueta mt-5 mb-2">Categoría</p>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {categorias.map((c) => (
-          <button
-            key={c.valor}
-            type="button"
-            className={`chip ${categoria === c.valor ? 'chip-activo' : ''}`}
-            onClick={() => {
-              setCategoria(c.valor)
-              setClaveOperacion(null)
-            }}
-          >
-            {c.etiqueta}
-          </button>
-        ))}
-      </div>
+      <ChipSelector
+        items={categorias.map((c) => ({
+          value: c.valor,
+          label: c.etiqueta,
+        }))}
+        selected={categoria}
+        onSelect={(valor) => {
+          setCategoria(valor)
+          setClaveOperacion(null)
+        }}
+      />
 
       {categoria === 'otro' && (
         <CampoTexto

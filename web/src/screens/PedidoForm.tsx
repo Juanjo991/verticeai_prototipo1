@@ -16,6 +16,7 @@ import type {
   Cliente,
   PedidoGuardado,
 } from '../types'
+import { ejecutarEscritura } from '../offlineQueue'
 
 const CHIPS = [100, 200, 300, 500, 1000]
 
@@ -126,30 +127,52 @@ export function PedidoForm() {
     setError('')
     const clave = claveOperacion ?? crypto.randomUUID()
     setClaveOperacion(clave)
-    try {
-      const r = editando
-        ? await api.editarPedido(pedidoId, {
-          persona_id: personaId,
-          gramos: gramosNumero,
-          monto_clp: montoNumero,
-          fecha_entrega: fechaEntrega || undefined,
-          sin_fecha: !fechaEntrega,
-        }, clave)
-        : await api.crearPedido({
-          persona_id: personaId,
-          gramos: gramosNumero,
-          monto_clp: montoNumero,
-          fecha_entrega: fechaEntrega || undefined,
-        }, clave)
-      setClaveOperacion(null)
-      setResultado(r)
-    } catch (ex) {
-      setError(
-        ex instanceof HttpError ? ex.message : 'No pude guardar el pedido.',
-      )
-    } finally {
-      setGuardando(false)
+
+    const cuerpo = {
+      persona_id: personaId,
+      gramos: gramosNumero,
+      monto_clp: montoNumero,
+      fecha_entrega: fechaEntrega || undefined,
+      sin_fecha: !fechaEntrega,
     }
+
+    if (editando) {
+      await ejecutarEscritura<PedidoGuardado>(
+        () => api.editarPedido(pedidoId, cuerpo, clave),
+        {
+          metodo: 'PATCH',
+          ruta: `/api/v1/pedidos/${pedidoId}`,
+          cuerpo,
+          claveIdempotencia: clave,
+          onExito: (r) => {
+            setClaveOperacion(null)
+            setResultado(r)
+          },
+          onError: (ex) => {
+            setError(ex instanceof HttpError ? ex.message : 'No pude guardar el pedido.')
+          },
+        }
+      )
+    } else {
+      await ejecutarEscritura<PedidoGuardado>(
+        () => api.crearPedido(cuerpo, clave),
+        {
+          metodo: 'POST',
+          ruta: '/api/v1/pedidos',
+          cuerpo,
+          claveIdempotencia: clave,
+          onExito: (r) => {
+            setClaveOperacion(null)
+            setResultado(r)
+          },
+          onError: (ex) => {
+            setError(ex instanceof HttpError ? ex.message : 'No pude guardar el pedido.')
+          },
+        }
+      )
+    }
+
+    setGuardando(false)
   }
 
   if (cargando) {
