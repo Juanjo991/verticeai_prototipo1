@@ -21,6 +21,32 @@ const MOTIVOS_TRANSFERENCIA: Record<string, string> = {
 
 const SUGERENCIAS = ['Error de tipeo', 'Duplicada', 'Devolución']
 
+const FORMAS_PAGO: Record<string, string> = {
+  efectivo: 'Efectivo',
+  transferencia: 'Transferencia',
+  fiado: 'Fiado',
+}
+
+const ESTADOS: Record<string, string> = {
+  borrador: 'Borrador',
+  confirmada: 'Confirmada',
+  anulada: 'Anulada',
+}
+
+const CUENTAS: Record<string, string> = {
+  empresa: 'Negocio',
+  bolsillo: 'Bolsillo',
+  ahorro: 'Ahorro',
+}
+
+const traducir = (
+  mapa: Record<string, string>,
+  valor: string | null | undefined,
+): string => {
+  if (!valor) return '—'
+  return mapa[valor] ?? valor
+}
+
 type Fila = [string, string]
 
 function filas(m: MovimientoDetalle, tipo: string): Fila[] {
@@ -29,11 +55,11 @@ function filas(m: MovimientoDetalle, tipo: string): Fila[] {
       ['Cliente', m.alias || 'Anónimo'],
       ['Gramos', gramos(m.gramos)],
       ['Monto', clp(m.monto_clp)],
-      ['Forma de pago', m.forma_pago || '—'],
-      ['Estado', m.estado || '—'],
+      ['Forma de pago', traducir(FORMAS_PAGO, m.forma_pago)],
+      ['Estado', traducir(ESTADOS, m.estado)],
       ['Número del mes', m.numero_mes ? String(m.numero_mes) : '—'],
       ['Pagado', clp(m.pagado)],
-      ['Saldo', clp(m.saldo)],
+      ['Saldo', m.estado === 'anulada' ? '—' : clp(m.saldo)],
     ]
   }
   if (tipo === 'compra') {
@@ -46,21 +72,26 @@ function filas(m: MovimientoDetalle, tipo: string): Fila[] {
   }
   if (tipo === 'gasto' || tipo === 'gasto_personal') {
     return [
-      ['Categoría', m.categoria || '—'],
+      ['Categoría', m.categoria_detalle || m.categoria || '—'],
       ['Monto', clp(m.monto_clp)],
       ['Nota', m.nota || '—'],
     ]
   }
   if (tipo === 'ingreso') {
     return [
-      ['Tipo', m.tipo || '—'],
+      ['Tipo', m.categoria_detalle || m.tipo || '—'],
       ['Monto', clp(m.monto_clp)],
       ['Nota', m.nota || '—'],
     ]
   }
   if (tipo === 'ajuste') {
+    const tipoAjuste = m.tipo === 'faltante'
+      ? 'Salida de stock'
+      : m.tipo === 'sobrante'
+        ? 'Entrada de stock'
+        : (m.tipo || '—')
     return [
-      ['Tipo', m.tipo || '—'],
+      ['Tipo', tipoAjuste],
       ['Gramos', gramos(m.gramos)],
       ['Valor al costo', clp(m.costo_total_clp)],
       ['Motivo', m.motivo || '—'],
@@ -68,8 +99,8 @@ function filas(m: MovimientoDetalle, tipo: string): Fila[] {
   }
   if (tipo === 'transferencia') {
     return [
-      ['Desde', m.desde || '—'],
-      ['Hacia', m.hacia || '—'],
+      ['Desde', traducir(CUENTAS, m.desde)],
+      ['Hacia', traducir(CUENTAS, m.hacia)],
       ['Monto', clp(m.monto_clp)],
       ['Motivo', MOTIVOS_TRANSFERENCIA[m.motivo || ''] || m.motivo || '—'],
       ['Nota', m.nota || '—'],
@@ -155,9 +186,15 @@ export function MovimientoDetalle() {
   useEffect(() => {
     if (pagoSeleccionado === null) return
     const t = window.setTimeout(() => {
+      const sinMovimiento = window.matchMedia(
+        '(prefers-reduced-motion: reduce)',
+      ).matches
       document
         .getElementById(`motivo-pago-${pagoSeleccionado}`)
-        ?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        ?.scrollIntoView({
+          block: 'center',
+          behavior: sinMovimiento ? 'auto' : 'smooth',
+        })
     }, 60)
     return () => window.clearTimeout(t)
   }, [pagoSeleccionado])
@@ -206,6 +243,10 @@ export function MovimientoDetalle() {
       setAdvertencias(r.advertencias)
       setMotivo('')
       setClaveOperacion(null)
+      // El estado y los pagos cambiaron: se vuelven a leer para que la
+      // pantalla no quede mostrando "confirmada" ni un pago activo.
+      recargarMovimiento()
+      recargarPagos()
     } catch (ex) {
       setErrorAnular(
         ex instanceof HttpError ? ex.message : 'No pude anular el movimiento.',
@@ -325,7 +366,8 @@ export function MovimientoDetalle() {
                     <div className="fila">
                       <div>
                         <p className="text-sm font-semibold">
-                          {clp(p.monto_clp)} · {p.medio || '—'}
+                          {clp(p.monto_clp)} ·{' '}
+                          {traducir(FORMAS_PAGO, p.medio)}
                         </p>
                         <p className="text-xs text-[var(--tinta-suave)]">
                           {fechaCorta(p.fecha)}

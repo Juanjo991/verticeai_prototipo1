@@ -15,6 +15,11 @@ def panel(n: Nucleo = Depends(get_nucleo)):
     return consultas.panel(n)
 
 
+@router.get("/config")
+def config(n: Nucleo = Depends(get_nucleo)):
+    return consultas.config(n)
+
+
 @router.get("/apertura")
 def apertura(n: Nucleo = Depends(get_nucleo)):
     datos = n.leer_apertura()
@@ -38,6 +43,21 @@ def cuenta(cuenta: str, n: Nucleo = Depends(get_nucleo)):
             status_code=404,
             detail={"codigo": "no_encontrado", "mensaje": "Cuenta desconocida"})
     return {"cuenta": cuenta, "saldo_clp": n.saldo_cuenta(cuenta)}
+
+
+@router.get("/cuentas/{cuenta}/resumen")
+def cuenta_resumen(cuenta: str, meses: int = Query(6, ge=1, le=24),
+                   n: Nucleo = Depends(get_nucleo)):
+    if cuenta not in ("empresa", "bolsillo", "ahorro"):
+        raise HTTPException(
+            status_code=404,
+            detail={"codigo": "no_encontrado", "mensaje": "Cuenta desconocida"})
+    datos = consultas.billetera(n, cuenta, meses)
+    if not datos:
+        raise HTTPException(
+            status_code=404,
+            detail={"codigo": "no_encontrado", "mensaje": "Cuenta desconocida"})
+    return datos
 
 
 @router.get("/movimientos")
@@ -77,8 +97,9 @@ def cliente(persona_id: int, n: Nucleo = Depends(get_nucleo)):
 
 @router.get("/deudas")
 def deudas(pagina: int = Query(1, ge=1),
+           persona_id: int | None = Query(None, ge=1),
            n: Nucleo = Depends(get_nucleo)):
-    return consultas.deudas(n, pagina)
+    return consultas.deudas(n, pagina, persona_id)
 
 
 @router.get("/pedidos")

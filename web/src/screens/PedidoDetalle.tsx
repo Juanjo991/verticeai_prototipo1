@@ -129,7 +129,7 @@ export function PedidoDetalle() {
             <span className="num">{clp(confirmada.margen_clp)}</span>
           </div>
           <div className="fila mt-2">
-            <span className="etiqueta">Stock después</span>
+            <span className="etiqueta">Stock actualizado</span>
             <span className="num">{gramos(confirmada.stock_despues_gramos)}</span>
           </div>
         </div>
@@ -303,12 +303,14 @@ export function PedidoDetalle() {
           </p>
 
           <p className="etiqueta mt-4 mb-2">Pago</p>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {PAGOS.map((p) => (
               <button
                 key={p.valor}
                 type="button"
-                className={`chip ${pago === p.valor ? 'chip-activo' : ''}`}
+                className={`chip text-sm ${
+                  p.valor === 'fiado' ? 'col-span-2 sm:col-span-1' : ''
+                } ${pago === p.valor ? 'chip-activo' : ''}`}
                 onClick={() => {
                   setPago(p.valor)
                   setClaveOperacion(null)

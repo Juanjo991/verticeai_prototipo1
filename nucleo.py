@@ -15,7 +15,7 @@ import os
 import sqlite3
 import unicodedata
 from contextlib import contextmanager
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -34,11 +34,21 @@ ORIGENES = (None, "universidad", "amigo", "otro")
 FORMAS_PAGO = ("efectivo", "transferencia", "fiado")
 MEDIOS_PAGO = ("efectivo", "transferencia")
 CATEGORIAS_GASTO = ("transporte", "packaging", "otro")
-CATEGORIAS_PERSONAL = ("comida", "transporte", "ocio", "salud", "ropa", "otro")
+# El transporte y el combustible van como gasto del negocio, aunque el viaje
+# sea personal: el vehículo está al servicio del negocio.
+CATEGORIAS_PERSONAL = ("comida", "ocio", "salud", "ropa", "otro")
+MAX_CATEGORIA_GASTO = 40
 TIPOS_INGRESO = ("trabajo", "regalo", "otro")
 TIPOS_AJUSTE = ("faltante", "sobrante")
 TIPOS_DISTRIBUCION = ("retiro", "ahorro")
 CUENTAS = ("empresa", "bolsillo", "ahorro")
+
+# Configuración que el dueño puede editar desde Ajustes. La lista es cerrada:
+# el resto de las claves se cambia con la base o con una migración.
+CLAVES_CONFIG_EDITABLES = {
+    "precio_referencia_gramo": (1, 10_000_000),
+    "stock_minimo_g": (0, 1_000_000),
+}
 
 # Lo mínimo que la API necesita para operar. Si falta algo de esto, el
 # healthcheck responde 503 en vez de dejar pasar una base incompleta.
@@ -46,16 +56,17 @@ TABLAS_REQUERIDAS = (
     "config", "_migraciones", "operaciones_idempotentes", "cuentas",
     "transferencias", "aperturas", "apertura_saldos", "apertura_stock",
     "personas", "ventas", "pagos", "compras", "gastos",
-    "gastos_personales", "ingresos", "ajustes", "distribuciones",
+    "gastos_personales", "ingresos", "ajustes", "lotes", "consumos_lote",
+    "distribuciones",
 )
 
 VISTAS_REQUERIDAS = (
-    "v_costo_promedio", "v_stock_actual", "v_stock_historico",
-    "v_stock_promedio", "v_ventas_mensuales", "v_ganancia_mensual",
-    "v_caja_mensual", "v_por_cobrar", "v_resumen_cliente",
-    "v_movimientos_cuenta", "v_saldos_cuenta", "v_flujo_cuenta_mensual",
-    "v_capital_aportado", "v_utilidad_retenida", "v_cuadre",
-    "v_donde_esta_la_plata", "v_pedidos",
+    "v_lotes_restantes", "v_costo_promedio", "v_stock_actual",
+    "v_stock_historico", "v_stock_promedio", "v_ventas_mensuales",
+    "v_ganancia_mensual", "v_caja_mensual", "v_por_cobrar",
+    "v_resumen_cliente", "v_movimientos_cuenta", "v_saldos_cuenta",
+    "v_flujo_cuenta_mensual", "v_capital_aportado", "v_utilidad_retenida",
+    "v_cuadre", "v_donde_esta_la_plata", "v_pedidos",
 )
 MOTIVOS_TRANSFERENCIA = {
     "empresa->bolsillo": ("retiro_ganancia", "devolucion_inversion", "otro_retiro"),
@@ -140,6 +151,41 @@ class Nucleo:
             if self._cfg(clave) is None:
                 raise ValueError(f"Falta config.{clave}")
             self._cfg_int(clave)
+
+    def actualizar_config(self, valores):
+        """Cambia solo las claves editables y devuelve los valores guardados.
+
+        No reescribe ventas ni movimientos: el precio nuevo vale para las
+        próximas ventas y para valorizar el stock actual.
+        """
+        if not isinstance(valores, dict) or not valores:
+            return self._error("No hay cambios para guardar", VALIDACION)
+
+        limpios = {}
+        for clave, valor in valores.items():
+            if clave not in CLAVES_CONFIG_EDITABLES:
+                return self._error(
+                    f"Configuración no editable: {clave}", VALIDACION)
+            if isinstance(valor, bool) or not isinstance(valor, int):
+                return self._error(
+                    f"config.{clave} tiene que ser un número entero",
+                    VALIDACION)
+            minimo, maximo = CLAVES_CONFIG_EDITABLES[clave]
+            if not minimo <= valor <= maximo:
+                return self._error(
+                    f"config.{clave} tiene que estar entre {minimo} y {maximo}",
+                    VALIDACION)
+            if self._cfg(clave) is None:
+                return self._error(f"Falta config.{clave}", INTERNO)
+            limpios[clave] = valor
+
+        with self._transaccion():
+            for clave, valor in limpios.items():
+                self.c.execute(
+                    "UPDATE config SET valor = ? WHERE clave = ?",
+                    (str(valor), clave),
+                )
+        return {"ok": True, "config": limpios}
 
     def salud(self):
         """Comprueba que la base y el esquema estén listos para operar.
@@ -412,6 +458,7 @@ class Nucleo:
                     "confirmada_en = excluded.confirmada_en",
                     (self.hoy(), estado, faltantes_json, self.ahora(),
                      confirmada_en))
+                self._sincronizar_lote_apertura(gramos, costo)
         except sqlite3.IntegrityError as ex:
             return self._error_sql(ex)
 
@@ -473,6 +520,126 @@ class Nucleo:
         return None
 
     # ------------------------------------------------------------------
+    # Lotes: el costo de una venta sale de los gramos que consume
+    # ------------------------------------------------------------------
+    def _lotes_disponibles(self):
+        return self.c.execute(
+            "SELECT id, fecha, prioridad, gramos_restantes, costo_restante_clp "
+            "FROM v_lotes_restantes WHERE gramos_restantes > 0 "
+            "ORDER BY fecha, prioridad, id"
+        ).fetchall()
+
+    def _costo_fifo(self, gramos):
+        """Costo de `gramos` consumiendo lotes del más antiguo al más nuevo.
+
+        Devuelve (costo_total, detalle). El detalle trae un diccionario por
+        lote con lote_id, gramos y costo. Si la venta supera el stock, el
+        excedente se cuelga del último lote con stock (o del último lote)
+        para que el stock quede negativo y no se invente un costo.
+        """
+        restante = int(gramos)
+        detalle = []
+        costo_total = 0
+        lotes = self._lotes_disponibles()
+        ultimo = None
+        for lote in lotes:
+            if restante <= 0:
+                break
+            disponible = int(lote["gramos_restantes"])
+            if disponible <= 0:
+                continue
+            toma = min(disponible, restante)
+            if toma == disponible:
+                costo = int(lote["costo_restante_clp"])
+            else:
+                costo = round(int(lote["costo_restante_clp"])
+                              * toma / disponible)
+            detalle.append({"lote_id": int(lote["id"]),
+                            "gramos": toma, "costo": costo})
+            costo_total += costo
+            restante -= toma
+            ultimo = lote
+
+        if restante > 0:
+            if ultimo is not None:
+                base = ultimo
+                costo_unitario = round(
+                    int(ultimo["costo_restante_clp"])
+                    / int(ultimo["gramos_restantes"]))
+            else:
+                base = self.c.execute(
+                    "SELECT id FROM lotes "
+                    "ORDER BY fecha DESC, prioridad DESC, id DESC LIMIT 1"
+                ).fetchone()
+                costo_unitario = self.costo_promedio()
+            costo = restante * costo_unitario
+            if base is not None:
+                detalle.append({"lote_id": int(base["id"]),
+                                "gramos": restante, "costo": costo})
+            costo_total += costo
+
+        return costo_total, detalle
+
+    def _costo_reposicion(self):
+        """Costo por gramo para valorar un sobrante.
+
+        Usa el costo del lote más antiguo con stock (el próximo que se
+        vendería). Si no hay stock, el costo del último lote conocido.
+        """
+        fila = self.c.execute(
+            "SELECT gramos_restantes, costo_restante_clp "
+            "FROM v_lotes_restantes WHERE gramos_restantes > 0 "
+            "ORDER BY fecha, prioridad, id LIMIT 1"
+        ).fetchone()
+        if fila:
+            return round(int(fila["costo_restante_clp"])
+                         / int(fila["gramos_restantes"]))
+        fila = self.c.execute(
+            "SELECT gramos, costo_total_clp FROM lotes "
+            "ORDER BY fecha DESC, prioridad DESC, id DESC LIMIT 1"
+        ).fetchone()
+        if fila and int(fila["gramos"]) > 0:
+            return round(int(fila["costo_total_clp"]) / int(fila["gramos"]))
+        return 0
+
+    def _insertar_consumos(self, detalle, venta_id=None, ajuste_id=None):
+        for parte in detalle:
+            self.c.execute(
+                "INSERT INTO consumos_lote "
+                "(lote_id, venta_id, ajuste_id, gramos, costo_clp, creado_en) "
+                "VALUES (?,?,?,?,?,?)",
+                (parte["lote_id"], venta_id, ajuste_id, parte["gramos"],
+                 parte["costo"], self.ahora()))
+
+    def _consumos_activos_de_lote(self, origen, origen_id):
+        return self.c.execute(
+            "SELECT 1 FROM consumos_lote c JOIN lotes l ON l.id = c.lote_id "
+            "WHERE l.origen = ? AND l.origen_id = ? AND ("
+            "  (c.venta_id IS NOT NULL AND EXISTS ("
+            "     SELECT 1 FROM ventas v WHERE v.id = c.venta_id "
+            "     AND v.estado = 'confirmada'))"
+            "  OR (c.ajuste_id IS NOT NULL AND EXISTS ("
+            "     SELECT 1 FROM ajustes a WHERE a.id = c.ajuste_id "
+            "     AND a.anulada_en IS NULL))"
+            ") LIMIT 1",
+            (origen, origen_id),
+        ).fetchone() is not None
+
+    def _sincronizar_lote_apertura(self, gramos, costo):
+        fecha = self.c.execute(
+            "SELECT fecha FROM aperturas WHERE id = 1").fetchone()
+        if not fecha:
+            return
+        self.c.execute(
+            "INSERT INTO lotes "
+            "(origen, origen_id, fecha, prioridad, gramos, costo_total_clp, creado_en) "
+            "VALUES ('apertura', 1, ?, 0, ?, ?, ?) "
+            "ON CONFLICT(origen, origen_id) DO UPDATE SET "
+            "fecha = excluded.fecha, gramos = excluded.gramos, "
+            "costo_total_clp = excluded.costo_total_clp",
+            (fecha["fecha"], gramos, costo, self.ahora()))
+
+    # ------------------------------------------------------------------
     # Idempotencia de la API
     # ------------------------------------------------------------------
     def idempotencia_buscar(self, clave):
@@ -531,7 +698,7 @@ class Nucleo:
             "SELECT * FROM ventas WHERE id = ?", (venta_id,)
         ).fetchone()
 
-    def _anular(self, tabla, registro_id, motivo):
+    def _anular(self, tabla, registro_id, motivo, compensacion=None):
         if tabla not in TABLAS_ANULABLES:
             return self._error(f"Tabla no anulable: {tabla}", INTERNO)
         motivo = (motivo or "").strip()
@@ -573,6 +740,8 @@ class Nucleo:
                 )
                 if cur.rowcount == 0:
                     raise ValueError("cambió mientras se anulaba")
+                if compensacion is not None:
+                    compensacion()
         except ValueError:
             return self._error("El movimiento cambió mientras se anulaba",
                                CONFLICTO)
@@ -740,12 +909,8 @@ class Nucleo:
     # ------------------------------------------------------------------
     # Ventas
     # ------------------------------------------------------------------
-    def calcular_venta(self, gramos, monto=None):
-        """Calcula una venta sin escribir nada.
-
-        Es la misma cuenta que usa el guardado, para que la confirmación del
-        bot y lo que se escribe no puedan diferir.
-        """
+    def _calcular_venta(self, gramos, monto=None):
+        """La cuenta interna de una venta, con el detalle de lotes."""
         try:
             gramos = int(gramos)
         except (TypeError, ValueError):
@@ -766,8 +931,8 @@ class Nucleo:
         if monto < 0:
             return self._error("El monto no puede ser negativo", VALIDACION)
 
-        costo_gramo = self.costo_promedio()
-        costo_total = gramos * costo_gramo
+        costo_total, detalle = self._costo_fifo(gramos)
+        costo_gramo = round(costo_total / gramos) if gramos else 0
         stock = self.stock()["gramos"]
         return {
             "ok": True,
@@ -780,8 +945,16 @@ class Nucleo:
             "stock_gramos": stock,
             "stock_despues_gramos": stock - gramos,
             "excede_stock": gramos > stock,
-            "hay_costo": costo_gramo > 0,
+            "hay_costo": costo_total > 0,
+            "detalle": detalle,
         }
+
+    def calcular_venta(self, gramos, monto=None):
+        """Calcula una venta sin escribir nada, sin el detalle interno."""
+        resultado = self._calcular_venta(gramos, monto)
+        if resultado.get("ok"):
+            resultado.pop("detalle", None)
+        return resultado
 
     def registrar_venta(self, persona_id=None, gramos=None, monto=None,
                         fecha=None, forma_pago="efectivo",
@@ -810,9 +983,19 @@ class Nucleo:
         calc = self.calcular_venta(gramos, monto)
         if not calc["ok"]:
             return calc
+        if estado == "confirmada" and calc["monto_clp"] <= 0:
+            return self._error(
+                "Una venta de $0 no existe: usa Ajuste para un regalo o "
+                "consumo propio.", VALIDACION)
 
         try:
             with self._transaccion():
+                # Se recalcula dentro del lock: el costo se congela con los
+                # lotes que realmente se consumen en este instante.
+                calc = self._calcular_venta(gramos, monto)
+                if not calc["ok"]:
+                    return calc
+                detalle = calc.pop("detalle", [])
                 numero = (self._siguiente_numero_mes(fecha)
                           if estado == "confirmada" else None)
                 cur = self.c.execute(
@@ -825,6 +1008,8 @@ class Nucleo:
                      numero, self.ahora()),
                 )
                 venta_id = cur.lastrowid
+                if estado == "confirmada":
+                    self._insertar_consumos(detalle, venta_id=venta_id)
                 if estado == "confirmada" and forma_pago != "fiado" and calc["monto_clp"] > 0:
                     self.c.execute(
                         "INSERT INTO pagos (venta_id, fecha, monto_clp, medio, creado_en) "
@@ -949,6 +1134,11 @@ class Nucleo:
         if not self._fecha_valida(fecha):
             return self._error(f"Fecha inválida: {fecha}", VALIDACION)
 
+        if v["monto_clp"] <= 0:
+            return self._error(
+                "Una venta de $0 no existe: usa Ajuste para un regalo o "
+                "consumo propio.", VALIDACION)
+
         # El costo se congela al confirmar, no al anotar el pedido.
         calc = self.calcular_venta(v["gramos"], v["monto_clp"])
         if not calc["ok"]:
@@ -956,6 +1146,10 @@ class Nucleo:
 
         try:
             with self._transaccion():
+                calc = self._calcular_venta(v["gramos"], v["monto_clp"])
+                if not calc["ok"]:
+                    return calc
+                detalle = calc.pop("detalle", [])
                 numero = self._siguiente_numero_mes(fecha)
                 self.c.execute(
                     "UPDATE ventas SET fecha = ?, estado = 'confirmada', "
@@ -964,6 +1158,7 @@ class Nucleo:
                     (fecha, calc["costo_total_clp"], forma_pago, numero,
                      self.ahora(), venta_id),
                 )
+                self._insertar_consumos(detalle, venta_id=venta_id)
                 if forma_pago != "fiado" and v["monto_clp"] > 0:
                     self.c.execute(
                         "INSERT INTO pagos (venta_id, fecha, monto_clp, medio, creado_en) "
@@ -994,6 +1189,18 @@ class Nucleo:
                     "actualizada_en = ? WHERE id = ?",
                     (motivo, self.ahora(), venta_id),
                 )
+                # Una venta anterior a la migración no tiene consumos de lote:
+                # se devuelve su stock con un lote de compensación.
+                if v["estado"] == "confirmada" and not self.c.execute(
+                        "SELECT 1 FROM consumos_lote WHERE venta_id = ?",
+                        (venta_id,)).fetchone():
+                    self.c.execute(
+                        "INSERT INTO lotes "
+                        "(origen, origen_id, fecha, prioridad, gramos, "
+                        " costo_total_clp, creado_en) "
+                        "VALUES ('anulacion_venta', ?, ?, 0, ?, ?, ?)",
+                        (venta_id, self.hoy(), int(v["gramos"]),
+                         int(v["costo_total_clp"]), self.ahora()))
         except sqlite3.IntegrityError as ex:
             return self._error_sql(ex)
 
@@ -1014,7 +1221,9 @@ class Nucleo:
         if not fila:
             return None
         datos = dict(fila)
-        datos["saldo"] = datos["monto_clp"] - datos["pagado"]
+        datos["saldo"] = (
+            datos["monto_clp"] - datos["pagado"]
+            if datos["estado"] == "confirmada" else 0)
         return datos
 
     def pedidos(self, pagina=1, por_pagina=6):
@@ -1131,18 +1340,28 @@ class Nucleo:
         ).fetchall()
         return [dict(fila) for fila in filas]
 
-    def listar_deudas(self, pagina=1, por_pagina=6):
+    def listar_deudas(self, pagina=1, por_pagina=6, persona_id=None):
         pagina = max(1, int(pagina))
+        filtro = ""
+        params = []
+        if persona_id is not None:
+            filtro = " WHERE persona_id = ?"
+            params.append(int(persona_id))
         total = self.c.execute(
-            "SELECT COUNT(*) FROM v_por_cobrar"
+            f"SELECT COUNT(*) FROM v_por_cobrar{filtro}", params
         ).fetchone()[0]
+        total_clp = int(self.c.execute(
+            f"SELECT COALESCE(SUM(saldo), 0) FROM v_por_cobrar{filtro}",
+            params,
+        ).fetchone()[0])
         filas = self.c.execute(
-            "SELECT * FROM v_por_cobrar ORDER BY fecha LIMIT ? OFFSET ?",
-            (por_pagina, (pagina - 1) * por_pagina),
+            f"SELECT * FROM v_por_cobrar{filtro} ORDER BY fecha LIMIT ? OFFSET ?",
+            params + [por_pagina, (pagina - 1) * por_pagina],
         ).fetchall()
         return {
             "items": [dict(f) for f in filas],
             "total": total,
+            "total_deuda_clp": total_clp,
             "pagina": pagina,
             "paginas": max(1, (total + por_pagina - 1) // por_pagina),
         }
@@ -1153,6 +1372,254 @@ class Nucleo:
         ).fetchone()[0]
 
     # ------------------------------------------------------------------
+    # Billeteras: el resumen de una cuenta para su página
+    # ------------------------------------------------------------------
+    def flujo_mes(self, periodo=None):
+        periodo = periodo or self.hoy()[:7]
+        base = {"empresa": 0, "bolsillo": 0, "ahorro": 0}
+        for fila in self.c.execute(
+                "SELECT cuenta, COALESCE(neto_clp, 0) AS neto "
+                "FROM v_flujo_cuenta_mensual WHERE periodo = ?",
+                (periodo,)):
+            if fila["cuenta"] in base:
+                base[fila["cuenta"]] = int(fila["neto"])
+        return base
+
+    def _ultimos_periodos(self, meses=6):
+        hoy = self.hoy()
+        anio, mes = int(hoy[:4]), int(hoy[5:7])
+        periodos = []
+        for i in range(meses - 1, -1, -1):
+            m = mes - i
+            a = anio
+            while m <= 0:
+                m += 12
+                a -= 1
+            periodos.append(f"{a:04d}-{m:02d}")
+        return periodos
+
+    def serie_negocio(self, meses=6):
+        """Ventas, costo, gastos y ganancia de los últimos meses."""
+        meses = max(1, min(int(meses), 24))
+        periodos = self._ultimos_periodos(meses)
+        filas = {
+            fila["periodo"]: fila for fila in self.c.execute(
+                "SELECT periodo, ventas, gramos, monto, costo, gastos, "
+                "merma, ganancia FROM v_ganancia_mensual")
+        }
+        serie = []
+        for periodo in periodos:
+            fila = filas.get(periodo)
+            monto = int(fila["monto"]) if fila else 0
+            ganancia = int(fila["ganancia"]) if fila else 0
+            serie.append({
+                "periodo": periodo,
+                "ventas": int(fila["ventas"]) if fila else 0,
+                "gramos": int(fila["gramos"]) if fila else 0,
+                "monto": monto,
+                "costo": int(fila["costo"]) if fila else 0,
+                "gastos": int(fila["gastos"]) if fila else 0,
+                "merma": int(fila["merma"]) if fila else 0,
+                "ganancia": ganancia,
+                "margen_pct": round(100 * ganancia / monto, 1) if monto else 0,
+            })
+        return serie
+
+    def gastos_categoria(self, periodo=None):
+        periodo = periodo or self.hoy()[:7]
+        return [
+            {"categoria": fila["categoria"],
+             "monto_clp": int(fila["monto_clp"])}
+            for fila in self.c.execute(
+                "SELECT COALESCE(NULLIF(TRIM(categoria_detalle), ''), categoria) "
+                "  AS categoria, SUM(monto_clp) AS monto_clp FROM gastos "
+                "WHERE anulada_en IS NULL AND substr(fecha, 1, 7) = ? "
+                "GROUP BY 1 ORDER BY monto_clp DESC",
+                (periodo,))
+        ]
+
+    def pedidos_pendientes(self):
+        return int(self.c.execute(
+            "SELECT COUNT(*) FROM ventas WHERE estado = 'borrador'"
+        ).fetchone()[0])
+
+    def pedidos_pendientes_clp(self):
+        return int(self.c.execute(
+            "SELECT COALESCE(SUM(monto_clp), 0) FROM ventas "
+            "WHERE estado = 'borrador'"
+        ).fetchone()[0])
+
+    def por_cobrar_pedidos_clp(self):
+        """Parte de la deuda que viene de un pedido confirmado."""
+        return int(self.c.execute(
+            "SELECT COALESCE(SUM(d.saldo), 0) FROM v_por_cobrar d "
+            "JOIN ventas v ON v.id = d.venta_id "
+            "WHERE v.fecha_entrega IS NOT NULL"
+        ).fetchone()[0])
+
+    def clientes_con_deuda(self):
+        return int(self.c.execute(
+            "SELECT COUNT(DISTINCT persona_id) FROM v_por_cobrar"
+        ).fetchone()[0])
+
+    def personal_categorias(self, periodo=None):
+        """Gastos e ingresos personales del mes agrupados por categoría."""
+        periodo = periodo or self.hoy()[:7]
+        gastos = [
+            {"categoria": fila["categoria"],
+             "monto_clp": int(fila["monto_clp"])}
+            for fila in self.c.execute(
+                "SELECT COALESCE(NULLIF(TRIM(categoria_detalle), ''), categoria) "
+                "  AS categoria, SUM(monto_clp) AS monto_clp "
+                "FROM gastos_personales WHERE anulada_en IS NULL "
+                "  AND substr(fecha, 1, 7) = ? GROUP BY 1 "
+                "ORDER BY monto_clp DESC",
+                (periodo,))
+        ]
+        ingresos = [
+            {"categoria": fila["categoria"],
+             "monto_clp": int(fila["monto_clp"])}
+            for fila in self.c.execute(
+                "SELECT COALESCE(NULLIF(TRIM(categoria_detalle), ''), tipo) "
+                "  AS categoria, SUM(monto_clp) AS monto_clp "
+                "FROM ingresos WHERE anulada_en IS NULL "
+                "  AND substr(fecha, 1, 7) = ? GROUP BY 1 "
+                "ORDER BY monto_clp DESC",
+                (periodo,))
+        ]
+        return {"gastos": gastos, "ingresos": ingresos}
+
+    def historial_cliente(self, persona_id, limite=6):
+        """Últimas ventas y pedidos de un cliente, para su ficha."""
+        limite = max(1, min(int(limite), 20))
+        return [
+            dict(fila) for fila in self.c.execute(
+                "SELECT v.id, v.fecha, v.fecha_entrega, v.gramos, v.monto_clp, "
+                "       v.estado, v.forma_pago, "
+                "       COALESCE(SUM(p.monto_clp), 0) AS pagado, "
+                "       v.monto_clp - COALESCE(SUM(p.monto_clp), 0) AS saldo "
+                "FROM ventas v "
+                "LEFT JOIN pagos p ON p.venta_id = v.id AND p.anulada_en IS NULL "
+                "WHERE v.persona_id = ? AND v.estado IN ('borrador', 'confirmada') "
+                "GROUP BY v.id "
+                "ORDER BY v.fecha DESC, v.id DESC LIMIT ?",
+                (persona_id, limite),
+            )
+        ]
+
+    def billetera_resumen(self, cuenta, meses=6):
+        if cuenta not in CUENTAS:
+            return None
+        meses = max(1, min(int(meses), 24))
+        periodos = self._ultimos_periodos(meses)
+        filas = {
+            fila["periodo"]: fila for fila in self.c.execute(
+                "SELECT periodo, entradas_clp, salidas_clp, neto_clp "
+                "FROM v_flujo_cuenta_mensual WHERE cuenta = ?", (cuenta,))
+        }
+        serie = []
+        for periodo in periodos:
+            fila = filas.get(periodo)
+            serie.append({
+                "periodo": periodo,
+                "entradas_clp": int(fila["entradas_clp"]) if fila else 0,
+                "salidas_clp": int(fila["salidas_clp"]) if fila else 0,
+                "neto_clp": int(fila["neto_clp"]) if fila else 0,
+            })
+
+        movimientos = []
+        for fila in self.c.execute(
+                "SELECT signo, monto_clp, fecha, tipo, origen_id "
+                "FROM v_movimientos_cuenta WHERE cuenta = ? "
+                "ORDER BY fecha DESC, origen_id DESC LIMIT 8", (cuenta,)):
+            movimientos.append({
+                "fecha": fila["fecha"],
+                "tipo": fila["tipo"],
+                "signo": int(fila["signo"]),
+                "monto_clp": int(fila["monto_clp"]),
+                "detalle": self._detalle_movimiento_cuenta(fila),
+                "origen_id": int(fila["origen_id"]),
+            })
+
+        resultado = {
+            "cuenta": cuenta,
+            "saldo_clp": self.saldo_cuenta(cuenta),
+            "mes": serie[-1],
+            "serie": serie,
+            "movimientos": movimientos,
+        }
+        if cuenta == "bolsillo":
+            resultado["personal_categorias"] = self.personal_categorias()
+        if cuenta == "empresa":
+            stock = self.stock()
+            referencia = self._cfg_int("precio_referencia_gramo")
+            resultado["empresa"] = {
+                "por_cobrar_clp": self.deudas_total(),
+                "stock_gramos": stock["gramos"],
+                "stock_costo_clp": stock["capital_clp"],
+                "precio_referencia_gramo": referencia,
+                "stock_venta_clp": stock["gramos"] * referencia,
+                "ganancia": self.ganancia(),
+                "caja": self.caja(),
+                "serie_negocio": self.serie_negocio(meses),
+                "gastos_categoria": self.gastos_categoria(),
+                "pedidos_pendientes": self.pedidos_pendientes(),
+                "pedidos_pendientes_clp": self.pedidos_pendientes_clp(),
+                "pedidos_hoy": self.resumen_menu()["pedidos_hoy"],
+                "por_cobrar_pedidos_clp": self.por_cobrar_pedidos_clp(),
+                "clientes_con_deuda": self.clientes_con_deuda(),
+                "dias_stock": self.dias_stock(),
+                "stock_minimo_g": self._cfg_int("stock_minimo_g"),
+                "alerta_stock": self.alerta_stock(),
+            }
+        return resultado
+
+    def _detalle_movimiento_cuenta(self, fila):
+        tipo = fila["tipo"]
+        oid = fila["origen_id"]
+        if tipo == "pago":
+            r = self.c.execute(
+                "SELECT p.alias FROM pagos pa "
+                "LEFT JOIN ventas v ON v.id = pa.venta_id "
+                "LEFT JOIN personas p ON p.id = v.persona_id "
+                "WHERE pa.id = ?", (oid,)).fetchone()
+            return f"Pago · {r['alias']}" if r and r["alias"] else "Pago"
+        if tipo == "compra":
+            r = self.c.execute(
+                "SELECT proveedor FROM compras WHERE id = ?", (oid,)).fetchone()
+            return f"Compra · {r['proveedor']}" if r and r["proveedor"] else "Compra"
+        if tipo == "gasto":
+            r = self.c.execute(
+                "SELECT categoria FROM gastos WHERE id = ?", (oid,)).fetchone()
+            return f"Gasto · {r['categoria']}" if r else "Gasto"
+        if tipo == "gasto_personal":
+            r = self.c.execute(
+                "SELECT categoria FROM gastos_personales WHERE id = ?",
+                (oid,)).fetchone()
+            return (f"Gasto personal · {r['categoria']}" if r
+                    else "Gasto personal")
+        if tipo == "ingreso":
+            r = self.c.execute(
+                "SELECT tipo FROM ingresos WHERE id = ?", (oid,)).fetchone()
+            return f"Ingreso · {r['tipo']}" if r else "Ingreso"
+        if tipo == "transferencia":
+            r = self.c.execute(
+                "SELECT desde, hacia, motivo FROM transferencias WHERE id = ?",
+                (oid,)).fetchone()
+            if not r:
+                return "Transferencia"
+            etiquetas = {
+                "retiro_ganancia": "Retiro a bolsillo",
+                "devolucion_inversion": "Devolución de inversión",
+                "otro_retiro": "Otro retiro",
+                "inversion": "Inversión a empresa",
+                "ahorro": "Ahorro",
+                "desahorro": "Desahorro",
+            }
+            return etiquetas.get(r["motivo"], r["motivo"])
+        return tipo
+
+    # ------------------------------------------------------------------
     # Movimientos: el historial unificado para poder anular lo de ayer
     # ------------------------------------------------------------------
     # Los pagos no aparecen sueltos: viven dentro de su venta, y anular
@@ -1161,36 +1628,47 @@ class Nucleo:
       SELECT 'venta' AS tipo, v.id, v.fecha, v.creada_en AS creado,
              v.monto_clp, v.gramos,
              CASE WHEN v.estado = 'anulada' THEN 1 ELSE 0 END AS anulado,
-             COALESCE(p.alias, 'Anónimo') AS detalle
+             COALESCE(p.alias, 'Anónimo') AS detalle,
+             'empresa' AS cuenta
       FROM ventas v LEFT JOIN personas p ON p.id = v.persona_id
       WHERE v.estado = 'confirmada'
          OR (v.estado = 'anulada' AND v.numero_mes IS NOT NULL)
       UNION ALL
       SELECT 'compra', id, fecha, creado_en, monto_clp, gramos,
              CASE WHEN anulada_en IS NULL THEN 0 ELSE 1 END,
-             COALESCE(proveedor, '')
+             COALESCE(proveedor, ''), 'empresa'
       FROM compras
       UNION ALL
       SELECT 'gasto', id, fecha, creado_en, monto_clp, NULL,
-             CASE WHEN anulada_en IS NULL THEN 0 ELSE 1 END, categoria
+             CASE WHEN anulada_en IS NULL THEN 0 ELSE 1 END,
+             COALESCE(NULLIF(TRIM(categoria_detalle), ''), categoria),
+             'empresa'
       FROM gastos
       UNION ALL
       SELECT 'gasto_personal', id, fecha, creado_en, monto_clp, NULL,
-             CASE WHEN anulada_en IS NULL THEN 0 ELSE 1 END, categoria
+             CASE WHEN anulada_en IS NULL THEN 0 ELSE 1 END,
+             COALESCE(NULLIF(TRIM(categoria_detalle), ''), categoria),
+             'bolsillo'
       FROM gastos_personales
       UNION ALL
       SELECT 'ingreso', id, fecha, creado_en, monto_clp, NULL,
-             CASE WHEN anulada_en IS NULL THEN 0 ELSE 1 END, tipo
+             CASE WHEN anulada_en IS NULL THEN 0 ELSE 1 END,
+             COALESCE(NULLIF(TRIM(categoria_detalle), ''), tipo),
+             'bolsillo'
       FROM ingresos
       UNION ALL
       SELECT 'ajuste', id, fecha, creado_en, NULL, gramos,
              CASE WHEN anulada_en IS NULL THEN 0 ELSE 1 END,
-             tipo || ': ' || COALESCE(motivo, '')
+             CASE WHEN tipo = 'faltante' THEN 'salida'
+                  WHEN tipo = 'sobrante' THEN 'entrada'
+                  ELSE tipo END || ': ' || COALESCE(motivo, ''),
+             'stock'
       FROM ajustes
       UNION ALL
       SELECT 'transferencia', id, fecha, creado_en, monto_clp, NULL,
              CASE WHEN anulada_en IS NULL THEN 0 ELSE 1 END,
-             desde || ' → ' || hacia || ' · ' || motivo
+             desde || ' → ' || hacia || ' · ' || motivo,
+             desde || ' → ' || hacia
       FROM transferencias
     """
 
@@ -1257,6 +1735,13 @@ class Nucleo:
                     (fecha, gramos, monto, (proveedor or "").strip() or None, nota,
                      self.ahora()),
                 )
+                self.c.execute(
+                    "INSERT INTO lotes "
+                    "(origen, origen_id, fecha, prioridad, gramos, "
+                    "costo_total_clp, creado_en) "
+                    "VALUES ('compra', ?, ?, 1, ?, ?, ?)",
+                    (cur.lastrowid, fecha, gramos, monto, self.ahora()),
+                )
         except sqlite3.IntegrityError as ex:
             return self._error_sql(ex)
 
@@ -1266,7 +1751,31 @@ class Nucleo:
             self._advertencias_saldo(antes, despues, ("empresa",)))
 
     def anular_compra(self, compra_id, motivo=None):
-        return self._anular("compras", compra_id, motivo)
+        if self._consumos_activos_de_lote("compra", compra_id):
+            return self._error(
+                "Esa compra ya surtió ventas o ajustes: anula primero esos "
+                "movimientos", ESTADO)
+        tiene_lote = self.c.execute(
+            "SELECT 1 FROM lotes WHERE origen = 'compra' AND origen_id = ?",
+            (compra_id,)).fetchone()
+        compensacion = None
+        if not tiene_lote:
+            fila = self.c.execute(
+                "SELECT gramos, monto_clp FROM compras WHERE id = ?",
+                (compra_id,)).fetchone()
+            if fila:
+                gramos = int(fila["gramos"])
+                monto = int(fila["monto_clp"])
+
+                def compensacion():
+                    self.c.execute(
+                        "INSERT INTO lotes "
+                        "(origen, origen_id, fecha, prioridad, gramos, "
+                        " costo_total_clp, creado_en) "
+                        "VALUES ('anulacion_compra', ?, ?, 0, ?, ?, ?)",
+                        (compra_id, self.hoy(), -gramos, -monto,
+                         self.ahora()))
+        return self._anular("compras", compra_id, motivo, compensacion)
 
     def proveedores_recientes(self, limite=2):
         filas = self.c.execute(
@@ -1277,23 +1786,57 @@ class Nucleo:
         ).fetchall()
         return [f["proveedor"] for f in filas]
 
-    def registrar_gasto(self, categoria, monto, fecha=None, nota=None):
+    def _detalle_categoria(self, detalle):
+        """Valida el nombre libre de la categoría 'Otro'."""
+        if not detalle:
+            return None, None
+        if not isinstance(detalle, str):
+            return None, self._error(
+                "El nombre de la categoría tiene que ser texto", VALIDACION)
+        limpio = detalle.strip()
+        if not limpio:
+            return None, None
+        if len(limpio) > MAX_CATEGORIA_GASTO:
+            return None, self._error(
+                f"El nombre no puede pasar de {MAX_CATEGORIA_GASTO} caracteres",
+                VALIDACION)
+        if any(ord(caracter) < 32 for caracter in limpio):
+            return None, self._error(
+                "El nombre tiene caracteres inválidos", VALIDACION)
+        return limpio, None
+
+    def registrar_gasto(self, categoria, monto, fecha=None, nota=None,
+                        categoria_detalle=None):
         if categoria not in CATEGORIAS_GASTO:
             return self._error(f"Categoría desconocida: {categoria}", VALIDACION)
-        return self._registrar_salida("gastos", categoria, monto, fecha, nota)
+        detalle = None
+        if categoria == "otro":
+            detalle, error = self._detalle_categoria(categoria_detalle)
+            if error:
+                return error
+        return self._registrar_salida(
+            "gastos", categoria, monto, fecha, nota, detalle)
 
     def anular_gasto(self, gasto_id, motivo=None):
         return self._anular("gastos", gasto_id, motivo)
 
-    def registrar_gasto_personal(self, categoria, monto, fecha=None, nota=None):
+    def registrar_gasto_personal(self, categoria, monto, fecha=None, nota=None,
+                                 categoria_detalle=None):
         if categoria not in CATEGORIAS_PERSONAL:
             return self._error(f"Categoría desconocida: {categoria}", VALIDACION)
-        return self._registrar_salida("gastos_personales", categoria, monto, fecha, nota)
+        detalle = None
+        if categoria == "otro":
+            detalle, error = self._detalle_categoria(categoria_detalle)
+            if error:
+                return error
+        return self._registrar_salida(
+            "gastos_personales", categoria, monto, fecha, nota, detalle)
 
     def anular_gasto_personal(self, gasto_id, motivo=None):
         return self._anular("gastos_personales", gasto_id, motivo)
 
-    def _registrar_salida(self, tabla, categoria, monto, fecha, nota):
+    def _registrar_salida(self, tabla, categoria, monto, fecha, nota,
+                          categoria_detalle=None):
         # La tabla viene de una lista cerrada; no se interpola entrada de usuario.
         if tabla not in ("gastos", "gastos_personales"):
             return self._error("Tabla no permitida", INTERNO)
@@ -1314,9 +1857,11 @@ class Nucleo:
         try:
             with self._transaccion():
                 cur = self.c.execute(
-                    f"INSERT INTO {tabla} (fecha, categoria, monto_clp, nota, creado_en) "
-                    "VALUES (?,?,?,?,?)",
-                    (fecha, categoria, monto, nota, self.ahora()),
+                    f"INSERT INTO {tabla} "
+                    "(fecha, categoria, categoria_detalle, monto_clp, nota, creado_en) "
+                    "VALUES (?,?,?,?,?,?)",
+                    (fecha, categoria, categoria_detalle, monto, nota,
+                     self.ahora()),
                 )
         except sqlite3.IntegrityError as ex:
             return self._error_sql(ex)
@@ -1326,9 +1871,15 @@ class Nucleo:
             {"ok": True, "id": cur.lastrowid},
             self._advertencias_saldo(antes, despues, (cuenta,)))
 
-    def registrar_ingreso(self, tipo, monto, fecha=None, nota=None):
+    def registrar_ingreso(self, tipo, monto, fecha=None, nota=None,
+                          categoria_detalle=None):
         if tipo not in TIPOS_INGRESO:
             return self._error(f"Tipo desconocido: {tipo}", VALIDACION)
+        detalle = None
+        if tipo == "otro":
+            detalle, error = self._detalle_categoria(categoria_detalle)
+            if error:
+                return error
         try:
             monto = int(monto)
         except (TypeError, ValueError):
@@ -1344,9 +1895,10 @@ class Nucleo:
         try:
             with self._transaccion():
                 cur = self.c.execute(
-                    "INSERT INTO ingresos (fecha, tipo, monto_clp, nota, creado_en) "
-                    "VALUES (?,?,?,?,?)",
-                    (fecha, tipo, monto, nota, self.ahora()),
+                    "INSERT INTO ingresos "
+                    "(fecha, tipo, categoria_detalle, monto_clp, nota, creado_en) "
+                    "VALUES (?,?,?,?,?,?)",
+                    (fecha, tipo, detalle, monto, nota, self.ahora()),
                 )
         except sqlite3.IntegrityError as ex:
             return self._error_sql(ex)
@@ -1370,20 +1922,75 @@ class Nucleo:
         if not self._fecha_valida(fecha):
             return self._error(f"Fecha inválida: {fecha}", VALIDACION)
 
-        costo_total = gramos * self.costo_promedio()
         try:
             with self._transaccion():
+                if tipo == "faltante":
+                    costo_total, detalle = self._costo_fifo(gramos)
+                else:
+                    costo_total = gramos * self._costo_reposicion()
+                    detalle = []
                 cur = self.c.execute(
                     "INSERT INTO ajustes (fecha, tipo, gramos, costo_total_clp, motivo, creado_en) "
                     "VALUES (?,?,?,?,?,?)",
                     (fecha, tipo, gramos, costo_total, motivo, self.ahora()),
                 )
+                ajuste_id = cur.lastrowid
+                if tipo == "faltante":
+                    self._insertar_consumos(detalle, ajuste_id=ajuste_id)
+                else:
+                    self.c.execute(
+                        "INSERT INTO lotes "
+                        "(origen, origen_id, fecha, prioridad, gramos, "
+                        "costo_total_clp, creado_en) "
+                        "VALUES ('sobrante', ?, ?, 2, ?, ?, ?)",
+                        (ajuste_id, fecha, gramos, costo_total, self.ahora()),
+                    )
         except sqlite3.IntegrityError as ex:
             return self._error_sql(ex)
         return {"ok": True, "id": cur.lastrowid, "costo_total_clp": costo_total}
 
     def anular_ajuste(self, ajuste_id, motivo=None):
-        return self._anular("ajustes", ajuste_id, motivo)
+        fila = self.c.execute(
+            "SELECT tipo, gramos, costo_total_clp FROM ajustes WHERE id = ?",
+            (ajuste_id,)).fetchone()
+        if not fila:
+            return self._anular("ajustes", ajuste_id, motivo)
+        tipo = fila["tipo"]
+        gramos = int(fila["gramos"])
+        costo = int(fila["costo_total_clp"])
+        compensacion = None
+
+        if tipo == "sobrante":
+            if self._consumos_activos_de_lote("sobrante", ajuste_id):
+                return self._error(
+                    "Ese sobrante ya surtió ventas: anula primero la venta",
+                    ESTADO)
+            tiene_lote = self.c.execute(
+                "SELECT 1 FROM lotes WHERE origen = 'sobrante' "
+                "AND origen_id = ?", (ajuste_id,)).fetchone()
+            if not tiene_lote:
+                def compensacion():
+                    self.c.execute(
+                        "INSERT INTO lotes "
+                        "(origen, origen_id, fecha, prioridad, gramos, "
+                        " costo_total_clp, creado_en) "
+                        "VALUES ('anulacion_sobrante', ?, ?, 0, ?, ?, ?)",
+                        (ajuste_id, self.hoy(), -gramos, -costo,
+                         self.ahora()))
+        else:
+            tiene_consumos = self.c.execute(
+                "SELECT 1 FROM consumos_lote WHERE ajuste_id = ?",
+                (ajuste_id,)).fetchone()
+            if not tiene_consumos:
+                def compensacion():
+                    self.c.execute(
+                        "INSERT INTO lotes "
+                        "(origen, origen_id, fecha, prioridad, gramos, "
+                        " costo_total_clp, creado_en) "
+                        "VALUES ('anulacion_faltante', ?, ?, 0, ?, ?, ?)",
+                        (ajuste_id, self.hoy(), gramos, costo, self.ahora()))
+
+        return self._anular("ajustes", ajuste_id, motivo, compensacion)
 
     def distribuir(self, tipo, monto, fecha=None, nota=None):
         """Compatibilidad con el bot: retiro y ahorro son transferencias."""
@@ -1468,24 +2075,22 @@ class Nucleo:
         ).fetchone()[0])
 
     def costo_promedio_con(self, gramos, monto):
-        """Costo promedio que quedaría después de una compra, sin escribir nada."""
-        aper = self.c.execute(
-            "SELECT gramos, costo_total_clp FROM apertura_stock WHERE id = 1"
-        ).fetchone()
-        total = self.c.execute(
-            "SELECT COALESCE(SUM(gramos), 0) AS g, "
-            "       COALESCE(SUM(monto_clp), 0) AS m "
-            "FROM compras WHERE anulada_en IS NULL"
-        ).fetchone()
-        g = (aper["gramos"] if aper else 0) + total["g"] + int(gramos)
-        m = (aper["costo_total_clp"] if aper else 0) + total["m"] + int(monto)
+        """Promedio de pantalla después de una compra, sin escribir nada.
+
+        Es solo una referencia visual: el costo de una venta no usa este
+        número, usa los lotes.
+        """
+        g = int(self.c.execute(
+            "SELECT gramos FROM v_stock_actual").fetchone()[0]) + int(gramos)
+        m = self.stock_historico() + int(monto)
         return int(round(m / g)) if g > 0 else 0
 
     def stock(self):
-        gramos = int(self.c.execute("SELECT gramos FROM v_stock_actual").fetchone()[0])
+        gramos = int(self.c.execute(
+            "SELECT gramos FROM v_stock_actual").fetchone()[0])
         costo = self.costo_promedio()
         return {"gramos": gramos, "costo_gramo_clp": costo,
-                "capital_clp": gramos * costo}
+                "capital_clp": self.stock_historico()}
 
     def stock_historico(self):
         return int(self.c.execute(
@@ -1523,6 +2128,48 @@ class Nucleo:
             (periodo,),
         ).fetchone()
         return dict(fila)
+
+    def consumo_propio(self, periodo=None):
+        """Gramos del mes que salieron por consumo propio.
+
+        El motivo es texto libre y la PWA y el bot lo escriben distinto
+        ("Consumo personal" / "consumo personal"), así que se compara
+        normalizado. Si mañana se agrega una categoría al ajuste, esta consulta
+        se reemplaza por la categoría.
+        """
+        periodo = periodo or self.hoy()[:7]
+        fila = self.c.execute(
+            "SELECT COALESCE(SUM(gramos), 0) AS gramos FROM ajustes "
+            "WHERE tipo = 'faltante' AND anulada_en IS NULL "
+            "  AND substr(fecha, 1, 7) = ? "
+            "  AND lower(trim(motivo)) IN ('consumo personal', 'consumo propio')",
+            (periodo,),
+        ).fetchone()
+        return int(fila["gramos"])
+
+    def dias_stock(self, ventana=30):
+        """Días estimados de stock al ritmo de venta de la ventana.
+
+        Usa los gramos confirmados de los últimos `ventana` días, incluido hoy,
+        divididos por la misma cantidad de días. Devuelve None si no hubo
+        ventas en la ventana; 0 si el stock ya no alcanza.
+        """
+        ventana = max(1, int(ventana))
+        hoy = date.fromisoformat(self.hoy())
+        desde = (hoy - timedelta(days=ventana - 1)).isoformat()
+        fila = self.c.execute(
+            "SELECT COALESCE(SUM(gramos), 0) AS gramos FROM ventas "
+            "WHERE estado = 'confirmada' AND fecha BETWEEN ? AND ?",
+            (desde, hoy.isoformat()),
+        ).fetchone()
+        vendidos = int(fila["gramos"])
+        if vendidos <= 0:
+            return None
+        stock = self.stock()["gramos"]
+        if stock <= 0:
+            return 0
+        promedio_diario = vendidos / ventana
+        return int(stock // promedio_diario)
 
     def donde_esta_la_plata(self):
         return dict(self.c.execute(

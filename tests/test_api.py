@@ -185,6 +185,68 @@ class Lectura(Base):
         self.assertEqual(self.cliente.get("/api/v1/resumen").status_code, 200)
         self.assertEqual(self.cliente.get("/api/v1/stock").status_code, 200)
 
+    def test_cliente_detalle_con_historial(self):
+        r = self.cliente.post(
+            "/api/v1/clientes", json={"alias": "Ficha"},
+            headers={"Idempotency-Key": "cliente-ficha"})
+        self.assertEqual(r.status_code, 201, r.text)
+        persona_id = r.json()["persona"]["id"]
+        detalle = self.cliente.get(
+            f"/api/v1/clientes/{persona_id}").json()
+        self.assertIn("historial", detalle)
+        self.assertEqual(detalle["historial"], [])
+        self.assertEqual(detalle["resumen"]["compras"], 0)
+
+
+class Billeteras(Base):
+    def setUp(self):
+        super().setUp()
+        self.entrar()
+        self.cerrar_apertura_cero()
+        r = self.cliente.post(
+            "/api/v1/compras", json={"gramos": 1000, "monto_clp": 8000},
+            headers={"Idempotency-Key": "compra-w"})
+        self.assertEqual(r.status_code, 201, r.text)
+        r = self.cliente.post(
+            "/api/v1/ventas",
+            json={"gramos": 300, "monto_clp": 6000,
+                  "forma_pago": "efectivo"},
+            headers={"Idempotency-Key": "venta-w"})
+        self.assertEqual(r.status_code, 201, r.text)
+
+    def test_resumen_empresa(self):
+        r = self.cliente.get("/api/v1/cuentas/empresa/resumen")
+        self.assertEqual(r.status_code, 200, r.text)
+        d = r.json()
+        self.assertEqual(d["cuenta"], "empresa")
+        self.assertEqual(d["nombre"], "Negocio")
+        self.assertEqual(len(d["serie"]), 6)
+        self.assertEqual(d["serie"][-1]["periodo"], d["mes"]["periodo"])
+        self.assertEqual(d["mes"]["neto_clp"], -2000)
+        self.assertEqual(d["empresa"]["stock_gramos"], 700)
+        self.assertEqual(d["empresa"]["stock_venta_clp"], 700 * 2000)
+        self.assertEqual(len(d["empresa"]["serie_negocio"]), 6)
+        self.assertEqual(d["empresa"]["serie_negocio"][-1]["monto"], 6000)
+        self.assertIn("gastos_categoria", d["empresa"])
+        self.assertIn("pedidos_pendientes", d["empresa"])
+        self.assertIn("pedidos_pendientes_clp", d["empresa"])
+        self.assertIn("por_cobrar_pedidos_clp", d["empresa"])
+        self.assertIn("clientes_con_deuda", d["empresa"])
+        self.assertTrue(any(m["tipo"] == "pago" for m in d["movimientos"]))
+        self.assertTrue(any(m["tipo"] == "compra" for m in d["movimientos"]))
+
+    def test_resumen_bolsillo_no_trae_empresa(self):
+        r = self.cliente.get("/api/v1/cuentas/bolsillo/resumen")
+        self.assertEqual(r.status_code, 200, r.text)
+        d = r.json()
+        self.assertEqual(d["cuenta"], "bolsillo")
+        self.assertNotIn("empresa", d)
+        self.assertEqual(len(d["serie"]), 6)
+
+    def test_cuenta_desconocida_es_404(self):
+        r = self.cliente.get("/api/v1/cuentas/otra/resumen")
+        self.assertEqual(r.status_code, 404, r.text)
+
 
 class Escritura(Base):
     def setUp(self):
@@ -221,6 +283,36 @@ class Escritura(Base):
     def test_venta_sin_clave(self):
         r = self.post("/ventas", {"gramos": 100, "monto_clp": 2000})
         self.assertEqual(r.status_code, 400)
+
+    def test_venta_de_cero_es_422(self):
+        r = self.post("/ventas", {"gramos": 100, "monto_clp": 0}, "cero")
+        self.assertEqual(r.status_code, 422, r.text)
+        self.assertEqual(r.json()["detail"]["codigo"], "validacion")
+
+    def test_venta_anulada_saldo_cero(self):
+        r = self.post("/ventas", {"gramos": 10, "monto_clp": 200}, "va")
+        vid = r.json()["venta_id"]
+        self.post(f"/movimientos/venta/{vid}/anular",
+                  {"motivo": "error"}, "aa")
+        v = self.cliente.get(f"/api/v1/ventas/{vid}").json()
+        self.assertEqual(v["estado"], "anulada")
+        self.assertEqual(v["saldo"], 0)
+
+    def test_gasto_personal(self):
+        r = self.post("/personal/gastos",
+                      {"categoria": "comida", "monto_clp": 1000}, "gp")
+        self.assertEqual(r.status_code, 201, r.text)
+        p = self.cliente.get("/api/v1/personal").json()
+        self.assertEqual(p["gastos"], 1000)
+        self.assertEqual(p["bolsillo_saldo_clp"], -1000)
+
+    def test_ingreso_personal(self):
+        r = self.post("/personal/ingresos",
+                      {"tipo": "trabajo", "monto_clp": 5000}, "pi")
+        self.assertEqual(r.status_code, 201, r.text)
+        p = self.cliente.get("/api/v1/personal").json()
+        self.assertEqual(p["ingresos"], 5000)
+        self.assertEqual(p["bolsillo_saldo_clp"], 5000)
 
     def test_misma_clave_otro_cuerpo(self):
         self.post("/ventas", {"gramos": 100, "monto_clp": 2000}, "k")
@@ -550,6 +642,88 @@ class AperturaApi(Base):
             "reabrir-3")
         self.assertEqual(ok.status_code, 200, ok.text)
         self.assertEqual(ok.json()["estado"], "pendiente")
+
+
+class GastosApi(Base):
+    def setUp(self):
+        super().setUp()
+        self.entrar()
+        self.cerrar_apertura_cero()
+
+    def test_gasto_con_categoria_detalle(self):
+        r = self.cliente.post(
+            "/api/v1/gastos",
+            json={"categoria": "otro", "categoria_detalle": "Pesas",
+                  "monto_clp": 1000},
+            headers={"Idempotency-Key": "gasto-pesas"})
+        self.assertEqual(r.status_code, 201, r.text)
+        detalle = self.cliente.get(
+            f"/api/v1/movimientos/gasto/{r.json()['id']}").json()
+        self.assertEqual(detalle["categoria_detalle"], "Pesas")
+        self.assertEqual(detalle["categoria"], "otro")
+
+    def test_gasto_personal_con_categoria_detalle(self):
+        r = self.cliente.post(
+            "/api/v1/personal/gastos",
+            json={"categoria": "otro", "categoria_detalle": "Once",
+                  "monto_clp": 1000},
+            headers={"Idempotency-Key": "personal-once"})
+        self.assertEqual(r.status_code, 201, r.text)
+        detalle = self.cliente.get(
+            f"/api/v1/movimientos/gasto_personal/{r.json()['id']}").json()
+        self.assertEqual(detalle["categoria_detalle"], "Once")
+
+
+class ConfiguracionApi(Base):
+    def setUp(self):
+        super().setUp()
+        self.entrar()
+        self.cerrar_apertura_cero()
+
+    def test_lee_config_y_panel(self):
+        r = self.cliente.get("/api/v1/config")
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(r.json()["precio_referencia_gramo"], 2000)
+        self.assertEqual(r.json()["stock_minimo_g"], 0)
+
+        panel = self.cliente.get("/api/v1/panel").json()
+        self.assertEqual(panel["precio_referencia_gramo"], 2000)
+        self.assertEqual(panel["stock_minimo_g"], 0)
+        self.assertIn("alerta_stock", panel)
+        self.assertIn("consumo_propio_mes", panel)
+        self.assertIn("dias_stock", panel)
+        self.assertIn("pedidos_pendientes_clp", panel)
+        self.assertIn("por_cobrar_pedidos_clp", panel)
+
+    def test_patch_config_e_idempotencia(self):
+        cuerpo = {"precio_referencia_gramo": 2500, "stock_minimo_g": 100}
+        headers = {"Idempotency-Key": "config-1"}
+        r = self.cliente.patch("/api/v1/config", json=cuerpo, headers=headers)
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(r.json()["config"]["precio_referencia_gramo"], 2500)
+
+        repetido = self.cliente.patch(
+            "/api/v1/config", json=cuerpo, headers=headers)
+        self.assertEqual(repetido.status_code, 200, repetido.text)
+
+        leido = self.cliente.get("/api/v1/config").json()
+        self.assertEqual(leido["precio_referencia_gramo"], 2500)
+        self.assertEqual(leido["stock_minimo_g"], 100)
+
+    def test_patch_config_validacion(self):
+        sin_cambios = self.cliente.patch(
+            "/api/v1/config", json={},
+            headers={"Idempotency-Key": "config-vacio"})
+        self.assertEqual(sin_cambios.status_code, 422, sin_cambios.text)
+
+        sin_clave = self.cliente.patch(
+            "/api/v1/config", json={"precio_referencia_gramo": 2100})
+        self.assertEqual(sin_clave.status_code, 400, sin_clave.text)
+
+        fuera_de_rango = self.cliente.patch(
+            "/api/v1/config", json={"precio_referencia_gramo": 0},
+            headers={"Idempotency-Key": "config-malo"})
+        self.assertEqual(fuera_de_rango.status_code, 422, fuera_de_rango.text)
 
 
 if __name__ == "__main__":

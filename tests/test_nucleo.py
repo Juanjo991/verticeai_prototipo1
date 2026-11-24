@@ -141,13 +141,19 @@ class Ventas(Base):
         self.assertEqual(self.n.ganancia("2026-11")["ganancia"], 0)
         self.assertFalse(self.n.anular_venta(r["venta_id"])["ok"])
 
-    def test_compra_mueve_el_promedio_sin_tocar_ventas_pasadas(self):
+    def test_compra_cambia_el_siguiente_lote_sin_tocar_ventas_pasadas(self):
         v1 = self.n.registrar_venta(gramos=300, monto=6000, fecha="2026-11-05")
         self.n.registrar_compra(gramos=1000, monto=12000, fecha="2026-11-10")
+        # El promedio de pantalla sube, pero el costo de la venta sigue
+        # saliendo del lote más antiguo que todavía tiene gramos.
         self.assertEqual(self.n.costo_promedio(), 10)
         v2 = self.n.registrar_venta(gramos=300, monto=6000, fecha="2026-11-11")
+        v3 = self.n.registrar_venta(gramos=700, monto=14000, fecha="2026-11-12")
         self.assertEqual(self.n.venta(v1["venta_id"])["costo_total_clp"], 2400)
-        self.assertEqual(self.n.venta(v2["venta_id"])["costo_total_clp"], 3000)
+        self.assertEqual(self.n.venta(v2["venta_id"])["costo_total_clp"], 2400)
+        self.assertEqual(self.n.venta(v3["venta_id"])["costo_total_clp"], 6800)
+        self.assertEqual(self.n.stock()["gramos"], 700)
+        self.assertEqual(self.n.stock_historico(), 8400)
 
     def test_anular_compra(self):
         self.n.anular_compra(1, "mala carga")
@@ -476,8 +482,15 @@ class Guardias(Base):
                       (self.d["id"],))
 
     def test_compra_anulada_no_resucita(self):
-        self.n.anular_compra(1, "prueba")
-        self._rechaza("UPDATE compras SET anulada_en = NULL WHERE id = 1")
+        nueva = self.n.registrar_compra(100, 800, fecha="2026-11-07")
+        self.assertTrue(self.n.anular_compra(nueva["compra_id"], "prueba")["ok"])
+        self._rechaza("UPDATE compras SET anulada_en = NULL WHERE id = ?",
+                      (nueva["compra_id"],))
+
+    def test_compra_consumida_no_se_anula(self):
+        r = self.n.anular_compra(1, "m")
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["codigo"], "estado")
 
     def test_nada_se_borra(self):
         self._rechaza("DELETE FROM compras WHERE id = 1")
@@ -488,8 +501,9 @@ class Guardias(Base):
         self._rechaza("DELETE FROM transferencias WHERE id = ?", (self.d["id"],))
 
     def test_anular_sigue_funcionando_en_todas_las_tablas(self):
+        nueva = self.n.registrar_compra(100, 800, fecha="2026-11-07")
         self.assertTrue(self.n.anular_pago(self.p["pago_id"], "m")["ok"])
-        self.assertTrue(self.n.anular_compra(1, "m")["ok"])
+        self.assertTrue(self.n.anular_compra(nueva["compra_id"], "m")["ok"])
         self.assertTrue(self.n.anular_gasto(self.g["id"], "m")["ok"])
         self.assertTrue(self.n.anular_gasto_personal(self.gp["id"], "m")["ok"])
         self.assertTrue(self.n.anular_ingreso(self.i["id"], "m")["ok"])
@@ -753,6 +767,267 @@ class Idempotencia(Base):
         guardada = self.n.idempotencia_buscar("vieja")
         self.assertIsNotNone(guardada)
         self.assertEqual(guardada["huella"], "huella-nueva")
+
+
+class CostoFifoLotes(Base):
+    """El costo de una venta sale de los lotes, del más antiguo al más nuevo."""
+
+    def test_venta_consume_el_lote_mas_antiguo(self):
+        self.n.registrar_compra(100, 1000, fecha="2026-11-01")
+        self.n.registrar_compra(100, 2000, fecha="2026-11-02")
+        a = self.n.registrar_venta(gramos=100, monto=1500, fecha="2026-11-03")
+        b = self.n.registrar_venta(gramos=100, monto=2500, fecha="2026-11-04")
+        self.assertEqual(a["costo_total_clp"], 1000)
+        self.assertEqual(b["costo_total_clp"], 2000)
+        self.assertEqual(self.n.stock()["gramos"], 0)
+        self.assertEqual(self.n.stock_historico(), 0)
+
+    def test_venta_parcial_no_deja_residuo(self):
+        self.n.registrar_compra(3, 10, fecha="2026-11-01")
+        a = self.n.registrar_venta(gramos=1, monto=10, fecha="2026-11-02")
+        self.assertEqual(a["costo_total_clp"], 3)
+        b = self.n.registrar_venta(gramos=2, monto=20, fecha="2026-11-03")
+        self.assertEqual(b["costo_total_clp"], 7)
+        self.assertEqual(self.n.stock()["gramos"], 0)
+        self.assertEqual(self.n.stock_historico(), 0)
+
+    def test_anular_venta_devuelve_el_lote(self):
+        self.n.registrar_compra(100, 1000, fecha="2026-11-01")
+        v = self.n.registrar_venta(gramos=100, monto=1500, fecha="2026-11-02")
+        self.assertEqual(v["costo_total_clp"], 1000)
+        self.assertTrue(self.n.anular_venta(v["venta_id"], "error")["ok"])
+        self.assertEqual(self.n.stock()["gramos"], 100)
+        self.assertEqual(self.n.stock_historico(), 1000)
+        v2 = self.n.registrar_venta(gramos=100, monto=1500, fecha="2026-11-03")
+        self.assertEqual(v2["costo_total_clp"], 1000)
+
+    def test_faltante_consume_fifo(self):
+        self.n.registrar_compra(100, 1000, fecha="2026-11-01")
+        self.n.registrar_compra(100, 2000, fecha="2026-11-02")
+        a = self.n.registrar_ajuste("faltante", 150, "merma", "2026-11-03")
+        self.assertEqual(a["costo_total_clp"], 2000)
+        self.assertEqual(self.n.stock()["gramos"], 50)
+        self.assertEqual(self.n.stock_historico(), 1000)
+        self.assertTrue(self.n.anular_ajuste(a["id"], "error")["ok"])
+        self.assertEqual(self.n.stock()["gramos"], 200)
+        self.assertEqual(self.n.stock_historico(), 3000)
+
+    def test_sobrante_crea_lote_al_costo_del_siguiente(self):
+        self.n.registrar_compra(100, 1000, fecha="2026-11-01")
+        s = self.n.registrar_ajuste("sobrante", 50, "conteo", "2026-11-02")
+        self.assertEqual(s["costo_total_clp"], 500)
+        self.assertEqual(self.n.stock()["gramos"], 150)
+        self.assertEqual(self.n.stock_historico(), 1500)
+        v = self.n.registrar_venta(gramos=100, monto=2000, fecha="2026-11-03")
+        self.assertEqual(v["costo_total_clp"], 1000)
+        self.assertEqual(self.n.stock_historico(), 500)
+
+    def test_sobreventa_deja_stock_negativo(self):
+        self.n.registrar_compra(100, 1000, fecha="2026-11-01")
+        v = self.n.registrar_venta(gramos=150, monto=3000, fecha="2026-11-02")
+        self.assertTrue(v["excede_stock"])
+        self.assertEqual(v["costo_total_clp"], 1500)
+        self.assertEqual(self.n.stock()["gramos"], -50)
+        self.assertEqual(self.n.stock_historico(), -500)
+
+    def test_compra_consumida_no_se_anula(self):
+        self.n.registrar_compra(100, 1000, fecha="2026-11-01")
+        self.n.registrar_venta(gramos=50, monto=1000, fecha="2026-11-02")
+        r = self.n.anular_compra(1, "error")
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["codigo"], "estado")
+        self.assertEqual(self.n.stock()["gramos"], 50)
+
+    def test_compra_sin_consumo_se_anula(self):
+        self.n.registrar_compra(100, 1000, fecha="2026-11-01")
+        self.assertTrue(self.n.anular_compra(1, "error")["ok"])
+        self.assertEqual(self.n.stock()["gramos"], 0)
+        self.assertEqual(self.n.stock_historico(), 0)
+
+    def test_venta_de_cero_se_rechaza(self):
+        self.n.registrar_compra(100, 1000, fecha="2026-11-01")
+        r = self.n.registrar_venta(gramos=10, monto=0)
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["codigo"], "validacion")
+
+    def test_venta_anulada_no_tiene_saldo(self):
+        self.n.registrar_compra(100, 1000, fecha="2026-11-01")
+        v = self.n.registrar_venta(gramos=10, monto=200)
+        self.assertTrue(self.n.anular_venta(v["venta_id"], "error")["ok"])
+        self.assertEqual(self.n.venta(v["venta_id"])["saldo"], 0)
+
+
+class AperturaComoLote(unittest.TestCase):
+    """La apertura es el primer lote y se consume antes que las compras."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.ruta = Path(self.tmp.name) / "negocio.db"
+        con = sqlite3.connect(self.ruta)
+        con.execute("PRAGMA foreign_keys = ON")
+        con.executescript((RAIZ / "esquema.sql").read_text(encoding="utf-8"))
+        con.executescript((RAIZ / "datos_iniciales.sql").read_text(
+            encoding="utf-8"))
+        con.commit()
+        con.close()
+        self.n = Nucleo(self.ruta)
+        self.assertTrue(self.n.guardar_apertura(
+            bolsillo_clp=0, ahorro_clp=0, stock_gramos=10,
+            stock_costo_clp=100, cerrar=True)["ok"])
+
+    def tearDown(self):
+        self.n.cerrar()
+        self.tmp.cleanup()
+
+    def test_apertura_se_consume_antes_que_la_compra(self):
+        # Misma fecha que la apertura: la prioridad 0 la pone primero.
+        self.n.registrar_compra(10, 300, fecha=self.n.hoy())
+        a = self.n.registrar_venta(gramos=10, monto=500, fecha=self.n.hoy())
+        b = self.n.registrar_venta(gramos=10, monto=500, fecha=self.n.hoy())
+        self.assertEqual(a["costo_total_clp"], 100)
+        self.assertEqual(b["costo_total_clp"], 300)
+
+
+class ConfiguracionYResumen(Base):
+    def test_config_editable(self):
+        r = self.n.actualizar_config({
+            "precio_referencia_gramo": 2500,
+            "stock_minimo_g": 100,
+        })
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(self.n.config("precio_referencia_gramo"), "2500")
+        self.assertEqual(self.n.config("stock_minimo_g"), "100")
+        self.assertEqual(self.n.calcular_venta(1)["monto_clp"], 2500)
+
+    def test_config_rechaza_clave_y_valores(self):
+        self.assertFalse(
+            self.n.actualizar_config({"zona_horaria": "UTC"})["ok"])
+        self.assertFalse(
+            self.n.actualizar_config({"precio_referencia_gramo": 0})["ok"])
+        self.assertFalse(
+            self.n.actualizar_config({"stock_minimo_g": -1})["ok"])
+        self.assertFalse(
+            self.n.actualizar_config({"precio_referencia_gramo": True})["ok"])
+        self.assertFalse(self.n.actualizar_config({})["ok"])
+
+    def test_consumo_propio_solo_por_motivo(self):
+        self.n.registrar_compra(gramos=100, monto=1000, fecha=self.n.hoy())
+        self.n.registrar_ajuste("faltante", 2, "Consumo personal")
+        self.n.registrar_ajuste("faltante", 3, "Se perdió")
+        self.n.registrar_ajuste("faltante", 4, "consumo personal")
+        self.assertEqual(self.n.consumo_propio(), 6)
+
+    def test_dias_stock(self):
+        self.assertIsNone(self.n.dias_stock())
+        self.n.registrar_compra(gramos=1000, monto=10000,
+                                fecha=self.n.hoy())
+        self.assertIsNone(self.n.dias_stock())
+        self.n.registrar_venta(gramos=300, monto=6000, fecha=self.n.hoy())
+        # Stock 700 g y ritmo 300 g / 30 días = 10 g/día.
+        self.assertEqual(self.n.dias_stock(), 70)
+
+    def test_alerta_de_stock(self):
+        self.n.actualizar_config({"stock_minimo_g": 100})
+        self.n.registrar_compra(gramos=1000, monto=10000,
+                                fecha=self.n.hoy())
+        self.assertFalse(self.n.alerta_stock()["bajo"])
+        self.n.registrar_venta(gramos=950, monto=19000, fecha=self.n.hoy())
+        alerta = self.n.alerta_stock()
+        self.assertTrue(alerta["bajo"])
+        self.assertEqual(alerta["minimo"], 100)
+
+    def test_gasto_con_categoria_libre(self):
+        r = self.n.registrar_gasto(
+            "otro", 3000, fecha=self.n.hoy(), categoria_detalle="Pesas")
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(self.n.gastos_categoria()[0]["categoria"], "Pesas")
+        self.assertFalse(
+            self.n.registrar_gasto("otro", 1000, fecha=self.n.hoy(),
+                                   categoria_detalle="x" * 41)["ok"])
+        self.assertFalse(
+            self.n.registrar_gasto("Pesas", 1000, fecha=self.n.hoy())["ok"])
+
+    def test_transporte_no_es_gasto_personal(self):
+        self.assertFalse(self.n.registrar_gasto_personal(
+            "transporte", 1000, fecha=self.n.hoy())["ok"])
+
+    def test_personal_categoria_libre_y_composicion(self):
+        self.assertTrue(self.n.registrar_gasto_personal(
+            "otro", 1000, fecha=self.n.hoy(),
+            categoria_detalle="Once")["ok"])
+        self.assertTrue(self.n.registrar_ingreso(
+            "otro", 2000, fecha=self.n.hoy(),
+            categoria_detalle="Devolución")["ok"])
+        categorias = self.n.personal_categorias()
+        self.assertEqual(categorias["gastos"][0]["categoria"], "Once")
+        self.assertEqual(categorias["ingresos"][0]["categoria"], "Devolución")
+        historial = self.n.ultimos_movimientos()["items"]
+        self.assertTrue(any(m["detalle"] == "Once" for m in historial))
+        self.assertTrue(any(m["detalle"] == "Devolución" for m in historial))
+        self.assertFalse(self.n.registrar_gasto_personal(
+            "otro", 1000, fecha=self.n.hoy(),
+            categoria_detalle="x" * 41)["ok"])
+
+    def test_historial_y_deudas_por_cliente(self):
+        self.n.registrar_compra(gramos=1000, monto=10000,
+                                fecha=self.n.hoy())
+        persona = self.persona("Historial")
+        venta = self.n.registrar_venta(
+            persona_id=persona, gramos=10, monto=2000,
+            forma_pago="fiado", fecha=self.n.hoy())
+        self.assertTrue(venta["ok"], venta)
+        pedido = self.n.crear_pedido(
+            persona_id=persona, gramos=5, monto=1000,
+            fecha_entrega=self.n.hoy())
+        self.assertTrue(pedido["ok"], pedido)
+
+        historial = self.n.historial_cliente(persona)
+        self.assertEqual(len(historial), 2)
+        self.assertEqual(
+            {item["estado"] for item in historial},
+            {"confirmada", "borrador"},
+        )
+
+        deudas = self.n.listar_deudas(persona_id=persona)
+        self.assertEqual(deudas["total"], 1)
+        self.assertEqual(deudas["total_deuda_clp"], 2000)
+        self.assertEqual(deudas["items"][0]["persona_id"], persona)
+
+    def test_resumen_del_negocio(self):
+        self.n.registrar_compra(gramos=1000, monto=10000,
+                                fecha=self.n.hoy())
+        self.n.registrar_venta(gramos=100, monto=5000, fecha=self.n.hoy())
+        self.n.registrar_gasto("packaging", 1000, fecha=self.n.hoy())
+        persona = self.persona("Pedido")
+        uno = self.n.crear_pedido(
+            persona_id=persona, gramos=10, monto=2000,
+            fecha_entrega=self.n.hoy())
+        self.assertTrue(uno["ok"], uno)
+        dos = self.n.crear_pedido(
+            persona_id=persona, gramos=20, monto=3000,
+            fecha_entrega=self.n.hoy())
+        self.assertTrue(dos["ok"], dos)
+        self.assertEqual(self.n.pedidos_pendientes_clp(), 5000)
+        self.assertEqual(self.n.pedidos_pendientes(), 2)
+        self.assertEqual(self.n.resumen_menu()["pedidos_hoy"], 2)
+
+        confirmado = self.n.confirmar_pedido(uno["venta_id"], "fiado")
+        self.assertTrue(confirmado["ok"], confirmado)
+        self.assertEqual(self.n.pedidos_pendientes_clp(), 3000)
+        self.assertEqual(self.n.por_cobrar_pedidos_clp(), 2000)
+
+        datos = self.n.billetera_resumen("empresa")
+        empresa = datos["empresa"]
+        self.assertEqual(len(empresa["serie_negocio"]), 6)
+        self.assertEqual(empresa["serie_negocio"][-1]["monto"], 7000)
+        self.assertEqual(empresa["gastos_categoria"][0]["categoria"], "packaging")
+        self.assertEqual(empresa["pedidos_pendientes"], 1)
+        self.assertEqual(empresa["pedidos_pendientes_clp"], 3000)
+        self.assertEqual(empresa["pedidos_hoy"], 1)
+        self.assertEqual(empresa["por_cobrar_pedidos_clp"], 2000)
+        self.assertEqual(empresa["clientes_con_deuda"], 1)
+        self.assertIn("dias_stock", empresa)
+        self.assertIn("alerta_stock", empresa)
 
 
 if __name__ == "__main__":

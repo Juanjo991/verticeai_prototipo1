@@ -19,26 +19,19 @@ export function Navegacion() {
         <Icono nombre="reloj" tamano={21} />
         <span>Movimientos</span>
       </NavLink>
-      <NavLink to="/vender" className="nav-boton" aria-label="Vender">
-        {({ isActive }) => (
-          <span className="nav-vender" data-active={isActive}>
-            <Icono nombre="mas" tamano={26} />
-          </span>
-        )}
-      </NavLink>
       <NavLink
-        to="/cuentas"
+        to="/billeteras/empresa"
         className={({ isActive }) => (isActive ? 'nav-boton nav-activo' : 'nav-boton')}
       >
         <Icono nombre="billetera" tamano={21} />
-        <span>Cuentas</span>
+        <span>Negocio</span>
       </NavLink>
       <NavLink
-        to="/clientes"
+        to="/ajustes"
         className={({ isActive }) => (isActive ? 'nav-boton nav-activo' : 'nav-boton')}
       >
-        <Icono nombre="gente" tamano={21} />
-        <span>Clientes</span>
+        <Icono nombre="tuerca" tamano={21} />
+        <span>Ajustes</span>
       </NavLink>
     </nav>
   )

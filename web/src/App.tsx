@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { api, HttpError } from './api'
+import { Actualizacion } from './components/Actualizacion'
 import { EstadoError } from './components/EstadoError'
 import { Marco } from './components/Marco'
 import { Apertura } from './screens/Apertura'
 import { Ajuste } from './screens/Ajuste'
+import { Billetera } from './screens/Billetera'
+import { ClienteDetalle } from './screens/ClienteDetalle'
 import { Clientes } from './screens/Clientes'
 import { Cobrar } from './screens/Cobrar'
 import { Comprar } from './screens/Comprar'
@@ -17,8 +20,10 @@ import { Movimientos } from './screens/Movimientos'
 import { PedidoDetalle } from './screens/PedidoDetalle'
 import { PedidoForm } from './screens/PedidoForm'
 import { Pedidos } from './screens/Pedidos'
-import { Registrar } from './screens/Registrar'
+import { Personal } from './screens/Personal'
 import { Vender } from './screens/Vender'
+import { Ajustes } from './screens/Ajustes'
+import { setHoyNegocio } from './tiempo'
 
 type Estado = 'cargando' | 'dentro' | 'fuera' | 'error'
 
@@ -33,7 +38,10 @@ export default function App() {
     setErrorSesion('')
     api
       .sesion()
-      .then(() => setEstado('dentro'))
+      .then((r) => {
+        if (r.hoy) setHoyNegocio(r.hoy)
+        setEstado('dentro')
+      })
       .catch((ex) => {
         if (ex instanceof HttpError && ex.status === 401) {
           setEstado('fuera')
@@ -67,6 +75,7 @@ export default function App() {
     try {
       await api.salir()
     } finally {
+      setHoyNegocio('')
       setAviso('')
       setEstado('fuera')
     }
@@ -95,7 +104,8 @@ export default function App() {
     return (
       <Entrar
         aviso={aviso}
-        onEntrar={() => {
+        onEntrar={(hoy) => {
+          if (hoy) setHoyNegocio(hoy)
           setAviso('')
           setEstado('dentro')
         }}
@@ -105,11 +115,15 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <Actualizacion />
       <Marco>
         <Routes>
-          <Route path="/" element={<Inicio onSalir={salir} />} />
+          <Route path="/" element={<Inicio />} />
           <Route path="/vender" element={<Vender />} />
-          <Route path="/registrar" element={<Registrar />} />
+          <Route
+            path="/registrar"
+            element={<Navigate to="/billeteras/empresa" replace />}
+          />
           <Route path="/comprar" element={<Comprar />} />
           <Route path="/gasto" element={<Gasto />} />
           <Route path="/ajuste" element={<Ajuste />} />
@@ -119,10 +133,15 @@ export default function App() {
           <Route path="/pedidos/nuevo" element={<PedidoForm />} />
           <Route path="/pedidos/:id/editar" element={<PedidoForm />} />
           <Route path="/pedidos/:id" element={<PedidoDetalle />} />
-          <Route path="/cuentas" element={<Cuentas onSalir={salir} />} />
+          <Route path="/mover" element={<Cuentas />} />
+          <Route path="/cuentas" element={<Navigate to="/mover" replace />} />
+          <Route path="/billeteras/:cuenta" element={<Billetera />} />
+          <Route path="/personal" element={<Personal />} />
           <Route path="/clientes" element={<Clientes />} />
+          <Route path="/clientes/:id" element={<ClienteDetalle />} />
           <Route path="/cobrar" element={<Cobrar />} />
           <Route path="/apertura" element={<Apertura />} />
+          <Route path="/ajustes" element={<Ajustes onSalir={salir} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Marco>

@@ -2,8 +2,10 @@ import type {
   AjusteCreado,
   Apertura,
   CalculoVenta,
+  ClienteDetalle,
   ClientesPagina,
   CompraCreada,
+  ConfigNegocio,
   Cuenta,
   DeudasPagina,
   MovimientoCreado,
@@ -18,9 +20,28 @@ import type {
   StockRespuesta,
   VentaCreada,
   VentaDetalle,
+  BilleteraResumen,
 } from './types'
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
+
+// Caché en memoria, no en disco: vive mientras la app está abierta.
+// Evita el "Cargando…" al volver a una pantalla y se limpia al escribir.
+const CACHE_TTL = 10_000
+const cache = new Map<string, { dato: unknown; t: number }>()
+
+export function invalidarCache(): void {
+  cache.clear()
+}
+
+// Lectura síncrona para inicializar una pantalla con lo ya cargado.
+export function cacheLeer<T>(ruta: string): T | null {
+  const guardado = cache.get(ruta)
+  if (guardado && Date.now() - guardado.t < CACHE_TTL) {
+    return guardado.dato as T
+  }
+  return null
+}
 
 export class HttpError extends Error {
   status: number
@@ -62,6 +83,15 @@ async function pedir<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
   const headers = new Headers(opciones.headers)
   if (opciones.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
+  }
+
+  const metodo = (opciones.method ?? 'GET').toUpperCase()
+  const cacheable = metodo === 'GET' && !ruta.startsWith('/sesion')
+  if (cacheable) {
+    const guardado = cache.get(ruta)
+    if (guardado && Date.now() - guardado.t < CACHE_TTL) {
+      return guardado.dato as T
+    }
   }
 
   let respuesta: Response
@@ -112,8 +142,18 @@ async function pedir<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
     }
     throw new HttpError(respuesta.status, mensaje, codigo)
   }
-  if (respuesta.status === 204) return undefined as T
-  return respuesta.json() as Promise<T>
+  if (respuesta.status === 204) {
+    if (metodo !== 'GET') cache.clear()
+    return undefined as T
+  }
+  const datos = (await respuesta.json()) as T
+  if (cacheable) {
+    cache.set(ruta, { dato: datos, t: Date.now() })
+  } else if (metodo !== 'GET') {
+    // Cualquier escritura invalida lo leído: el próximo GET va al servidor.
+    cache.clear()
+  }
+  return datos
 }
 
 function clave(): string {
@@ -121,14 +161,22 @@ function clave(): string {
 }
 
 export const api = {
-  sesion: () => pedir<{ autenticado: boolean }>('/sesion'),
+  sesion: () => pedir<{ autenticado: boolean; hoy: string }>('/sesion'),
   entrar: (claveTexto: string) =>
-    pedir<{ autenticado: boolean }>('/sesion', {
+    pedir<{ autenticado: boolean; hoy: string }>('/sesion', {
       method: 'POST',
       body: JSON.stringify({ clave: claveTexto }),
     }),
   salir: () => pedir<{ autenticado: boolean }>('/sesion', { method: 'DELETE' }),
   panel: () => pedir<Panel>('/panel'),
+  config: () => pedir<ConfigNegocio>('/config'),
+  guardarConfig: (cuerpo: Partial<ConfigNegocio>,
+                  claveOperacion?: string) =>
+    pedir<{ ok: boolean; config: Partial<ConfigNegocio> }>('/config', {
+      method: 'PATCH',
+      headers: { 'Idempotency-Key': claveOperacion ?? clave() },
+      body: JSON.stringify(cuerpo),
+    }),
   apertura: () => pedir<Apertura>('/apertura'),
   guardarApertura: (
     cuerpo: {
@@ -153,10 +201,14 @@ export const api = {
       body: JSON.stringify({ frase, clave: claveTexto }),
     }),
   cuentas: () => pedir<{ cuentas: Cuenta[]; total_clp: number }>('/cuentas'),
+  billetera: (cuenta: string, meses = 6) =>
+    pedir<BilleteraResumen>(`/cuentas/${cuenta}/resumen?meses=${meses}`),
   movimientos: (pagina = 1) =>
     pedir<MovimientosPagina>(`/movimientos?pagina=${pagina}`),
-  deudas: (pagina = 1) =>
-    pedir<DeudasPagina>(`/deudas?pagina=${pagina}`),
+  deudas: (pagina = 1, personaId?: number) =>
+    pedir<DeudasPagina>(
+      `/deudas?pagina=${pagina}${personaId ? `&persona_id=${personaId}` : ''}`,
+    ),
   registrarPago: (ventaId: number, cuerpo: {
     monto_clp: number
     medio: string
@@ -171,6 +223,7 @@ export const api = {
     pedir<ClientesPagina>(
       `/clientes?pagina=${pagina}${q ? `&q=${encodeURIComponent(q)}` : ''}`,
     ),
+  cliente: (id: number) => pedir<ClienteDetalle>(`/clientes/${id}`),
   calcularVenta: (gramos: number) =>
     pedir<CalculoVenta>('/ventas/calcular', {
       method: 'POST',
@@ -220,6 +273,7 @@ export const api = {
     }),
   crearGasto: (cuerpo: {
     categoria: string
+    categoria_detalle?: string
     monto_clp: number
     fecha: string
     nota?: string
@@ -236,6 +290,30 @@ export const api = {
     fecha: string
   }, claveOperacion?: string) =>
     pedir<AjusteCreado>('/ajustes', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': claveOperacion ?? clave() },
+      body: JSON.stringify(cuerpo),
+    }),
+  crearGastoPersonal: (cuerpo: {
+    categoria: string
+    categoria_detalle?: string
+    monto_clp: number
+    fecha: string
+    nota?: string
+  }, claveOperacion?: string) =>
+    pedir<MovimientoCreado>('/personal/gastos', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': claveOperacion ?? clave() },
+      body: JSON.stringify(cuerpo),
+    }),
+  crearIngreso: (cuerpo: {
+    tipo: string
+    categoria_detalle?: string
+    monto_clp: number
+    fecha: string
+    nota?: string
+  }, claveOperacion?: string) =>
+    pedir<MovimientoCreado>('/personal/ingresos', {
       method: 'POST',
       headers: { 'Idempotency-Key': claveOperacion ?? clave() },
       body: JSON.stringify(cuerpo),

@@ -25,6 +25,15 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [0016](decisiones/0016-apertura-simple.md) | 2026-11-22 | Apertura simple desde la PWA, sin capital ni cuadre | aceptada; ajustada por 0018 |
 | [0017](decisiones/0017-saldos-negativos-con-advertencia.md) | 2026-11-22 | Saldos negativos con advertencia | aceptada |
 | [0018](decisiones/0018-venta-exige-apertura.md) | 2026-11-22 | Vender exige el par stock/costo; `0 g + $0` es válido | aceptada |
+| [0019](decisiones/0019-costo-por-lote-fifo.md) | 2026-11-23 | Costo por lote FIFO; el promedio queda solo en pantalla | aceptada |
+| [0020](decisiones/0020-fecha-del-negocio-en-la-pwa.md) | 2026-11-23 | La fecha de los formularios es la del negocio, no la del teléfono | aceptada |
+| [0021](decisiones/0021-ajustes-cascara-definitiva.md) | 2026-11-23 | Ajustes es preferencias y sesión, no una hoja de ruta | aceptada |
+| [0022](decisiones/0022-precio-y-stock-minimo-editables.md) | 2026-11-23 | Precio de venta y stock mínimo editables desde Ajustes | aceptada |
+| [0023](decisiones/0023-una-accion-un-lugar.md) | 2026-11-23 | Una acción, un lugar: Home + Negocio | aceptada |
+| [0024](decisiones/0024-transporte-y-categoria-libre.md) | 2026-11-23 | El transporte es del negocio y “Otro” tiene nombre | aceptada |
+| [0025](decisiones/0025-dos-modos-de-color.md) | 2026-11-23 | Dos modos de color y billeteras de papel | aceptada |
+| [0026](decisiones/0026-pedidos-por-entregar.md) | 2026-11-23 | Pedidos por entregar no son pedidos por cobrar | aceptada |
+| [0027](decisiones/0027-categoria-libre-personal.md) | 2026-11-23 | “Otro” también tiene nombre en el Bolsillo | aceptada |
 
 ## Sesiones
 
@@ -61,3 +70,12 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [2026-11-22](sesiones/2026-11-22-pantallas-operacion.md) | Pantallas de compras, gastos, ajustes, anulaciones y pedidos |
 | [2026-11-22](sesiones/2026-11-22-cierre-errores.md) | Cierre de errores: timeout, reintento, clientes, pagos y cuadre |
 | [2026-11-23](sesiones/2026-11-23-traspaso-despliegue.md) | Traspaso para auditar el VPS y desplegar en el puerto 8443 |
+| [2026-11-23](sesiones/2026-11-23-auditoria-pre-despliegue.md) | Auditoría previa al despliegue y preparación; bloqueada por credenciales |
+| [2026-11-23](sesiones/2026-11-23-fifo-por-lote.md) | Costo FIFO por lote, venta de $0 y detalle anulado |
+| [2026-11-23](sesiones/2026-11-23-home-billeteras.md) | Home y billeteras apretables, gasto personal, caché y gzip |
+| [2026-11-23](sesiones/2026-11-23-home-ajustes-fecha.md) | Fecha del negocio, Home con inventario, Ajustes en la nav y Vender con chips |
+| [2026-11-23](sesiones/2026-11-23-frontend-home-vender.md) | Mejora del frontend: Home, Vender, Ajustes y service worker |
+| [2026-11-23](sesiones/2026-11-23-home-resumen-precios.md) | Home con resumen, Empresa en tinta y precios en Ajustes |
+| [2026-11-23](sesiones/2026-11-23-home-negocio-navegacion.md) | Home + Negocio, una acción por lugar y categoría libre de gasto |
+| [2026-11-23](sesiones/2026-11-23-negocio-cobrar-tema.md) | Negocio, Cobrar y tema claro/oscuro |
+| [2026-11-23](sesiones/2026-11-23-home-resumen-clientes-personal.md) | Resumen del Home, ficha de cliente y Bolsillo |

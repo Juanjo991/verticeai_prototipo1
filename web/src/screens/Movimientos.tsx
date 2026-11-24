@@ -56,7 +56,7 @@ export function Movimientos() {
     <div className="aparece">
       <header>
         <p className="etiqueta">Historial</p>
-        <h1 className="titulo mt-1 text-3xl">Movimientos.</h1>
+        <h1 className="titulo mt-1 text-3xl">Movimientos</h1>
         <p className="mt-1 text-sm text-[var(--tinta-suave)]">
           {total} {total === 1 ? 'movimiento' : 'movimientos'} anotados.
           Toca uno para verlo o anularlo.
@@ -76,7 +76,10 @@ export function Movimientos() {
                 <p className="text-sm font-semibold">
                   {nombreTipo(m.tipo)} · {m.detalle || '—'}
                 </p>
-                <p className="text-xs text-[var(--tinta-suave)]">{fechaCorta(m.fecha)}</p>
+                <p className="text-xs text-[var(--tinta-suave)]">
+                  {fechaCorta(m.fecha)}
+                  {m.cuenta ? ` · ${m.cuenta}` : ''}
+                </p>
               </div>
               <div className="flex shrink-0 items-center gap-2 text-right">
                 <div>

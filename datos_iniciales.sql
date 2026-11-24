@@ -12,7 +12,7 @@ INSERT INTO config (clave, valor) VALUES
   ('apertura_desde',          '2026-11-19');
 
 INSERT INTO cuentas (codigo, nombre, orden, es_negocio) VALUES
-  ('empresa',  'Empresa',  1, 1),
+  ('empresa',  'Negocio',  1, 1),
   ('bolsillo', 'Bolsillo', 2, 0),
   ('ahorro',   'Ahorro',   3, 0);
 
@@ -28,3 +28,6 @@ INSERT INTO apertura_saldos (cuenta, saldo_clp) VALUES
 INSERT INTO apertura_stock (id, gramos, costo_total_clp) VALUES (1, 0, 0);
 
 INSERT INTO _migraciones (version, nombre) VALUES (1, 'esquema inicial v1');
+INSERT INTO _migraciones (version, nombre) VALUES (8, 'lotes y costo FIFO');
+INSERT INTO _migraciones (version, nombre) VALUES (9, 'detalle de categoría de gasto');
+INSERT INTO _migraciones (version, nombre) VALUES (10, 'detalle de categoría personal');

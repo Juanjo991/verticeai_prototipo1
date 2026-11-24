@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 NOMBRES_CUENTA = {
-    "empresa": "Empresa",
+    "empresa": "Negocio",
     "bolsillo": "Bolsillo",
     "ahorro": "Ahorro",
 }
@@ -11,6 +11,8 @@ NOMBRES_CUENTA = {
 def panel(n):
     r = n.resumen_menu()
     plata = n.donde_esta_la_plata()
+    stock = n.stock()
+    referencia = int(n.config("precio_referencia_gramo", "0") or 0)
     return {
         "duenio_nombre": n.config("duenio_nombre", ""),
         "hoy": r["hoy"],
@@ -18,11 +20,29 @@ def panel(n):
         "pagos_hoy": n.pagos_hoy(),
         "pedidos_hoy": r["pedidos_hoy"],
         "pedidos_pendientes": r["pedidos_pendientes"],
-        "stock": n.stock(),
+        "pedidos_pendientes_clp": n.pedidos_pendientes_clp(),
+        "por_cobrar_pedidos_clp": n.por_cobrar_pedidos_clp(),
+        "clientes_con_deuda": n.clientes_con_deuda(),
+        "stock": stock,
+        "stock_venta_clp": stock["gramos"] * referencia,
         "deuda_total_clp": n.deudas_total(),
         "saldos": n.saldos(),
+        "flujo_mes": n.flujo_mes(),
         "plata": plata,
         "apertura": n.leer_apertura(),
+        "precio_referencia_gramo": referencia,
+        "stock_minimo_g": int(n.config("stock_minimo_g", "0") or 0),
+        "alerta_stock": n.alerta_stock(),
+        "consumo_propio_mes": n.consumo_propio(),
+        "dias_stock": n.dias_stock(),
+    }
+
+
+def config(n):
+    return {
+        "precio_referencia_gramo": int(
+            n.config("precio_referencia_gramo", "0") or 0),
+        "stock_minimo_g": int(n.config("stock_minimo_g", "0") or 0),
     }
 
 
@@ -37,6 +57,14 @@ def cuentas(n):
         ],
         "total_clp": sum(saldos.values()),
     }
+
+
+def billetera(n, cuenta, meses=6):
+    datos = n.billetera_resumen(cuenta, meses)
+    if not datos:
+        return None
+    datos["nombre"] = NOMBRES_CUENTA[cuenta]
+    return datos
 
 
 def resumen(n, periodo=None):
@@ -68,13 +96,15 @@ def cliente(n, persona_id):
     datos = n.persona(persona_id)
     if not datos:
         return None
-    return {"persona": datos, "resumen": n.resumen_cliente(persona_id)}
+    return {
+        "persona": datos,
+        "resumen": n.resumen_cliente(persona_id),
+        "historial": n.historial_cliente(persona_id),
+    }
 
 
-def deudas(n, pagina=1):
-    r = n.listar_deudas(pagina, por_pagina=20)
-    r["total_deuda_clp"] = n.deudas_total()
-    return r
+def deudas(n, pagina=1, persona_id=None):
+    return n.listar_deudas(pagina, por_pagina=20, persona_id=persona_id)
 
 
 def pedidos(n, pagina=1):

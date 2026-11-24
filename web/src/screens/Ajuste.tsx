@@ -1,31 +1,31 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { api, HttpError } from '../api'
 import { CampoNumero, CampoTexto, SelectorFecha } from '../components/Campo'
-import { Icono } from '../components/Icono'
-import { clp, gramos, hoyLocal } from '../formato'
+import { BotonVolver, useVolver } from '../navegacion'
+import { clp, gramos } from '../formato'
+import { getHoyNegocio } from '../tiempo'
 import type { AjusteCreado } from '../types'
 
 const TIPOS = [
   {
     valor: 'faltante',
-    etiqueta: 'Faltante',
+    etiqueta: 'Salida de stock',
     ayuda: 'Salió stock sin venta: merma, consumo, regalo o pérdida.',
   },
   {
     valor: 'sobrante',
-    etiqueta: 'Sobrante',
+    etiqueta: 'Entrada de stock',
     ayuda: 'Apareció stock que no estaba anotado.',
   },
 ]
 
-const MOTIVOS = ['Consumo personal', 'Se perdió', 'Regalo', 'Conteo']
+const MOTIVOS = ['Consumo personal', 'Se perdió', 'Regalo', 'Conteo', 'Otro']
 
 export function Ajuste() {
   const [tipo, setTipo] = useState('faltante')
   const [gramosTexto, setGramosTexto] = useState('')
   const [motivo, setMotivo] = useState('')
-  const [fecha, setFecha] = useState(hoyLocal())
+  const [fecha, setFecha] = useState(getHoyNegocio())
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [claveOperacion, setClaveOperacion] = useState<string | null>(null)
@@ -33,6 +33,7 @@ export function Ajuste() {
 
   const gramosNumero = Number(gramosTexto) || 0
   const tipoActual = TIPOS.find((t) => t.valor === tipo) ?? TIPOS[0]
+  const volver = useVolver()
 
   async function guardar() {
     if (!Number.isInteger(gramosNumero) || gramosNumero <= 0) {
@@ -69,7 +70,7 @@ export function Ajuste() {
     setTipo('faltante')
     setGramosTexto('')
     setMotivo('')
-    setFecha(hoyLocal())
+    setFecha(getHoyNegocio())
     setError('')
     setClaveOperacion(null)
   }
@@ -78,14 +79,7 @@ export function Ajuste() {
     return (
       <div className="aparece pb-10">
         <header className="fila">
-          <Link
-            to="/"
-            className="boton flex items-center gap-2 px-3"
-            aria-label="Volver al inicio"
-          >
-            <Icono nombre="atras" tamano={18} />
-            Inicio
-          </Link>
+          <BotonVolver />
           <p className="etiqueta">Ajuste guardado</p>
         </header>
 
@@ -104,21 +98,25 @@ export function Ajuste() {
           </div>
           <p className="mt-2 text-xs text-[var(--tinta-suave)]">
             {tipo === 'faltante'
-              ? 'El faltante baja el stock y no resta la ganancia.'
-              : 'El sobrante vuelve al stock.'}
+              ? 'La salida baja el stock y no resta la ganancia.'
+              : 'La entrada vuelve al stock.'}
           </p>
         </div>
 
         <div className="mt-6 grid grid-cols-2 gap-2">
           <button
-            className="boton boton-tabaco flex items-center justify-center"
+            className="boton boton-primario flex items-center justify-center"
             onClick={otroAjuste}
           >
             Otro ajuste
           </button>
-          <Link to="/" className="boton flex items-center justify-center">
-            Inicio
-          </Link>
+          <button
+            type="button"
+            className="boton flex items-center justify-center"
+            onClick={volver.irAtras}
+          >
+            {volver.etiqueta}
+          </button>
         </div>
       </div>
     )
@@ -127,21 +125,14 @@ export function Ajuste() {
   return (
     <div className="aparece pb-28">
       <header className="fila">
-        <Link
-          to="/registrar"
-          className="boton flex items-center gap-2 px-3"
-          aria-label="Volver a Registrar"
-        >
-          <Icono nombre="atras" tamano={18} />
-          Registrar
-        </Link>
-        <p className="etiqueta">Ajuste de stock</p>
+        <BotonVolver />
+        <p className="etiqueta">Negocio</p>
       </header>
 
-      <h1 className="titulo mt-6 text-3xl">El stock no calza.</h1>
+      <h1 className="titulo mt-6 text-3xl">Ajuste de stock</h1>
       <p className="mt-2 max-w-[34ch] text-sm text-[var(--tinta-suave)]">
-        Sirve para merma, consumo personal, regalo o un sobrante. No es una
-        venta.
+        Cuando el conteo no coincide, ajusta hacia arriba o abajo y deja el
+        motivo.
       </p>
 
       <p className="etiqueta mt-5 mb-2">Tipo</p>
@@ -192,7 +183,12 @@ export function Ajuste() {
             type="button"
             className={`chip ${motivo === m ? 'chip-activo' : ''}`}
             onClick={() => {
-              setMotivo(m)
+              if (m === 'Otro') {
+                setMotivo('')
+                document.getElementById('ajuste-motivo')?.focus()
+              } else {
+                setMotivo(m)
+              }
               setClaveOperacion(null)
             }}
           >
@@ -217,7 +213,7 @@ export function Ajuste() {
 
       <div className="sticky bottom-0 mt-6 border-t border-[var(--linea)] bg-[var(--paper)] py-3">
         <button
-          className="boton boton-primario w-full text-lg"
+          className="boton boton-verde w-full text-lg"
           onClick={() => void guardar()}
           disabled={guardando}
         >

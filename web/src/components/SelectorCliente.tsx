@@ -65,9 +65,10 @@ export function SelectorCliente({
   }
 
   useEffect(() => {
+    const retraso = busqueda.trim() ? 120 : 0
     const t = window.setTimeout(() => {
       void cargar(busqueda.trim(), 1, false)
-    }, 300)
+    }, retraso)
     return () => window.clearTimeout(t)
   }, [busqueda])
 

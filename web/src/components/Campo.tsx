@@ -1,5 +1,6 @@
 import type { Advertencia } from '../types'
-import { clp, hoyLocal } from '../formato'
+import { clp } from '../formato'
+import { getHoyNegocio } from '../tiempo'
 
 export function CampoNumero({
   id,
@@ -105,31 +106,46 @@ export function SelectorFecha({
   valor: string
   onCambio: (fecha: string) => void
 }) {
+  const hoy = getHoyNegocio()
+  const esHoy = !valor || valor === hoy
   return (
     <div className="mt-4">
       <p className="etiqueta mb-2">Fecha</p>
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
-          className={`chip ${valor === hoyLocal() ? 'chip-activo' : ''}`}
-          onClick={() => onCambio(hoyLocal())}
+          className={`chip ${esHoy ? 'chip-activo' : ''}`}
+          onClick={() => onCambio(hoy)}
         >
           Hoy
         </button>
         <button
           type="button"
-          className={`chip ${valor === hoyLocal(-1) ? 'chip-activo' : ''}`}
-          onClick={() => onCambio(hoyLocal(-1))}
+          className={`chip ${!esHoy ? 'chip-activo' : ''}`}
+          onClick={() => {
+            const entrada = document.getElementById(
+              'fecha-otro',
+            ) as HTMLInputElement | null
+            entrada?.focus()
+          }}
         >
-          Ayer
+          Otro
         </button>
       </div>
+      <input
+        id="fecha-otro"
+        type="date"
+        className="campo mt-2"
+        value={valor}
+        onChange={(e) => onCambio(e.target.value)}
+        aria-label="Otra fecha"
+      />
     </div>
   )
 }
 
 const NOMBRES_CUENTA: Record<string, string> = {
-  empresa: 'Empresa',
+  empresa: 'Negocio',
   bolsillo: 'Bolsillo',
   ahorro: 'Ahorro',
 }

@@ -9,9 +9,12 @@ conversacional.
 
 ```bash
 ./.venv/bin/python crear_db.py                       # crea negocio.db
-./.venv/bin/python -m unittest discover -s tests -t . -v  # 216 pruebas
+./.venv/bin/python -m unittest discover -s tests -t . -v  # 235 pruebas
 ./.venv/bin/python -m bot.simular                    # conversación sin Telegram
 ./.venv/bin/python scripts/datos_prueba.py           # datos de dos meses (una vez)
+./.venv/bin/python scripts/migracion_8_lotes.py      # bases anteriores al costo FIFO
+./.venv/bin/python scripts/migracion_9_categoria_gasto.py  # agrega categoria_detalle a gastos
+./.venv/bin/python scripts/migracion_10_categoria_personal.py  # agrega categoria_detalle a personales
 ```
 
 `crear_db.py` se niega a sobrescribir una base existente. Para recrearla:
@@ -53,7 +56,9 @@ Los errores del núcleo llevan código (`validacion`, `no_encontrado`,
 de SQLite solo queda en el log. Las escrituras exigen `Idempotency-Key` y
 confirman la clave, la acción y la respuesta en una sola transacción.
 `/api/v1/apertura` permite cargar la apertura desde la PWA; reabrirla exige
-frase exacta y clave, y se rechaza si ya hay movimientos. Una venta confirmada
+frase exacta y clave, y se rechaza si ya hay movimientos. `/api/v1/config`
+permite leer y editar el precio de venta por gramo y el stock mínimo; el precio
+nuevo no reescribe ventas. Una venta confirmada
 exige el par stock/costo de la apertura; si falta, la API responde 409 con
 código `estado`. La sesión es una cookie HttpOnly firmada; no hay tokens en
 localStorage. En producción, `VERTICE_COOKIE_SECURE=1` y el servicio se publica
@@ -61,16 +66,32 @@ por Tailscale, nunca abierto a internet.
 
 ## PWA
 
-La interfaz vive en `web/` y consume la API. No tiene SQL. La pantalla
-“Cobrar” registra pagos de ventas fiadas y permite anular el pago reciente con
-motivo; los pagos antiguos se ven y se anulan desde el detalle de la venta. La
-apertura se carga desde la PWA con bolsillo, ahorro, stock y costo; no pide
+La interfaz vive en `web/` y consume la API. No tiene SQL. La nav inferior es
+Inicio, Movimientos, Negocio y Ajustes. El Home concentra el día a día: Vender,
+Cobrar, Clientes y un Resumen 2×2 con Por cobrar, Pedidos por entregar, Stock y
+Consumo propio; no tiene historial. Los pedidos se muestran con monto y cuántos
+son para hoy; si hay deuda que viene de pedidos, el “por cobrar” lo desglosa.
+La billetera del Negocio es el tablero y el back office: gráfico de ventas y
+gramos de 6 meses con el monto de cada mes, Operar (Comprar, Gasto, Ajuste,
+Mover plata), Este mes en tarjetas (Ventas, Ganancia, Gastos y compras, Margen),
+flujo, stock con barra contra el mínimo, tarjetas de Por cobrar y Pedidos,
+gastos por categoría y movimientos cortos. Registrar dejó de ser una pantalla;
+su ruta redirige a Negocio. Las pantallas de operación vuelven a su origen
+(Home, Negocio, Bolsillo o Ahorro).
+“Cobrar” agrupa las deudas por cliente en tarjetas expandibles; cada venta
+fiada tiene su botón Cobrar y el pago reciente se puede anular con motivo.
+Clientes busca mientras se escribe y cada cliente abre su ficha con compras,
+ticket promedio, deuda, última compra, historial y acciones Cobrar/Vender.
+La apertura se carga desde la PWA con bolsillo, ahorro, stock y costo; no pide
 capital ni muestra cuadre. Vender queda bloqueado hasta que el par stock/costo
-esté cargado; `0 g + $0` es válido como “no hay stock”. El botón “Registrar”
-abre Comprar stock, Gasto, Ajuste y Pedidos. Cada movimiento se puede abrir para
-anularlo con motivo. La PWA muestra un error con reintento cuando la API no
-responde, tiene timeout de 15 segundos, busca clientes en el servidor y refresca
-al volver a la app.
+esté cargado; `0 g + $0` es válido como “no hay stock”. Gasto distingue
+Transporte, Packaging y Otro; “Otro” pide un nombre libre separado de la nota.
+Lo mismo aplica a gasto personal e ingreso. Todo transporte y combustible es
+gasto del negocio. El Bolsillo permite gasto e ingreso personal y muestra su
+composición por categoría; Ahorro solo mover plata. Mover plata marca la opción
+elegida y “Retirar ganancia” reemplaza a “Retirar a mi bolsillo”. Ajustes permite
+elegir apariencia Claro/Oscuro (preferencia local). Las lecturas se cachean en
+memoria 10 s y la API comprime con gzip.
 
 ```bash
 cd web
@@ -82,7 +103,7 @@ npm run build    # genera dist/; FastAPI lo sirve en producción
 ## Estructura
 
 ```
-esquema.sql         17 tablas, 17 vistas, 25 triggers
+esquema.sql         19 tablas, 18 vistas, 25 triggers
 datos_iniciales.sql configuración de arranque (Nico, tabaco, 2.000/g)
 crear_db.py         crea la base desde cero
 nucleo.py           la única puerta de lectura y escritura
@@ -121,6 +142,12 @@ agrega unos datos del día y deja la base con 43 filas de ventas (39 confirmadas
 - Venta: `borrador` editable, `confirmada` inmutable, `anulada` no cuenta.
 - La venta es ingreso; el pago es caja. Fiado exige cliente.
 - La compra no es gasto; el gasto personal no es gasto del negocio.
+- Todo transporte y combustible del vehículo es gasto del negocio, aunque el
+  viaje sea personal; no se ofrece Transporte en gastos personales.
+- `gastos.categoria` es transporte, packaging u otro; el nombre libre de “Otro”
+  vive en `gastos.categoria_detalle` y no se mezcla con la nota.
+- En gastos personales e ingresos, el nombre libre de “Otro” vive en
+  `categoria_detalle` (migración 10); la nota es aparte.
 - La merma y el consumo personal bajan el stock y se muestran aparte; no restan la
   ganancia.
 - Todo movimiento de plata se anula con motivo; nada se borra. La base lo
@@ -141,27 +168,39 @@ agrega unos datos del día y deja la base con 43 filas de ventas (39 confirmadas
 - El ahorro es personal. La inversión del dueño es capital aportado, no deuda.
 - El cuadre y el capital son diagnóstico interno: la PWA no los muestra ni los
   pide en la apertura.
-- El stock se valora a costo histórico para el cuadre y a costo promedio para la
-  pantalla de stock; no es FIFO.
+- Cada compra (y la apertura) es un lote con sus gramos y su costo. Una venta
+  consume el lote más antiguo primero (FIFO); su costo es la suma de los lotes
+  consumidos. El stock es la suma de los lotes restantes. El promedio por gramo
+  solo se muestra en pantalla; no se usa para el margen.
+- Una venta de $0 no existe: un regalo o consumo propio va por Ajuste.
+- Una compra o un sobrante ya consumido no se anula: primero se anula la venta
+  o el ajuste que lo consumió.
 - Los sellos de tiempo (creación, edición, anulación) van en la zona horaria
   del negocio, nunca en la del servidor.
-- El stock es una suma: compras − ventas confirmadas ± ajustes.
 - El reparto es sobre la ganancia; la reinversión se deriva.
 
 ## Estado
 
-216 pruebas en verde. La PWA tiene login, Inicio, Vender, Registrar (Comprar
-stock, Gasto, Ajuste), Movimientos con detalle y anulación, Cuentas, Clientes
-con búsqueda y paginación, Cobrar con anulación del pago reciente, detalle de
-venta con todos los pagos y su anulación, Pedidos (lista, alta, edición,
-confirmación y descarte) y Apertura; el service worker y el manifest están
-generados. La auditoría externa dejó cerrados los P0 de archivos estáticos e
-hilos de SQLite, el contrato de errores, la idempotencia atómica, la numeración
-del mes, el stock posterior a la venta, los saldos negativos con advertencia y
-la apertura simple desde la PWA. El ADR-0018 agregó una regla nueva: Vender
-exige el par stock/costo de la apertura (`0 g + $0` es válido) y los datos
-conocidos de la apertura se congelan después del primer movimiento real. La
-migración 7 agregó la apertura al cuadre interno.
+251 pruebas en verde. La PWA tiene login, Home, Vender, Movimientos con detalle
+y anulación, la billetera del Negocio con tablero y “Operar” (Comprar stock,
+Gasto, Ajuste, Mover plata), Bolsillo, Ahorro, Clientes con ficha, Cobrar
+agrupado por cliente, Pedidos (lista, alta, edición, confirmación y descarte),
+Apertura y Ajustes; el service worker y el manifest están generados. El ADR-0023
+fijó la navegación en cuatro destinos (Inicio, Movimientos, Negocio, Ajustes),
+sacó el “+” y la pantalla Registrar, y dejó Vender solo en el Home. El ADR-0024
+fijó que todo transporte y combustible es gasto del negocio y que “Otro” guarda
+un nombre libre en `categoria_detalle` (migraciones 9 y 10). El Home muestra un
+Resumen 2×2 con Por cobrar, Pedidos por entregar, Stock y Consumo propio. La
+billetera del Negocio muestra ventas y gramos de 6 meses con el monto de cada
+mes, Operar, Este mes en tarjetas (sin comparación), flujo, stock con barra,
+Por cobrar/Pedidos y gastos por categoría. Cobrar agrupa por cliente en tarjetas
+expandibles y el cobro desde una ficha filtra ese cliente. Clientes busca
+mientras se escribe y abre una ficha con resumen e historial. El Bolsillo separa
+Gasto e Ingreso y muestra la composición por categoría. Ajustes centraliza
+inventario, apariencia Claro/Oscuro, precio por gramo, stock mínimo, Apertura y
+cerrar sesión (ADR-0021, ADR-0022, ADR-0025). La PWA comprime, cachea lecturas
+10 s, usa esqueletos y avisa cuando el service worker tiene una versión nueva en
+vez de recargar sola.
 
 El bot de Telegram queda como legado congelado. El token anterior fue revocado;
 falta confirmar que el token nuevo esté en `~/developer/.env` y que el bot
@@ -173,8 +212,8 @@ Pendiente antes de entregar:
 - Migraciones reproducibles para otras bases.
 - Verificar el arranque con el token nuevo.
 - Decidir si se cargan deudas iniciales de clientes; hoy no existen.
-- Rechazar o aceptar formalmente la venta de $0.
-- Caché de lectura de la PWA (hoy solo se cachea el shell).
+- Caché de lectura en disco/offline (hoy hay caché en memoria de 10 s y el
+  service worker cachea el shell).
 - Pruebas automatizadas del frontend.
 - Procedimiento aparte para corregir un dato conocido de la apertura.
 - Endurecimiento pendiente: rate limit, revocación de sesión, docs de API y

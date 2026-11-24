@@ -1,19 +1,50 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { api, HttpError } from '../api'
 import { CampoTexto } from '../components/Campo'
 import { EstadoError } from '../components/EstadoError'
+import { Icono } from '../components/Icono'
 import { useRefrescarAlVolver } from '../hooks/useRefrescarAlVolver'
+import { BotonVolver } from '../navegacion'
 import { clp, fechaCorta } from '../formato'
 import type { Deuda } from '../types'
 
+type GrupoDeuda = {
+  clave: string
+  alias: string
+  total: number
+  ventas: Deuda[]
+}
+
+function agrupar(deudas: Deuda[]): GrupoDeuda[] {
+  const grupos = new Map<string, GrupoDeuda>()
+  for (const deuda of deudas) {
+    const clave = deuda.persona_id != null
+      ? String(deuda.persona_id)
+      : `sin-${deuda.venta_id}`
+    const grupo = grupos.get(clave) ?? {
+      clave,
+      alias: deuda.alias || 'Anónimo',
+      total: 0,
+      ventas: [],
+    }
+    grupo.total += deuda.saldo
+    grupo.ventas.push(deuda)
+    grupos.set(clave, grupo)
+  }
+  return [...grupos.values()]
+}
+
 export function Cobrar() {
+  const [params] = useSearchParams()
+  const personaFiltro = Number(params.get('persona')) || undefined
   const [deudas, setDeudas] = useState<Deuda[]>([])
   const [pagina, setPagina] = useState(1)
   const [paginas, setPaginas] = useState(1)
   const [total, setTotal] = useState(0)
   const [totalDeuda, setTotalDeuda] = useState(0)
   const [seleccionada, setSeleccionada] = useState<Deuda | null>(null)
+  const [abiertos, setAbiertos] = useState<string[]>([])
   const [monto, setMonto] = useState('')
   const [medio, setMedio] = useState('efectivo')
   const [claveOperacion, setClaveOperacion] = useState<string | null>(null)
@@ -35,7 +66,7 @@ export function Cobrar() {
   async function cargar(paginaNueva: number, acumular = false) {
     setCargando(true)
     try {
-      const r = await api.deudas(paginaNueva)
+      const r = await api.deudas(paginaNueva, personaFiltro)
       setDeudas((antes) => (acumular ? [...antes, ...r.items] : r.items))
       setPagina(r.pagina)
       setPaginas(r.paginas)
@@ -55,11 +86,19 @@ export function Cobrar() {
 
   useEffect(() => {
     void cargar(1)
-  }, [])
+  }, [personaFiltro])
 
   useRefrescarAlVolver(() => {
     if (!seleccionada) void cargar(1)
   })
+
+  function alternar(clave: string) {
+    setAbiertos((antes) =>
+      antes.includes(clave)
+        ? antes.filter((item) => item !== clave)
+        : [...antes, clave],
+    )
+  }
 
   function elegir(deuda: Deuda) {
     setSeleccionada(deuda)
@@ -173,20 +212,29 @@ export function Cobrar() {
     )
   }
 
+  const grupos = agrupar(deudas)
+
   return (
     <div className="aparece">
       <header className="fila">
-        <Link to="/" className="boton px-3">
-          Inicio
-        </Link>
+        <BotonVolver />
         <p className="etiqueta">Cobrar</p>
       </header>
 
       <h1 className="titulo mt-6 text-3xl">Lo que te deben.</h1>
       <p className="num mt-2 text-[2.2rem] leading-none">{clp(totalDeuda)}</p>
       <p className="mt-1 text-sm text-[var(--tinta-suave)]">
-        {total} {total === 1 ? 'venta con saldo' : 'ventas con saldo'}.
+        {grupos.length} {grupos.length === 1 ? 'cliente' : 'clientes'} ·{' '}
+        {total} {total === 1 ? 'venta fiada' : 'ventas fiadas'}.
       </p>
+      <p className="mt-1 text-xs text-[var(--tinta-suave)]">
+        Ventas fiadas que no se han cobrado.
+      </p>
+      {personaFiltro && deudas[0] && (
+        <p className="mt-2 text-xs font-semibold text-[var(--tinta-suave)]">
+          Solo las ventas de {deudas[0].alias || 'este cliente'}.
+        </p>
+      )}
 
       {ultimoPago && (
         <section className="tarjeta mt-4 p-4">
@@ -309,25 +357,74 @@ export function Cobrar() {
           ) : deudas.length === 0 ? (
             <p className="vacio mt-6">No te deben nada.</p>
           ) : (
-            <ul className="mt-6 divide-y divide-[var(--linea)] border-y border-[var(--linea)]">
-              {deudas.map((d) => (
-                <li key={d.venta_id}>
-                  <button
-                    className="fila w-full py-4 text-left"
-                    onClick={() => elegir(d)}
-                  >
-                    <span>
-                      <span className="block font-semibold">
-                        {d.alias || 'Anónimo'}
+            <ul className="mt-6 space-y-2">
+              {grupos.map((g) => {
+                const abierto = abiertos.includes(g.clave)
+                return (
+                  <li key={g.clave} className="dato-card">
+                    <button
+                      type="button"
+                      className="w-full text-left"
+                      onClick={() => alternar(g.clave)}
+                      aria-expanded={abierto}
+                      aria-controls={`ventas-${g.clave}`}
+                    >
+                      <span className="flex items-start justify-between gap-3">
+                        <span>
+                          <span className="block font-semibold">{g.alias}</span>
+                          <span className="text-xs text-[var(--tinta-suave)]">
+                            {g.ventas.length}{' '}
+                            {g.ventas.length === 1
+                              ? 'venta fiada'
+                              : 'ventas fiadas'}
+                          </span>
+                        </span>
+                        <span className="num shrink-0 text-lg">
+                          {clp(g.total)}
+                        </span>
                       </span>
-                      <span className="text-xs text-[var(--tinta-suave)]">
-                        Venta del {fechaCorta(d.fecha)}
+                      <span className="mt-2 flex items-center justify-end gap-1 text-xs font-semibold">
+                        {abierto ? 'Ocultar' : 'Ver ventas'}
+                        <Icono
+                          nombre="flecha"
+                          tamano={16}
+                          className={abierto ? 'rotate-90' : ''}
+                        />
                       </span>
-                    </span>
-                    <span className="num text-sm">{clp(d.saldo)}</span>
-                  </button>
-                </li>
-              ))}
+                    </button>
+
+                    {abierto && (
+                      <div
+                        id={`ventas-${g.clave}`}
+                        className="mt-3 border-t border-[var(--linea)]"
+                      >
+                        {g.ventas.map((d) => (
+                          <div
+                            key={d.venta_id}
+                            className="border-b border-[var(--linea)] py-2 last:border-b-0"
+                          >
+                            <p className="text-xs text-[var(--tinta-suave)]">
+                              Venta del {fechaCorta(d.fecha)}
+                            </p>
+                            <div className="mt-1 flex items-center justify-between gap-2">
+                              <span className="num text-sm">
+                                {clp(d.saldo)}
+                              </span>
+                              <button
+                                type="button"
+                                className="boton px-3 text-sm"
+                                onClick={() => elegir(d)}
+                              >
+                                Cobrar
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
             </ul>
           )}
 

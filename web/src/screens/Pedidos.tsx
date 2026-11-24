@@ -4,6 +4,7 @@ import { api, HttpError } from '../api'
 import { EstadoError } from '../components/EstadoError'
 import { Icono } from '../components/Icono'
 import { useRefrescarAlVolver } from '../hooks/useRefrescarAlVolver'
+import { BotonVolver } from '../navegacion'
 import { clp, fechaCorta, gramos, textoEntrega } from '../formato'
 import type { Pedido } from '../types'
 
@@ -53,14 +54,11 @@ export function Pedidos() {
   return (
     <div className="aparece pb-10">
       <header className="fila">
-        <Link to="/" className="boton flex items-center gap-2 px-3">
-          <Icono nombre="atras" tamano={18} />
-          Inicio
-        </Link>
+        <BotonVolver />
         <p className="etiqueta">Pedidos</p>
       </header>
 
-      <h1 className="titulo mt-6 text-3xl">Pedidos abiertos.</h1>
+      <h1 className="titulo mt-6 text-3xl">Pedidos abiertos</h1>
       <p className="mt-2 max-w-[34ch] text-sm text-[var(--tinta-suave)]">
         Lo que te encargaron y todavía no entregas. Un pedido no mueve stock
         hasta que lo confirmas.

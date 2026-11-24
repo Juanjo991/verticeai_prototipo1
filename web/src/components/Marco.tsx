@@ -9,6 +9,8 @@ export function Marco({ children }: { children: ReactNode }) {
     '/comprar',
     '/gasto',
     '/ajuste',
+    '/personal',
+    '/mover',
     '/pedidos/nuevo',
   ].includes(pathname) || /^\/pedidos\/\d+\/editar$/.test(pathname)
   return (

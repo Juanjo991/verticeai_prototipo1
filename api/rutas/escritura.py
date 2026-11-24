@@ -60,6 +60,7 @@ class CompraIn(BaseModel):
 
 class GastoIn(BaseModel):
     categoria: str
+    categoria_detalle: str | None = None
     monto_clp: int
     fecha: str | None = None
     nota: str | None = None
@@ -72,8 +73,15 @@ class AjusteIn(BaseModel):
     fecha: str | None = None
 
 
+class ConfigIn(BaseModel):
+    precio_referencia_gramo: int | None = Field(
+        None, ge=1, le=10_000_000)
+    stock_minimo_g: int | None = Field(None, ge=0, le=1_000_000)
+
+
 class IngresoIn(BaseModel):
     tipo: str
+    categoria_detalle: str | None = None
     monto_clp: int
     fecha: str | None = None
     nota: str | None = None
@@ -81,6 +89,7 @@ class IngresoIn(BaseModel):
 
 class GastoPersonalIn(BaseModel):
     categoria: str
+    categoria_detalle: str | None = None
     monto_clp: int
     fecha: str | None = None
     nota: str | None = None
@@ -214,7 +223,8 @@ def crear_gasto(datos: GastoIn,
     return ejecutar(n, clave, "POST /gastos", payload,
                     lambda: n.registrar_gasto(
                         datos.categoria, datos.monto_clp, fecha=datos.fecha,
-                        nota=datos.nota), 201)
+                        nota=datos.nota,
+                        categoria_detalle=datos.categoria_detalle), 201)
 
 
 @router.post("/ajustes", status_code=201)
@@ -236,7 +246,8 @@ def crear_ingreso(datos: IngresoIn,
     return ejecutar(n, clave, "POST /personal/ingresos", payload,
                     lambda: n.registrar_ingreso(
                         datos.tipo, datos.monto_clp, fecha=datos.fecha,
-                        nota=datos.nota), 201)
+                        nota=datos.nota,
+                        categoria_detalle=datos.categoria_detalle), 201)
 
 
 @router.post("/personal/gastos", status_code=201)
@@ -248,7 +259,8 @@ def crear_gasto_personal(datos: GastoPersonalIn,
     return ejecutar(n, clave, "POST /personal/gastos", payload,
                     lambda: n.registrar_gasto_personal(
                         datos.categoria, datos.monto_clp, fecha=datos.fecha,
-                        nota=datos.nota), 201)
+                        nota=datos.nota,
+                        categoria_detalle=datos.categoria_detalle), 201)
 
 
 @router.post("/transferencias", status_code=201)
@@ -357,3 +369,18 @@ def anular_movimiento(tipo: str, registro_id: int, datos: AnularIn,
     return ejecutar(n, clave, f"POST /movimientos/{tipo}/{registro_id}/anular",
                     payload, lambda: getattr(n, funcion)(
                         registro_id, datos.motivo))
+
+
+@router.patch("/config")
+def actualizar_config(datos: ConfigIn,
+                      clave: str | None = Header(None,
+                                                 alias="Idempotency-Key"),
+                      n: Nucleo = Depends(get_nucleo)):
+    payload = datos.model_dump(exclude_none=True)
+    if not payload:
+        raise HTTPException(
+            status_code=422,
+            detail={"codigo": "validacion",
+                    "mensaje": "No hay cambios para guardar"})
+    return ejecutar(n, clave, "PATCH /config", payload,
+                    lambda: n.actualizar_config(payload))

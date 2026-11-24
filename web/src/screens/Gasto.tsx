@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { api, HttpError } from '../api'
 import {
   Advertencias,
@@ -7,8 +6,9 @@ import {
   CampoTexto,
   SelectorFecha,
 } from '../components/Campo'
-import { Icono } from '../components/Icono'
-import { clp, hoyLocal } from '../formato'
+import { BotonVolver, useVolver } from '../navegacion'
+import { clp } from '../formato'
+import { getHoyNegocio } from '../tiempo'
 import type { MovimientoCreado } from '../types'
 
 const CATEGORIAS = [
@@ -19,21 +19,28 @@ const CATEGORIAS = [
 
 export function Gasto() {
   const [categoria, setCategoria] = useState('transporte')
+  const [categoriaNombre, setCategoriaNombre] = useState('')
   const [montoTexto, setMontoTexto] = useState('')
   const [nota, setNota] = useState('')
-  const [fecha, setFecha] = useState(hoyLocal())
+  const [fecha, setFecha] = useState(getHoyNegocio())
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [claveOperacion, setClaveOperacion] = useState<string | null>(null)
   const [resultado, setResultado] = useState<MovimientoCreado | null>(null)
 
   const montoNumero = Number(montoTexto) || 0
-  const nombreCategoria = CATEGORIAS.find((c) => c.valor === categoria)?.etiqueta
-    ?? categoria
-
+  const volver = useVolver()
+  const nombreCategoria = categoria === 'otro'
+    ? categoriaNombre.trim() || 'Otro'
+    : CATEGORIAS.find((c) => c.valor === categoria)?.etiqueta ?? categoria
   async function guardar() {
     if (!Number.isInteger(montoNumero) || montoNumero <= 0) {
       setError('Escribe lo que gastaste.')
+      return
+    }
+    if (categoria === 'otro' && !categoriaNombre.trim()) {
+      setError('Escribe el nombre de la categoría.')
+      document.getElementById('gasto-categoria-nombre')?.focus()
       return
     }
 
@@ -44,6 +51,9 @@ export function Gasto() {
     try {
       const r = await api.crearGasto({
         categoria,
+        categoria_detalle: categoria === 'otro'
+          ? categoriaNombre.trim()
+          : undefined,
         monto_clp: montoNumero,
         fecha,
         nota: nota.trim() || undefined,
@@ -60,9 +70,10 @@ export function Gasto() {
   function otroGasto() {
     setResultado(null)
     setCategoria('transporte')
+    setCategoriaNombre('')
     setMontoTexto('')
     setNota('')
-    setFecha(hoyLocal())
+    setFecha(getHoyNegocio())
     setError('')
     setClaveOperacion(null)
   }
@@ -71,14 +82,7 @@ export function Gasto() {
     return (
       <div className="aparece pb-10">
         <header className="fila">
-          <Link
-            to="/"
-            className="boton flex items-center gap-2 px-3"
-            aria-label="Volver al inicio"
-          >
-            <Icono nombre="atras" tamano={18} />
-            Inicio
-          </Link>
+          <BotonVolver />
           <p className="etiqueta">Gasto guardado</p>
         </header>
 
@@ -94,14 +98,18 @@ export function Gasto() {
 
         <div className="mt-6 grid grid-cols-2 gap-2">
           <button
-            className="boton boton-tabaco flex items-center justify-center"
+            className="boton boton-oxido flex items-center justify-center"
             onClick={otroGasto}
           >
             Otro gasto
           </button>
-          <Link to="/" className="boton flex items-center justify-center">
-            Inicio
-          </Link>
+          <button
+            type="button"
+            className="boton flex items-center justify-center"
+            onClick={volver.irAtras}
+          >
+            {volver.etiqueta}
+          </button>
         </div>
       </div>
     )
@@ -110,24 +118,17 @@ export function Gasto() {
   return (
     <div className="aparece pb-28">
       <header className="fila">
-        <Link
-          to="/registrar"
-          className="boton flex items-center gap-2 px-3"
-          aria-label="Volver a Registrar"
-        >
-          <Icono nombre="atras" tamano={18} />
-          Registrar
-        </Link>
-        <p className="etiqueta">Gasto</p>
+        <BotonVolver />
+        <p className="etiqueta">Negocio</p>
       </header>
 
-      <h1 className="titulo mt-6 text-3xl">Salió plata.</h1>
+      <h1 className="titulo mt-6 text-3xl">Gasto del negocio</h1>
       <p className="mt-2 max-w-[34ch] text-sm text-[var(--tinta-suave)]">
-        Un gasto del negocio baja la ganancia. No es una compra de stock.
+        Baja la ganancia. No es una compra de inventario.
       </p>
 
       <p className="etiqueta mt-5 mb-2">Categoría</p>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {CATEGORIAS.map((c) => (
           <button
             key={c.valor}
@@ -142,6 +143,27 @@ export function Gasto() {
           </button>
         ))}
       </div>
+
+      {categoria === 'transporte' && (
+        <p className="mt-2 text-xs text-[var(--tinta-suave)]">
+          Combustible, pasajes y mantención del vehículo. Aunque el viaje sea
+          personal, el vehículo está al servicio del negocio.
+        </p>
+      )}
+
+      {categoria === 'otro' && (
+        <CampoTexto
+          id="gasto-categoria-nombre"
+          etiqueta="Nombre de la categoría"
+          valor={categoriaNombre}
+          onValor={(valor) => {
+            setCategoriaNombre(valor)
+            setClaveOperacion(null)
+          }}
+          placeholder="Ej: pesas, pocillos, bolsas"
+          ayuda="Así aparece en la billetera del negocio y en los reportes."
+        />
+      )}
 
       <CampoNumero
         id="gasto-monto"
@@ -182,14 +204,14 @@ export function Gasto() {
 
       <div className="sticky bottom-0 mt-6 border-t border-[var(--linea)] bg-[var(--paper)] py-3">
         <button
-          className="boton boton-primario w-full text-lg"
+          className="boton boton-oxido w-full text-lg"
           onClick={() => void guardar()}
           disabled={guardando}
         >
           {guardando ? 'Guardando…' : `Guardar gasto · ${clp(montoNumero)}`}
         </button>
         <p className="mt-1 text-center text-xs text-[var(--tinta-suave)]">
-          El gasto no es una compra de stock.
+          El gasto baja la ganancia; no es inventario.
         </p>
       </div>
     </div>

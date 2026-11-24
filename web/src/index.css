@@ -9,16 +9,61 @@
 }
 
 :root {
-  --paper: #eeede7;
-  --paper-hondo: #dcd9d0;
-  --tinta: #151714;
-  --tinta-suave: #5e5c54;
-  --tabaco: #6f4a33;
-  --verde: #245746;
-  --oxido: #a23a2d;
-  --linea: #cbc6ba;
-  --blanco: #fbfaf6;
+  --paper: #e8ebe3;
+  --paper-hondo: #d8ded3;
+  --superficie: #f2f4ee;
+  --superficie-alta: #fafbf6;
+  --tinta: #131a15;
+  --tinta-suave: #4b5850;
+  --tabaco: #7a5230;
+  --verde: #1e4d3a;
+  --oxido: #9c3a2e;
+  --linea: #c6cec1;
+  --linea-control: #7c8a80;
+  --blanco: #fafbf6;
+  --ocre: #7e5410;
+  --sello: #2c5a68;
+  --foco: #7a5230;
+  --verde-boton: #1e4d3a;
+  --verde-borde: #1e4d3a;
+  --tabaco-boton: #7a5230;
+  --oxido-boton: #9c3a2e;
+  --sobre-accion: #fafbf6;
+  --accion-fondo: #131a15;
+  --accion-texto: #fafbf6;
+  --tab-negocio: #16211b;
+  --tab-bolsillo: #7a5230;
+  --tab-ahorro: #2c5a68;
   color-scheme: light;
+}
+
+html[data-tema="oscuro"] {
+  --paper: #141a17;
+  --paper-hondo: #0c110e;
+  --superficie: #1d2521;
+  --superficie-alta: #232d28;
+  --tinta: #e9ede6;
+  --tinta-suave: #a2afa6;
+  --tabaco: #c99b72;
+  --verde: #8cc7a6;
+  --oxido: #e89484;
+  --linea: #303c36;
+  --linea-control: #6a7b72;
+  --blanco: #252f2a;
+  --ocre: #ddb06b;
+  --sello: #8fc6d2;
+  --foco: #c99b72;
+  --verde-boton: #2e6f54;
+  --verde-borde: #3f8666;
+  --tabaco-boton: #8a5b38;
+  --oxido-boton: #a8453a;
+  --sobre-accion: #e9ede6;
+  --accion-fondo: #2e6f54;
+  --accion-texto: #e9ede6;
+  --tab-negocio: #b7cdbe;
+  --tab-bolsillo: #c99b72;
+  --tab-ahorro: #8fc6d2;
+  color-scheme: dark;
 }
 
 * {
@@ -55,14 +100,15 @@ button {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
-select:focus-visible {
-  outline: 3px solid var(--tabaco);
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--foco);
   outline-offset: 3px;
 }
 
 ::selection {
-  background: var(--tabaco);
-  color: var(--paper);
+  background: var(--verde-boton);
+  color: var(--sobre-accion);
 }
 
 .tapa {
@@ -114,14 +160,153 @@ select:focus-visible {
 
 .tarjeta {
   border: 1px solid var(--linea);
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--blanco) 55%, transparent);
+  border-radius: 14px;
+  background: var(--superficie);
+}
+
+/* Pestañas de billetera: papel con una regla de color, no tres bloques. */
+.pestana {
+  display: block;
+  min-width: 0;
+  padding: 14px 12px;
+  border: 1px solid var(--linea-control);
+  border-top: 3px solid var(--tab-acento, var(--tinta));
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--tinta);
+  text-decoration: none;
+  transition: transform 120ms ease, filter 120ms ease;
+}
+.pestana:active {
+  transform: translateY(1px);
+  filter: brightness(0.97);
+}
+.pestana .etiqueta {
+  color: var(--tab-acento, var(--tinta));
+}
+.pestana .num {
+  color: var(--tinta);
+}
+/* La empresa es la tapa del libro; el verde queda libre para Vender. */
+.pestana-empresa { --tab-acento: var(--tab-negocio); }
+.pestana-bolsillo { --tab-acento: var(--tab-bolsillo); }
+.pestana-ahorro { --tab-acento: var(--tab-ahorro); }
+
+.fila-libro {
+  border-bottom: 1px solid var(--linea);
+}
+.fila-libro:last-child {
+  border-bottom: 0;
+}
+
+/* Bloques de la billetera: distinguen métricas de una lista de renglones. */
+.metrica-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.metrica {
+  padding: 12px;
+  border: 1px solid var(--linea-control);
+  border-radius: 10px;
+  background: var(--superficie);
+}
+.flujo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-block: 1px solid var(--linea);
+}
+.flujo > div {
+  padding: 10px 8px;
+  border-right: 1px solid var(--linea);
+}
+.flujo > div:last-child {
+  border-right: 0;
+}
+.dato-card {
+  display: block;
+  padding: 12px;
+  border: 1px solid var(--linea-control);
+  border-radius: 10px;
+  background: var(--superficie);
+  text-decoration: none;
+}
+.barra {
+  position: relative;
+  height: 6px;
+  background: var(--linea);
+  border-radius: 999px;
+}
+.barra > span {
+  display: block;
+  height: 100%;
+  background: var(--verde);
+  border-radius: 999px;
+}
+.barra-baja > span {
+  background: var(--oxido);
+}
+.barra-marca {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: var(--tinta);
+}
+.opcion-mover {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  text-align: left;
+  border: 1px solid var(--linea-control);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--tinta);
+}
+.opcion-mover[aria-pressed="true"] {
+  border-color: var(--verde-borde);
+  background: color-mix(in srgb, var(--verde-boton) 8%, var(--superficie));
+  box-shadow: inset 0 0 0 1px var(--verde-borde);
+}
+.dona {
+  display: grid;
+  width: 112px;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+}
+.dona-centro {
+  display: grid;
+  width: 64px;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.esqueleto {
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--linea) 35%, transparent),
+    color-mix(in srgb, var(--blanco) 85%, transparent),
+    color-mix(in srgb, var(--linea) 35%, transparent)
+  );
+  background-size: 200% 100%;
+  animation: brillo 1.2s linear infinite;
+}
+@keyframes brillo {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto { animation: none; }
 }
 
 .boton {
   min-height: 48px;
-  border: 1px solid var(--linea);
-  border-radius: 4px;
+  border: 1px solid var(--linea-control);
+  border-radius: 12px;
   background: transparent;
   color: var(--tinta);
   font-weight: 650;
@@ -135,27 +320,27 @@ select:focus-visible {
 }
 
 .boton-primario {
-  background: var(--tinta);
-  border-color: var(--tinta);
-  color: var(--paper);
+  background: var(--accion-fondo);
+  border-color: var(--accion-fondo);
+  color: var(--accion-texto);
 }
 
 .boton-tabaco {
-  background: var(--tabaco);
-  border-color: var(--tabaco);
-  color: var(--paper);
+  background: var(--tabaco-boton);
+  border-color: var(--tabaco-boton);
+  color: var(--sobre-accion);
 }
 
 .boton-verde {
-  background: var(--verde);
-  border-color: var(--verde);
-  color: var(--paper);
+  background: var(--verde-boton);
+  border-color: var(--verde-borde);
+  color: var(--sobre-accion);
 }
 
 .boton-oxido {
-  background: var(--oxido);
-  border-color: var(--oxido);
-  color: var(--paper);
+  background: var(--oxido-boton);
+  border-color: var(--oxido-boton);
+  color: var(--sobre-accion);
 }
 
 .boton:disabled {
@@ -165,7 +350,7 @@ select:focus-visible {
 
 .chip {
   min-height: 44px;
-  border: 1px solid var(--linea);
+  border: 1px solid var(--linea-control);
   border-radius: 999px;
   background: transparent;
   padding: 0 14px;
@@ -175,23 +360,30 @@ select:focus-visible {
 }
 
 .chip-activo {
-  background: var(--tinta);
-  border-color: var(--tinta);
-  color: var(--paper);
+  background: var(--accion-fondo);
+  border-color: var(--accion-fondo);
+  color: var(--accion-texto);
+}
+
+html[data-tema="oscuro"] .chip-activo {
+  background: color-mix(in srgb, var(--verde-boton) 22%, var(--superficie));
+  border-color: var(--verde-borde);
+  color: var(--tinta);
 }
 
 .campo {
   width: 100%;
   min-height: 52px;
-  border: 1px solid var(--linea);
-  border-radius: 4px;
+  border: 1px solid var(--linea-control);
+  border-radius: 12px;
   background: var(--blanco);
   color: var(--tinta);
   padding: 0 14px;
 }
 
 .campo::placeholder {
-  color: #9a8f7f;
+  color: var(--tinta-suave);
+  opacity: 1;
 }
 
 .campo-con-icono {
@@ -205,7 +397,7 @@ select:focus-visible {
   right: 0;
   bottom: 0;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   align-items: end;
   max-width: 520px;
   margin: 0 auto;
@@ -244,8 +436,8 @@ select:focus-visible {
   width: 54px;
   height: 54px;
   border-radius: 50%;
-  background: var(--verde);
-  color: var(--paper);
+  background: var(--verde-boton);
+  color: var(--sobre-accion);
   display: grid;
   place-items: center;
   margin: -18px auto 0;
@@ -255,6 +447,7 @@ select:focus-visible {
 
 .nav-vender[data-active="true"] {
   background: var(--tinta);
+  color: var(--paper);
 }
 
 .aparece {
@@ -274,10 +467,26 @@ select:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .aparece,
-  .boton {
+  .boton,
+  .pestana {
     animation: none;
     transition: none;
   }
+}
+
+/* Aviso de versión nueva: flota sobre la app y no bloquea el trabajo. */
+.actualizacion {
+  position: fixed;
+  z-index: 40;
+  top: calc(10px + env(safe-area-inset-top));
+  left: 50%;
+  width: min(calc(100% - 24px), 496px);
+  padding: 12px;
+  transform: translateX(-50%);
+  background: var(--superficie-alta);
+  border: 1px solid var(--linea-control);
+  border-left: 4px solid var(--verde);
+  box-shadow: 0 10px 30px rgba(27, 26, 23, 0.16);
 }
 
 .aviso {

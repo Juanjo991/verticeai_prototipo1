@@ -196,7 +196,7 @@ def stock(n):
 def plata(n):
     d = n.donde_esta_la_plata()
     texto = (
-        f"Empresa (caja) {pesos(d['empresa'])}\n"
+        f"Negocio (caja) {pesos(d['empresa'])}\n"
         f"Bolsillo {pesos(d['bolsillo'])}\n"
         f"Ahorro {pesos(d['ahorro'])}\n"
         f"Stock {pesos(d['stock_historico'])}\n"

@@ -14,6 +14,7 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from starlette.middleware.gzip import GZipMiddleware
 
 from api.auth import (borrar_cookie, crear_token, poner_cookie,
                       verificar_clave)
@@ -40,6 +41,9 @@ if _origen_dev:
         allow_headers=["*"],
     )
 
+# Comprime las respuestas grandes (JS, CSS, JSON). No cambia el código.
+app.add_middleware(GZipMiddleware, minimum_size=500)
+
 app.include_router(lectura.router, prefix="/api/v1")
 app.include_router(escritura.router, prefix="/api/v1")
 
@@ -50,9 +54,16 @@ async def cabeceras_seguridad(request: Request, call_next):
     respuesta.headers.setdefault("X-Content-Type-Options", "nosniff")
     respuesta.headers.setdefault("Referrer-Policy", "no-referrer")
     respuesta.headers.setdefault("X-Frame-Options", "DENY")
-    if request.url.path.startswith("/api"):
+    ruta = request.url.path
+    if ruta.startswith("/api"):
         respuesta.headers["Cache-Control"] = "no-store"
         respuesta.headers["Pragma"] = "no-cache"
+    elif ruta.startswith("/assets/"):
+        # Los assets llevan hash en el nombre: se pueden guardar para siempre.
+        respuesta.headers["Cache-Control"] = (
+            "public, max-age=31536000, immutable")
+    else:
+        respuesta.headers.setdefault("Cache-Control", "no-cache")
     return respuesta
 
 # Rate limit simple en memoria: 5 intentos cada 15 minutos por IP.
@@ -84,7 +95,8 @@ def salud(n=Depends(get_nucleo)):
 
 
 @app.post("/api/v1/sesion")
-def iniciar_sesion(datos: Login, request: Request, response: Response):
+def iniciar_sesion(datos: Login, request: Request, response: Response,
+                   n=Depends(get_nucleo)):
     ip = request.client.host if request.client else "desconocida"
     ahora = time.time()
     _intentos[ip] = [t for t in _intentos[ip] if ahora - t < 900]
@@ -112,12 +124,14 @@ def iniciar_sesion(datos: Login, request: Request, response: Response):
             detail={"codigo": "base", "mensaje": "Servicio no disponible"})
     poner_cookie(response, token)
     _intentos.pop(ip, None)
-    return {"autenticado": True}
+    return {"autenticado": True, "hoy": n.hoy()}
 
 
 @app.get("/api/v1/sesion")
-def estado_sesion(_: dict = Depends(require_sesion)):
-    return {"autenticado": True}
+def estado_sesion(_: dict = Depends(require_sesion),
+                  n=Depends(get_nucleo)):
+    # La fecha es la del negocio (config.zona_horaria), no la del servidor.
+    return {"autenticado": True, "hoy": n.hoy()}
 
 
 @app.delete("/api/v1/sesion")

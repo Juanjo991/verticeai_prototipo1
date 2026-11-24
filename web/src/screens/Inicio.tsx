@@ -1,27 +1,43 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api, HttpError } from '../api'
+import { api, cacheLeer, HttpError } from '../api'
+import { EstadoError } from '../components/EstadoError'
+import { EsqueletoHome } from '../components/Esqueleto'
 import { Icono } from '../components/Icono'
 import { useRefrescarAlVolver } from '../hooks/useRefrescarAlVolver'
-import { clp, fechaLarga, fechaCorta, gramos, nombreTipo, valorMovimiento } from '../formato'
-import type { Movimiento, Panel } from '../types'
+import { leerInventario } from '../preferencias'
+import {
+  clp,
+  clpCorto,
+  fechaLarga,
+  gramos,
+  textoDiasStock,
+} from '../formato'
+import type { Panel } from '../types'
 
 const NOMBRES_CUENTA: Record<string, string> = {
-  empresa: 'Empresa',
+  empresa: 'Negocio',
   bolsillo: 'Bolsillo',
   ahorro: 'Ahorro',
 }
 
-export function Inicio({ onSalir }: { onSalir: () => void }) {
-  const [panel, setPanel] = useState<Panel | null>(null)
-  const [movimientos, setMovimientos] = useState<Movimiento[]>([])
+const CLASES_PESTANA: Record<string, string> = {
+  empresa: 'pestana-empresa',
+  bolsillo: 'pestana-bolsillo',
+  ahorro: 'pestana-ahorro',
+}
+
+export function Inicio() {
+  const [panel, setPanel] = useState<Panel | null>(
+    () => cacheLeer<Panel>('/panel'),
+  )
   const [error, setError] = useState('')
 
   const cargar = useCallback((silencioso = false, hayPanel = false) => {
-    Promise.all([api.panel(), api.movimientos(1)])
-      .then(([p, m]) => {
+    api
+      .panel()
+      .then((p) => {
         setPanel(p)
-        setMovimientos(m.items.slice(0, 5))
         setError('')
       })
       .catch((ex) => {
@@ -43,186 +59,176 @@ export function Inicio({ onSalir }: { onSalir: () => void }) {
     cargar(true, panel !== null)
   })
 
-  if (error) {
+  if (error && !panel) {
     return (
-      <div className="py-10">
-        <p className="aviso">{error}</p>
-        <button className="boton mt-4" onClick={() => cargar()}>
-          Reintentar
-        </button>
-      </div>
+      <EstadoError
+        mensaje={error}
+        onReintentar={() => cargar()}
+      />
     )
   }
 
   if (!panel) {
-    return (
-      <div className="py-10">
-        <p className="etiqueta">Cargando…</p>
-      </div>
-    )
+    return <EsqueletoHome />
   }
 
+  const total = panel.saldos.empresa + panel.saldos.bolsillo + panel.saldos.ahorro
+  const inventario = leerInventario() === 'venta'
+    ? panel.stock_venta_clp
+    : panel.stock.capital_clp
+  const cuentas = (['empresa', 'bolsillo', 'ahorro'] as const).map((codigo) => ({
+    codigo,
+    nombre: NOMBRES_CUENTA[codigo],
+    saldo: panel.saldos[codigo],
+    clase: CLASES_PESTANA[codigo],
+  }))
   const cuentasNegativas = Object.entries(panel.saldos).filter(
     ([, saldo]) => saldo < 0,
   )
 
   return (
     <div className="aparece">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <p className="etiqueta">Hola {panel.duenio_nombre || ''}</p>
-          <h1 className="titulo text-3xl">Tu plata, hoy.</h1>
-          <p className="mt-1 text-sm text-[var(--tinta-suave)]">{fechaLarga(panel.hoy)}</p>
-        </div>
-        <button className="boton px-3 text-xs" onClick={onSalir}>
-          Salir
-        </button>
+      <header>
+        <p className="etiqueta">Hola {panel.duenio_nombre || ''}</p>
+        <h1 className="titulo text-3xl">Tu plata, hoy.</h1>
+        <p className="mt-1 text-sm text-[var(--tinta-suave)]">
+          {fechaLarga(panel.hoy)}
+        </p>
       </header>
 
-      <section className="tarjeta mt-6 p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="etiqueta">Total en tu poder</p>
-            <p className="num mt-1 text-[2.7rem] leading-none">{clp(panel.plata.total)}</p>
-          </div>
-          <span className="punto mt-3" aria-hidden="true" />
-        </div>
-
-        <div className="mt-5 grid grid-cols-3 gap-2 border-t border-[var(--linea)] pt-4">
-          <div>
-            <p className="etiqueta">Empresa</p>
-            <p className="num mt-1 text-sm">{clp(panel.saldos.empresa)}</p>
-          </div>
-          <div>
-            <p className="etiqueta">Bolsillo</p>
-            <p className="num mt-1 text-sm">{clp(panel.saldos.bolsillo)}</p>
-          </div>
-          <div>
-            <p className="etiqueta">Ahorro</p>
-            <p className="num mt-1 text-sm">{clp(panel.saldos.ahorro)}</p>
-          </div>
-        </div>
+      <section className="mt-6">
+        <p className="etiqueta">Total disponible</p>
+        <p className="num mt-1 text-[2.4rem] leading-none sm:text-[2.9rem]">
+          {clp(total)}
+        </p>
+        <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[var(--tinta-suave)]">
+          <span>por cobrar {clp(panel.deuda_total_clp)}</span>
+          <span>en inventario {clp(inventario)}</span>
+        </p>
+        {(panel.por_cobrar_pedidos_clp ?? 0) > 0 && (
+          <p className="mt-1 text-xs text-[var(--tinta-suave)]">
+            De pedidos: {clp(panel.por_cobrar_pedidos_clp)}
+          </p>
+        )}
       </section>
 
-      {panel.apertura.estado === 'pendiente' && (
-        <Link
-          to="/apertura"
-          className="tarjeta mt-3 flex items-center justify-between p-4"
-        >
-          <span>
-            <span className="etiqueta">
-              {panel.apertura.puede_vender
-                ? 'Apertura pendiente'
-                : 'Falta stock y costo'}
-            </span>
-            <span className="mt-1 block text-sm text-[var(--tinta-suave)]">
-              {panel.apertura.puede_vender
-                ? 'Completa bolsillo y ahorro cuando puedas. Vender ya está disponible.'
-                : 'Para vender, carga el stock y lo que pagaste por él.'}
-            </span>
-          </span>
-          <Icono nombre="flecha" tamano={20} />
+      <section className="mt-4 grid grid-cols-3 gap-2" aria-label="Billeteras">
+        {cuentas.map((c) => (
+          <Link key={c.codigo} to={`/billeteras/${c.codigo}`} className={`pestana ${c.clase}`}>
+            <p className="etiqueta text-[0.62rem]">{c.nombre}</p>
+            <p className="num mt-1 truncate text-sm font-semibold">
+              {clpCorto(c.saldo)}
+            </p>
+          </Link>
+        ))}
+      </section>
+
+      <Link
+        to="/vender"
+        className="boton boton-verde mt-4 flex w-full items-center justify-center text-lg"
+      >
+        Vender
+      </Link>
+
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <Link to="/cobrar" className="boton flex items-center justify-center text-sm">
+          Cobrar
         </Link>
-      )}
+        <Link to="/clientes" className="boton flex items-center justify-center text-sm">
+          Clientes
+        </Link>
+      </div>
 
       {cuentasNegativas.length > 0 && (
-        <p className="aviso mt-3 text-sm" role="status">
+        <p className="aviso mt-4 text-sm" role="status">
           Hay una cuenta en negativo:{' '}
           {cuentasNegativas
             .map(
               ([cuenta, saldo]) =>
                 `${NOMBRES_CUENTA[cuenta] ?? cuenta} ${clp(saldo)}`,
             )
-            .join(' · ')}
+            .join(', ')}
           . Revisa Movimientos o registra la plata que falta.
         </p>
       )}
 
-      <section className="mt-3 grid grid-cols-3 gap-2">
-        <div className="tarjeta p-3">
-          <p className="etiqueta">Ventas hoy</p>
-          <p className="num mt-1 text-lg">{panel.ventas_hoy.ventas}</p>
-        </div>
-        <div className="tarjeta p-3">
-          <p className="etiqueta">Hoy entró</p>
-          <p className="num mt-1 text-lg">{clp(panel.pagos_hoy.monto)}</p>
-        </div>
-        <Link to="/cobrar" className="tarjeta block p-3">
-          <p className="etiqueta">Te deben</p>
-          <p className="num mt-1 text-sm">{clp(panel.deuda_total_clp)}</p>
-        </Link>
-      </section>
-
-      <Link to="/vender" className="boton boton-verde mt-4 flex w-full items-center justify-between px-5 text-lg">
-        <span>Vender</span>
-        <Icono nombre="flecha" tamano={22} />
-      </Link>
-
-      <section className="mt-5 grid grid-cols-2 gap-2">
-        <Link to="/registrar" className="boton boton-tabaco flex items-center justify-center gap-2">
-          <Icono nombre="mas" tamano={18} />
-          Registrar
-        </Link>
-        <Link to="/movimientos" className="boton flex items-center gap-2">
-          <Icono nombre="reloj" tamano={18} />
-          Historial
-        </Link>
-        <Link to="/cuentas" className="boton flex items-center gap-2">
-          <Icono nombre="billetera" tamano={18} />
-          Mover
-        </Link>
-        <Link to="/clientes" className="boton flex items-center gap-2">
-          <Icono nombre="gente" tamano={18} />
-          Clientes
-        </Link>
-      </section>
-
-      {(panel.pedidos_hoy > 0 || panel.pedidos_pendientes > 0) && (
+      {panel.apertura?.estado === 'pendiente' && (
         <Link
-          to="/pedidos"
-          className="tarjeta mt-5 flex items-center justify-between p-4"
+          to="/apertura"
+          className="fila-libro mt-4 flex items-center justify-between py-3 text-sm"
         >
           <span>
-            <span className="etiqueta">Pendientes</span>
-            <span className="mt-1 block text-sm">
-              {panel.pedidos_hoy} para hoy · {panel.pedidos_pendientes} pedidos abiertos
-            </span>
+            {panel.apertura.puede_vender
+              ? 'Apertura pendiente: completa bolsillo y ahorro cuando puedas.'
+              : 'Falta stock y costo para vender.'}
           </span>
-          <Icono nombre="flecha" tamano={20} />
+          <Icono nombre="flecha" tamano={18} />
         </Link>
       )}
 
       <section className="mt-6">
-        <div className="fila mb-2">
-          <h2 className="titulo text-xl">Lo último</h2>
-          <Link to="/movimientos" className="text-sm font-semibold underline underline-offset-4">
-            Ver todo
+        <h2 className="titulo text-xl">Resumen</h2>
+        <div className="metrica-grid mt-3">
+          <Link to="/cobrar" className="metrica block">
+            <p className="etiqueta">Por cobrar</p>
+            <p className="mt-1 text-sm font-semibold">
+              {(panel.clientes_con_deuda ?? 0) === 0
+                ? 'Sin deudas'
+                : `${panel.clientes_con_deuda} ${
+                    panel.clientes_con_deuda === 1 ? 'cliente' : 'clientes'
+                  }`}
+            </p>
+            {(panel.por_cobrar_pedidos_clp ?? 0) > 0 && (
+              <p className="mt-1 text-[0.68rem] text-[var(--tinta-suave)]">
+                De pedidos {clp(panel.por_cobrar_pedidos_clp)}
+              </p>
+            )}
           </Link>
+
+          <Link to="/billeteras/empresa" className="metrica block">
+            <p className="etiqueta">Pedidos por entregar</p>
+            <p className="num mt-1 text-lg">
+              {panel.pedidos_pendientes}
+            </p>
+            <p className="mt-1 text-[0.68rem] text-[var(--tinta-suave)]">
+              {clp(panel.pedidos_pendientes_clp ?? 0)}
+              {(panel.pedidos_hoy ?? 0) > 0
+                ? ` · ${panel.pedidos_hoy} para hoy`
+                : ''}
+            </p>
+          </Link>
+
+          <Link to="/billeteras/empresa" className="metrica block">
+            <p className="etiqueta">Stock disponible</p>
+            <p className="num mt-1 text-lg">{gramos(panel.stock.gramos)}</p>
+            <p
+              className={`mt-1 text-[0.68rem] ${
+                panel.alerta_stock?.bajo
+                  ? 'text-[var(--oxido)]'
+                  : 'text-[var(--tinta-suave)]'
+              }`}
+            >
+              {panel.alerta_stock?.bajo
+                ? 'Bajo el mínimo'
+                : textoDiasStock(panel.dias_stock ?? null)}
+            </p>
+          </Link>
+
+          <div className="metrica">
+            <p className="etiqueta">Consumo propio</p>
+            <p className="num mt-1 text-lg">
+              {gramos(panel.consumo_propio_mes ?? 0)}
+            </p>
+            <p className="mt-1 text-[0.68rem] text-[var(--tinta-suave)]">
+              Este mes
+            </p>
+          </div>
         </div>
-        {movimientos.length === 0 ? (
-          <p className="vacio">Todavía no hay movimientos.</p>
-        ) : (
-          <ul className="divide-y divide-[var(--linea)] border-y border-[var(--linea)]">
-            {movimientos.map((m) => (
-              <li key={`${m.tipo}-${m.id}`} className="flex items-center justify-between gap-3 py-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">
-                    {nombreTipo(m.tipo)} · {m.detalle || '—'}
-                  </p>
-                  <p className="text-xs text-[var(--tinta-suave)]">{fechaCorta(m.fecha)}</p>
-                </div>
-                <div className="text-right">
-                  <p className="num text-sm">{valorMovimiento(m)}</p>
-                  {m.anulado ? <p className="text-xs text-[var(--oxido)]">anulado</p> : null}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
       </section>
 
-      <footer className="mt-8 border-t border-[var(--linea)] pt-3 text-xs text-[var(--tinta-suave)]">
-        Stock {gramos(panel.stock.gramos)} · {clp(panel.stock.capital_clp)} en mercadería
+      <footer className="mt-6 flex flex-wrap gap-x-3 gap-y-1 border-t border-[var(--linea)] pt-3 text-xs text-[var(--tinta-suave)]">
+        <span>Vendido hoy {clp(panel.ventas_hoy.monto)}</span>
+        <span>Cobrado hoy {clp(panel.pagos_hoy.monto)}</span>
       </footer>
     </div>
   )

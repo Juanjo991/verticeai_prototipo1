@@ -6,7 +6,7 @@ const ACCIONES = [
     ruta: '/comprar',
     icono: 'compra' as const,
     titulo: 'Comprar stock',
-    detalle: 'Entra mercadería y sale plata.',
+    detalle: 'Entra stock y sale plata.',
     color: 'var(--tabaco)',
   },
   {
@@ -19,8 +19,8 @@ const ACCIONES = [
   {
     ruta: '/ajuste',
     icono: 'ajuste' as const,
-    titulo: 'Ajuste',
-    detalle: 'Merma, consumo o sobrante.',
+    titulo: 'Ajuste de stock',
+    detalle: 'Subió o bajó el stock.',
     color: 'var(--tinta)',
   },
   {
@@ -39,12 +39,12 @@ export function Registrar() {
         <Link to="/" className="boton px-3">
           Inicio
         </Link>
-        <p className="etiqueta">Registrar</p>
+        <p className="etiqueta">Negocio</p>
       </header>
 
-      <h1 className="titulo mt-6 text-3xl">¿Qué pasó?</h1>
+      <h1 className="titulo mt-6 text-3xl">¿Qué quieres registrar?</h1>
       <p className="mt-2 max-w-[32ch] text-sm text-[var(--tinta-suave)]">
-        Elige lo que quieres anotar. Las ventas se registran desde Vender.
+        Todo lo del negocio, en un solo lugar.
       </p>
 
       <div className="mt-6 grid grid-cols-2 gap-3">

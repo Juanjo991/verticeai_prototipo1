@@ -8,7 +8,10 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // La app avisa cuando hay una versión nueva y recarga solo si el dueño
+      // lo pide, para no perder un formulario a medio llenar.
+      registerType: 'prompt',
+      injectRegister: null,
       includeAssets: ['icono.svg'],
       manifest: {
         name: 'Vértice',

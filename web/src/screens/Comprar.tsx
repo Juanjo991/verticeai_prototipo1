@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { api, HttpError } from '../api'
 import {
   Advertencias,
@@ -7,14 +6,15 @@ import {
   CampoTexto,
   SelectorFecha,
 } from '../components/Campo'
-import { Icono } from '../components/Icono'
-import { clp, gramos, hoyLocal } from '../formato'
+import { BotonVolver, useVolver } from '../navegacion'
+import { clp, gramos } from '../formato'
+import { getHoyNegocio } from '../tiempo'
 import type { CompraCreada } from '../types'
 
 const KILOS = [
+  { valor: 100, etiqueta: '100 g' },
+  { valor: 500, etiqueta: '500 g' },
   { valor: 1000, etiqueta: '1 kg' },
-  { valor: 5000, etiqueta: '5 kg' },
-  { valor: 10000, etiqueta: '10 kg' },
 ]
 
 export function Comprar() {
@@ -22,7 +22,7 @@ export function Comprar() {
   const [montoTexto, setMontoTexto] = useState('')
   const [proveedor, setProveedor] = useState('')
   const [nota, setNota] = useState('')
-  const [fecha, setFecha] = useState(hoyLocal())
+  const [fecha, setFecha] = useState(getHoyNegocio())
   const [proveedores, setProveedores] = useState<string[]>([])
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -39,6 +39,7 @@ export function Comprar() {
 
   const gramosNumero = Number(gramosTexto) || 0
   const montoNumero = Number(montoTexto) || 0
+  const volver = useVolver()
   const costoGramo = gramosNumero > 0 && montoNumero > 0
     ? Math.round(montoNumero / gramosNumero)
     : 0
@@ -94,7 +95,7 @@ export function Comprar() {
     setMontoTexto('')
     setProveedor('')
     setNota('')
-    setFecha(hoyLocal())
+    setFecha(getHoyNegocio())
     setError('')
     setClaveOperacion(null)
     setStockDespues(null)
@@ -104,19 +105,12 @@ export function Comprar() {
     return (
       <div className="aparece pb-10">
         <header className="fila">
-          <Link
-            to="/"
-            className="boton flex items-center gap-2 px-3"
-            aria-label="Volver al inicio"
-          >
-            <Icono nombre="atras" tamano={18} />
-            Inicio
-          </Link>
+          <BotonVolver />
           <p className="etiqueta">Compra guardada</p>
         </header>
 
         <div className="mt-10">
-          <p className="etiqueta">Entró mercadería</p>
+          <p className="etiqueta">Entró stock</p>
           <h1 className="titulo mt-2 text-[3rem]">{gramos(gramosNumero)}</h1>
           <p className="mt-2 text-[var(--tinta-suave)]">
             {clp(montoNumero)} · {proveedor.trim() || 'sin proveedor'}
@@ -130,7 +124,7 @@ export function Comprar() {
           </div>
           {stockDespues !== null && (
             <div className="fila mt-2">
-              <span className="etiqueta">Stock después</span>
+              <span className="etiqueta">Stock actualizado</span>
               <span className="num">{gramos(stockDespues)}</span>
             </div>
           )}
@@ -140,34 +134,31 @@ export function Comprar() {
 
         <div className="mt-6 grid grid-cols-2 gap-2">
           <button
-            className="boton boton-tabaco flex items-center justify-center"
+            className="boton flex items-center justify-center"
             onClick={otraCompra}
           >
             Otra compra
           </button>
-          <Link to="/" className="boton flex items-center justify-center">
-            Inicio
-          </Link>
+          <button
+            type="button"
+            className="boton flex items-center justify-center"
+            onClick={volver.irAtras}
+          >
+            {volver.etiqueta}
+          </button>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="aparece pb-28">
+    <div className="aparece pb-10">
       <header className="fila">
-        <Link
-          to="/registrar"
-          className="boton flex items-center gap-2 px-3"
-          aria-label="Volver a Registrar"
-        >
-          <Icono nombre="atras" tamano={18} />
-          Registrar
-        </Link>
-        <p className="etiqueta">Comprar stock</p>
+        <BotonVolver />
+        <p className="etiqueta">Negocio</p>
       </header>
 
-      <h1 className="titulo mt-6 text-3xl">Entró mercadería.</h1>
+      <h1 className="titulo mt-6 text-3xl">Entró stock.</h1>
       <p className="mt-2 max-w-[34ch] text-sm text-[var(--tinta-suave)]">
         Anota los gramos y lo que pagaste. El costo por gramo se calcula solo.
       </p>
@@ -191,7 +182,6 @@ export function Comprar() {
         valor={gramosTexto}
         onValor={editarGramos}
         placeholder="Ej: 5000"
-        ayuda="Gramos enteros."
       />
       <CampoNumero
         id="compra-monto"
@@ -264,16 +254,16 @@ export function Comprar() {
         </p>
       )}
 
-      <div className="sticky bottom-0 mt-6 border-t border-[var(--linea)] bg-[var(--paper)] py-3">
+      <div className="mt-6 border-t border-[var(--linea)] pb-2 pt-3">
         <button
-          className="boton boton-primario w-full text-lg"
+          className="boton boton-verde w-full text-lg"
           onClick={() => void guardar()}
           disabled={guardando}
         >
           {guardando ? 'Guardando…' : `Guardar compra · ${clp(montoNumero)}`}
         </button>
         <p className="mt-1 text-center text-xs text-[var(--tinta-suave)]">
-          La compra entra al stock; no es un gasto.
+          Sale de la caja del Negocio; entra al inventario y no es un gasto.
         </p>
       </div>
     </div>

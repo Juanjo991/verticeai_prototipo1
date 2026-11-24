@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api, HttpError } from '../api'
 import { EstadoError } from '../components/EstadoError'
 import { useRefrescarAlVolver } from '../hooks/useRefrescarAlVolver'
-import { clp } from '../formato'
+import { clp, fechaCorta } from '../formato'
 import type { Cliente } from '../types'
 
 export function Clientes() {
@@ -47,17 +48,15 @@ export function Clientes() {
   }
 
   useEffect(() => {
-    void cargar()
-  }, [])
+    const t = window.setTimeout(() => {
+      void cargar(busqueda.trim(), 1)
+    }, 150)
+    return () => window.clearTimeout(t)
+  }, [busqueda])
 
   useRefrescarAlVolver(() => {
     void cargar(busqueda.trim(), 1)
   })
-
-  async function buscar(evento: React.FormEvent) {
-    evento.preventDefault()
-    await cargar(busqueda.trim(), 1)
-  }
 
   async function crear(evento: React.FormEvent) {
     evento.preventDefault()
@@ -96,23 +95,28 @@ export function Clientes() {
     <div className="aparece">
       <header>
         <p className="etiqueta">Gente</p>
-        <h1 className="titulo mt-1 text-3xl">Clientes.</h1>
+        <h1 className="titulo mt-1 text-3xl">Clientes</h1>
         <p className="mt-1 text-sm text-[var(--tinta-suave)]">
-          {total} {total === 1 ? 'cliente' : 'clientes'} · los que te compran,
+          {total} {total === 1 ? 'cliente' : 'clientes'}. Los que te compran,
           lo que deben y cuándo fue la última vez.
         </p>
       </header>
 
-      <form className="mt-5 flex gap-2" onSubmit={buscar}>
+      <form
+        className="mt-5"
+        onSubmit={(evento) => {
+          evento.preventDefault()
+          void cargar(busqueda.trim(), 1)
+        }}
+      >
         <input
           className="campo"
+          type="search"
+          aria-label="Buscar cliente por alias o contacto"
           placeholder="Buscar por alias o contacto"
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
         />
-        <button className="boton px-4" type="submit">
-          Buscar
-        </button>
       </form>
 
       <form className="mt-3 flex gap-2" onSubmit={crear}>
@@ -139,27 +143,49 @@ export function Clientes() {
         <p className="vacio mt-6">No hay clientes con ese nombre.</p>
       ) : (
         <>
-          <ul className="mt-6 divide-y divide-[var(--linea)] border-y border-[var(--linea)]">
+          <div className="mt-6 space-y-2">
             {items.map((c) => (
-              <li key={c.persona_id} className="py-3">
-                <div className="fila">
-                  <div>
+              <Link
+                key={c.persona_id}
+                to={`/clientes/${c.persona_id}`}
+                className="dato-card block"
+                aria-label={`Abrir la ficha de ${c.alias}`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
                     <p className="font-semibold">{c.alias}</p>
-                    <p className="text-xs text-[var(--tinta-suave)]">
-                      {c.compras} {c.compras === 1 ? 'compra' : 'compras'} ·{' '}
-                      {c.contacto || 'sin contacto'}
+                    <p className="mt-1 text-xs text-[var(--tinta-suave)]">
+                      {c.compras} {c.compras === 1 ? 'compra' : 'compras'}
+                      {c.ultima_compra
+                        ? `, última ${fechaCorta(c.ultima_compra)}`
+                        : ', sin compras'}
                     </p>
                   </div>
-                  <div className="text-right">
+                  <div className="shrink-0 text-right">
                     <p className="num text-sm">{clp(c.deuda_clp)}</p>
-                    <p className="text-xs text-[var(--tinta-suave)]">
+                    <p
+                      className={`text-xs ${
+                        c.deuda_clp > 0
+                          ? 'text-[var(--oxido)]'
+                          : 'text-[var(--tinta-suave)]'
+                      }`}
+                    >
                       {c.deuda_clp > 0 ? 'debe' : 'al día'}
                     </p>
                   </div>
                 </div>
-              </li>
+                <div className="mt-2 flex items-center justify-between text-xs text-[var(--tinta-suave)]">
+                  <span>
+                    Ticket promedio{' '}
+                    <span className="num">{clp(c.ticket_promedio)}</span>
+                  </span>
+                  <span className="font-semibold text-[var(--tinta)]">
+                    Ver ficha
+                  </span>
+                </div>
+              </Link>
             ))}
-          </ul>
+          </div>
 
           {pagina < paginas && (
             <button

@@ -19,6 +19,7 @@ export type Movimiento = {
   gramos: number | null
   anulado: number
   detalle: string
+  cuenta?: string
 }
 
 export type Cliente = {
@@ -29,8 +30,28 @@ export type Cliente = {
   compras: number
   total_clp: number
   deuda_clp: number
+  primera_compra: string | null
+  ultima_compra: string | null
   dias_sin_comprar: number | null
   ticket_promedio: number
+}
+
+export type HistorialCliente = {
+  id: number
+  fecha: string
+  fecha_entrega: string | null
+  gramos: number
+  monto_clp: number
+  estado: 'borrador' | 'confirmada'
+  forma_pago: string | null
+  pagado: number
+  saldo: number
+}
+
+export type ClienteDetalle = {
+  persona: Persona
+  resumen: Cliente | null
+  historial: HistorialCliente[]
 }
 
 export type Persona = {
@@ -71,9 +92,14 @@ export type Panel = {
   pagos_hoy: { pagos: number; monto: number }
   pedidos_hoy: number
   pedidos_pendientes: number
+  pedidos_pendientes_clp: number
+  por_cobrar_pedidos_clp: number
+  clientes_con_deuda: number
   stock: Stock
+  stock_venta_clp: number
   deuda_total_clp: number
   saldos: Saldos
+  flujo_mes: Record<string, number>
   plata: {
     empresa: number
     bolsillo: number
@@ -84,6 +110,16 @@ export type Panel = {
     total: number
   }
   apertura: Apertura
+  precio_referencia_gramo: number
+  stock_minimo_g: number
+  alerta_stock: { bajo: boolean; gramos: number; minimo: number } | null
+  consumo_propio_mes: number
+  dias_stock: number | null
+}
+
+export type ConfigNegocio = {
+  precio_referencia_gramo: number
+  stock_minimo_g: number
 }
 
 export type MovimientosPagina = {
@@ -193,6 +229,7 @@ export type MovimientoDetalle = {
   motivo_anulacion?: string | null
   anulada_en?: string | null
   categoria?: string
+  categoria_detalle?: string | null
   proveedor?: string | null
   nota?: string | null
   desde?: string
@@ -252,6 +289,100 @@ export type PedidosPagina = {
   total: number
   pagina: number
   paginas: number
+}
+
+export type GananciaMes = {
+  periodo: string
+  ventas: number
+  gramos: number
+  monto: number
+  costo: number
+  gastos: number
+  merma: number
+  ganancia: number
+}
+
+export type CajaMes = {
+  periodo: string
+  entradas: number
+  compras: number
+  gastos: number
+  retiros: number
+  ahorro: number
+  inversiones: number
+  caja: number
+}
+
+export type BilleteraSerie = {
+  periodo: string
+  entradas_clp: number
+  salidas_clp: number
+  neto_clp: number
+}
+
+export type BilleteraMovimiento = {
+  fecha: string
+  tipo: string
+  signo: number
+  monto_clp: number
+  detalle: string
+  origen_id: number
+}
+
+export type CategoriaMonto = {
+  categoria: string
+  monto_clp: number
+}
+
+export type CategoriasPersonal = {
+  gastos: CategoriaMonto[]
+  ingresos: CategoriaMonto[]
+}
+
+export type BilleteraResumen = {
+  cuenta: keyof Saldos
+  nombre: string
+  saldo_clp: number
+  mes: BilleteraSerie
+  serie: BilleteraSerie[]
+  movimientos: BilleteraMovimiento[]
+  personal_categorias?: CategoriasPersonal
+  empresa?: {
+    por_cobrar_clp: number
+    stock_gramos: number
+    stock_costo_clp: number
+    precio_referencia_gramo: number
+    stock_venta_clp: number
+    ganancia: GananciaMes
+    caja: CajaMes
+    serie_negocio: SerieNegocio[]
+    gastos_categoria: GastoCategoria[]
+    pedidos_pendientes: number
+    pedidos_pendientes_clp: number
+    pedidos_hoy: number
+    por_cobrar_pedidos_clp: number
+    clientes_con_deuda: number
+    dias_stock: number | null
+    stock_minimo_g: number
+    alerta_stock: { bajo: boolean; gramos: number; minimo: number } | null
+  }
+}
+
+export type SerieNegocio = {
+  periodo: string
+  ventas: number
+  gramos: number
+  monto: number
+  costo: number
+  gastos: number
+  merma: number
+  ganancia: number
+  margen_pct: number
+}
+
+export type GastoCategoria = {
+  categoria: string
+  monto_clp: number
 }
 
 export type PedidoGuardado = {

@@ -1,21 +1,21 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { api, HttpError } from '../api'
 import { EstadoError } from '../components/EstadoError'
 import { useRefrescarAlVolver } from '../hooks/useRefrescarAlVolver'
+import { BotonVolver } from '../navegacion'
 import { clp } from '../formato'
 import type { Cuenta } from '../types'
 
 const MOVIMIENTOS = [
   {
-    etiqueta: 'Retirar a mi bolsillo',
+    etiqueta: 'Retirar ganancia',
     desde: 'empresa',
     hacia: 'bolsillo',
     motivo: 'retiro_ganancia',
-    ayuda: 'Plata de la empresa que pasa a tu bolsillo.',
+    ayuda: 'Plata del negocio que pasa a tu bolsillo.',
   },
   {
-    etiqueta: 'Invertir en la empresa',
+    etiqueta: 'Invertir en el negocio',
     desde: 'bolsillo',
     hacia: 'empresa',
     motivo: 'inversion',
@@ -37,9 +37,8 @@ const MOVIMIENTOS = [
   },
 ]
 
-export function Cuentas({ onSalir }: { onSalir: () => void }) {
+export function Cuentas() {
   const [cuentas, setCuentas] = useState<Cuenta[]>([])
-  const [total, setTotal] = useState(0)
   const [indice, setIndice] = useState(0)
   const [monto, setMonto] = useState('')
   const [nota, setNota] = useState('')
@@ -52,7 +51,6 @@ export function Cuentas({ onSalir }: { onSalir: () => void }) {
   async function cargar() {
     const r = await api.cuentas()
     setCuentas(r.cuentas)
-    setTotal(r.total_clp)
   }
 
   function recargar() {
@@ -135,12 +133,24 @@ export function Cuentas({ onSalir }: { onSalir: () => void }) {
 
   return (
     <div className="aparece">
-      <header>
+      <header className="fila">
+        <BotonVolver />
         <p className="etiqueta">Billeteras</p>
-        <h1 className="titulo mt-1 text-3xl">La plata.</h1>
-        <p className="num mt-2 text-[2.4rem] leading-none">{clp(total)}</p>
-        <p className="mt-1 text-sm text-[var(--tinta-suave)]">Entre las tres cuentas.</p>
       </header>
+
+      <div className="mt-6">
+        <h1 className="titulo text-3xl">Mover plata</h1>
+        <p className="mt-2 text-sm text-[var(--tinta-suave)]">
+          Elige de dónde sale y a dónde va.
+        </p>
+        <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm text-[var(--tinta-suave)]">
+          {cuentas.map((c) => (
+            <span key={c.codigo}>
+              {c.nombre} <span className="num">{clp(c.saldo_clp)}</span>
+            </span>
+          ))}
+        </p>
+      </div>
 
       {cuentasNegativas.length > 0 && (
         <p className="aviso mt-4 text-sm" role="status">
@@ -150,31 +160,14 @@ export function Cuentas({ onSalir }: { onSalir: () => void }) {
         </p>
       )}
 
-      <ul className="mt-6 border-y border-[var(--linea)]">
-        {cuentas.map((c) => (
-          <li key={c.codigo} className="fila border-b border-[var(--linea)] py-4 last:border-b-0">
-            <div>
-              <p className="font-semibold">{c.nombre}</p>
-              <p className="text-xs text-[var(--tinta-suave)]">
-                {c.codigo === 'empresa'
-                  ? 'La caja del negocio'
-                  : c.codigo === 'bolsillo'
-                    ? 'Disponible para ti'
-                    : 'Guardado, no disponible'}
-              </p>
-            </div>
-            <p className="num text-lg">{clp(c.saldo_clp)}</p>
-          </li>
-        ))}
-      </ul>
-
       <section className="mt-6">
-        <h2 className="titulo text-xl">Mover plata</h2>
-        <div className="mt-3 grid gap-2">
+        <div className="grid gap-2">
           {MOVIMIENTOS.map((m, i) => (
             <button
               key={m.motivo + m.desde}
-              className={`tarjeta p-4 text-left ${i === indice ? 'border-[var(--tinta)]' : ''}`}
+              type="button"
+              className="opcion-mover"
+              aria-pressed={i === indice}
               onClick={() => {
                 setIndice(i)
                 setError('')
@@ -182,8 +175,22 @@ export function Cuentas({ onSalir }: { onSalir: () => void }) {
                 setClaveOperacion(null)
               }}
             >
-              <p className="font-semibold">{m.etiqueta}</p>
-              <p className="mt-1 text-xs text-[var(--tinta-suave)]">{m.ayuda}</p>
+              <span className="flex items-start justify-between gap-2">
+                <span>
+                  <span className="block font-semibold">{m.etiqueta}</span>
+                  <span className="mt-1 block text-xs text-[var(--tinta-suave)]">
+                    {m.ayuda}
+                  </span>
+                </span>
+                {i === indice && (
+                  <span
+                    className="font-semibold text-[var(--verde)]"
+                    aria-hidden="true"
+                  >
+                    ✓
+                  </span>
+                )}
+              </span>
             </button>
           ))}
         </div>
@@ -231,13 +238,6 @@ export function Cuentas({ onSalir }: { onSalir: () => void }) {
         </button>
       </section>
 
-      <Link to="/apertura" className="boton mt-4 w-full">
-        Apertura
-      </Link>
-
-      <button className="boton mt-4 w-full" onClick={onSalir}>
-        Cerrar sesión
-      </button>
     </div>
   )
 }

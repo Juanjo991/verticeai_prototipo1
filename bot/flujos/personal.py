@@ -3,7 +3,7 @@ from bot import estados
 from reportes import parsear_monto, pesos
 
 CANCELAR = ("cancelar", "❌ Cancelar")
-CATEGORIAS = ("comida", "transporte", "ocio", "salud", "ropa", "otro")
+CATEGORIAS = ("comida", "ocio", "salud", "ropa", "otro")
 TIPOS = ("trabajo", "regalo", "otro")
 NOMBRES = {"comida": "comida", "transporte": "transporte", "ocio": "ocio",
            "salud": "salud", "ropa": "ropa", "otro": "otro",
@@ -15,7 +15,6 @@ def iniciar(tipo):
         return estados.respuesta(
             "¿En qué?",
             [("personal:cat:comida", "🍔 Comida"),
-             ("personal:cat:transporte", "🚌 Transporte"),
              ("personal:cat:ocio", "🎉 Ocio"),
              ("personal:cat:salud", "💊 Salud"),
              ("personal:cat:ropa", "👕 Ropa"),

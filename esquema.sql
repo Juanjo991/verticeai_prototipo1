@@ -214,6 +214,7 @@ CREATE TABLE gastos (
   id               INTEGER PRIMARY KEY,
   fecha            TEXT NOT NULL,
   categoria        TEXT NOT NULL CHECK (categoria IN ('transporte', 'packaging', 'otro')),
+  categoria_detalle TEXT,
   monto_clp        INTEGER NOT NULL CHECK (monto_clp > 0),
   nota             TEXT,
   anulada_en       TEXT,
@@ -229,6 +230,7 @@ CREATE TABLE gastos_personales (
   fecha            TEXT NOT NULL,
   categoria        TEXT NOT NULL CHECK (categoria IN
                    ('comida', 'transporte', 'ocio', 'salud', 'ropa', 'otro')),
+  categoria_detalle TEXT,
   monto_clp        INTEGER NOT NULL CHECK (monto_clp > 0),
   nota             TEXT,
   anulada_en       TEXT,
@@ -243,6 +245,7 @@ CREATE TABLE ingresos (
   id               INTEGER PRIMARY KEY,
   fecha            TEXT NOT NULL,
   tipo             TEXT NOT NULL CHECK (tipo IN ('trabajo', 'regalo', 'otro')),
+  categoria_detalle TEXT,
   monto_clp        INTEGER NOT NULL CHECK (monto_clp > 0),
   nota             TEXT,
   anulada_en       TEXT,
@@ -267,6 +270,55 @@ CREATE TABLE ajustes (
   motivo_anulacion TEXT,
   creado_en        TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- ------------------------------------------------------------
+-- lotes — cada compra es un lote con su propio costo
+--
+-- El costo de una venta sale de los gramos que consume de cada
+-- lote, del más antiguo al más nuevo (FIFO). No hay promedio
+-- para el margen: cada gramo vale lo que costó su compra.
+--
+-- `prioridad` ordena el consumo: apertura (0), compra (1) y
+-- sobrante (2). El id desempata.
+-- ------------------------------------------------------------
+CREATE TABLE lotes (
+  id              INTEGER PRIMARY KEY,
+  origen          TEXT NOT NULL CHECK (origen IN (
+                    'apertura', 'compra', 'sobrante', 'migracion',
+                    'anulacion_venta', 'anulacion_compra',
+                    'anulacion_faltante', 'anulacion_sobrante')),
+  origen_id       INTEGER NOT NULL,
+  fecha           TEXT NOT NULL,
+  prioridad       INTEGER NOT NULL CHECK (prioridad IN (0, 1, 2)),
+  gramos          INTEGER NOT NULL CHECK (
+                    gramos >= 0 OR origen IN (
+                      'migracion', 'anulacion_compra', 'anulacion_sobrante')),
+  costo_total_clp INTEGER NOT NULL CHECK (
+                    costo_total_clp >= 0 OR origen IN (
+                      'migracion', 'anulacion_compra', 'anulacion_sobrante')),
+  creado_en       TEXT NOT NULL,
+  UNIQUE (origen, origen_id)
+);
+
+CREATE INDEX ix_lotes_fecha ON lotes(fecha, prioridad, id);
+
+-- Qué gramos de qué lote consumió cada venta o ajuste.
+-- Las ventas anuladas y los ajustes anulados dejan de contar
+-- sin borrar la fila: el consumo queda como historia.
+CREATE TABLE consumos_lote (
+  id          INTEGER PRIMARY KEY,
+  lote_id     INTEGER NOT NULL REFERENCES lotes(id),
+  venta_id    INTEGER REFERENCES ventas(id),
+  ajuste_id   INTEGER REFERENCES ajustes(id),
+  gramos      INTEGER NOT NULL CHECK (gramos > 0),
+  costo_clp   INTEGER NOT NULL CHECK (costo_clp >= 0),
+  creado_en   TEXT NOT NULL,
+  CHECK ((venta_id IS NOT NULL) <> (ajuste_id IS NOT NULL))
+);
+
+CREATE INDEX ix_consumos_lote_lote ON consumos_lote(lote_id);
+CREATE INDEX ix_consumos_lote_venta ON consumos_lote(venta_id);
+CREATE INDEX ix_consumos_lote_ajuste ON consumos_lote(ajuste_id);
 
 -- ------------------------------------------------------------
 -- distribuciones — ¿qué hice con la ganancia?
@@ -545,42 +597,72 @@ END;
 -- VISTAS
 -- ============================================================
 
+-- Gramos y costo que quedan en cada lote. Un consumo cuenta solo si su
+-- venta está confirmada o si su ajuste no está anulado. Si la compra o el
+-- sobrante que creó el lote está anulado, el lote no aporta stock: solo
+-- resta lo que ya se consumió (así una anulación tardía deja el stock
+-- negativo en vez de inventar gramos).
+CREATE VIEW v_lotes_restantes AS
+WITH consumido AS (
+  SELECT c.lote_id,
+         SUM(c.gramos) AS gramos,
+         SUM(c.costo_clp) AS costo
+  FROM consumos_lote c
+  WHERE (c.venta_id IS NOT NULL
+         AND EXISTS (SELECT 1 FROM ventas v
+                     WHERE v.id = c.venta_id AND v.estado = 'confirmada'))
+     OR (c.ajuste_id IS NOT NULL
+         AND EXISTS (SELECT 1 FROM ajustes a
+                     WHERE a.id = c.ajuste_id AND a.anulada_en IS NULL))
+  GROUP BY c.lote_id
+)
+SELECT l.id, l.origen, l.origen_id, l.fecha, l.prioridad,
+       l.gramos AS gramos_iniciales,
+       l.costo_total_clp AS costo_inicial_clp,
+       CASE
+         WHEN (l.origen = 'compra'
+               AND EXISTS (SELECT 1 FROM compras co
+                           WHERE co.id = l.origen_id AND co.anulada_en IS NOT NULL))
+           OR (l.origen = 'sobrante'
+               AND EXISTS (SELECT 1 FROM ajustes a
+                           WHERE a.id = l.origen_id AND a.anulada_en IS NOT NULL))
+         THEN -COALESCE(c.gramos, 0)
+         ELSE l.gramos - COALESCE(c.gramos, 0)
+       END AS gramos_restantes,
+       CASE
+         WHEN (l.origen = 'compra'
+               AND EXISTS (SELECT 1 FROM compras co
+                           WHERE co.id = l.origen_id AND co.anulada_en IS NOT NULL))
+           OR (l.origen = 'sobrante'
+               AND EXISTS (SELECT 1 FROM ajustes a
+                           WHERE a.id = l.origen_id AND a.anulada_en IS NOT NULL))
+         THEN -COALESCE(c.costo, 0)
+         ELSE l.costo_total_clp - COALESCE(c.costo, 0)
+       END AS costo_restante_clp
+FROM lotes l
+LEFT JOIN consumido c ON c.lote_id = l.id;
+
+CREATE VIEW v_stock_actual AS
+SELECT COALESCE(SUM(gramos_restantes), 0) AS gramos
+FROM v_lotes_restantes;
+
+-- Costo histórico remanente: la suma de lo que queda en cada lote.
+-- Es el que usa el cuadre; no es un promedio.
+CREATE VIEW v_stock_historico AS
+SELECT COALESCE(SUM(costo_restante_clp), 0) AS costo_clp
+FROM v_lotes_restantes;
+
+-- Promedio solo para mostrar en pantalla. El margen de una venta NO usa
+-- este número: usa el costo de los lotes que consume.
 CREATE VIEW v_costo_promedio AS
 SELECT CASE
-  WHEN (COALESCE((SELECT gramos FROM apertura_stock WHERE id = 1), 0)
-        + COALESCE((SELECT SUM(gramos) FROM compras WHERE anulada_en IS NULL), 0)) > 0
+  WHEN (SELECT gramos FROM v_stock_actual) > 0
   THEN CAST(ROUND(
-    (COALESCE((SELECT costo_total_clp FROM apertura_stock WHERE id = 1), 0)
-     + COALESCE((SELECT SUM(monto_clp) FROM compras WHERE anulada_en IS NULL), 0)) * 1.0
-    / (COALESCE((SELECT gramos FROM apertura_stock WHERE id = 1), 0)
-       + COALESCE((SELECT SUM(gramos) FROM compras WHERE anulada_en IS NULL), 0))
+    (SELECT costo_clp FROM v_stock_historico) * 1.0
+    / (SELECT gramos FROM v_stock_actual)
   ) AS INTEGER)
   ELSE 0
 END AS costo_gramo_clp;
-
-CREATE VIEW v_stock_actual AS
-SELECT
-  COALESCE((SELECT gramos FROM apertura_stock WHERE id = 1), 0)
-  + (SELECT COALESCE(SUM(gramos), 0) FROM compras WHERE anulada_en IS NULL)
-  - (SELECT COALESCE(SUM(gramos), 0) FROM ventas WHERE estado = 'confirmada')
-  - (SELECT COALESCE(SUM(gramos), 0) FROM ajustes
-     WHERE tipo = 'faltante' AND anulada_en IS NULL)
-  + (SELECT COALESCE(SUM(gramos), 0) FROM ajustes
-     WHERE tipo = 'sobrante' AND anulada_en IS NULL)
-  AS gramos;
-
--- Costo histórico remanente: lo que queda después de descargar el costo
--- congelado de lo vendido y de los ajustes. Es el que usa el cuadre.
-CREATE VIEW v_stock_historico AS
-SELECT
-  COALESCE((SELECT costo_total_clp FROM apertura_stock WHERE id = 1), 0)
-  + (SELECT COALESCE(SUM(monto_clp), 0) FROM compras WHERE anulada_en IS NULL)
-  - (SELECT COALESCE(SUM(costo_total_clp), 0) FROM ventas WHERE estado = 'confirmada')
-  - (SELECT COALESCE(SUM(costo_total_clp), 0) FROM ajustes
-     WHERE tipo = 'faltante' AND anulada_en IS NULL)
-  + (SELECT COALESCE(SUM(costo_total_clp), 0) FROM ajustes
-     WHERE tipo = 'sobrante' AND anulada_en IS NULL)
-  AS costo_clp;
 
 CREATE VIEW v_stock_promedio AS
 SELECT (SELECT gramos FROM v_stock_actual)

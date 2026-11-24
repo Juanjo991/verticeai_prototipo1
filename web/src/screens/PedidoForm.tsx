@@ -8,9 +8,9 @@ import {
   clp,
   fechaCorta,
   gramos,
-  hoyLocal,
   textoEntrega,
 } from '../formato'
+import { getHoyNegocio, sumarDias } from '../tiempo'
 import type {
   CalculoVenta,
   Cliente,
@@ -30,7 +30,7 @@ export function PedidoForm() {
   const [gramosTexto, setGramosTexto] = useState(editando ? '' : '300')
   const [montoTexto, setMontoTexto] = useState('')
   const [montoManual, setMontoManual] = useState(false)
-  const [fechaEntrega, setFechaEntrega] = useState(hoyLocal())
+  const [fechaEntrega, setFechaEntrega] = useState(getHoyNegocio())
   const [calculo, setCalculo] = useState<CalculoVenta | null>(null)
   const [error, setError] = useState('')
   const [errorCarga, setErrorCarga] = useState('')
@@ -86,7 +86,7 @@ export function PedidoForm() {
           if (!montoManual) setMontoTexto(String(c.monto_clp))
         })
         .catch(() => undefined)
-    }, 250)
+    }, 80)
     return () => window.clearTimeout(t)
   }, [gramosNumero, montoManual])
 
@@ -200,7 +200,7 @@ export function PedidoForm() {
         <div className="mt-6 grid grid-cols-2 gap-2">
           <Link
             to={`/pedidos/${resultado.venta_id}`}
-            className="boton boton-tabaco flex items-center justify-center"
+            className="boton boton-primario flex items-center justify-center"
           >
             Ver pedido
           </Link>
@@ -213,7 +213,7 @@ export function PedidoForm() {
   }
 
   return (
-    <div className="aparece pb-28">
+    <div className="aparece pb-10">
       <header className="fila">
         <Link
           to="/pedidos"
@@ -312,15 +312,15 @@ export function PedidoForm() {
         <div className="mt-2 flex flex-wrap gap-2">
           <button
             type="button"
-            className={`chip ${fechaEntrega === hoyLocal() ? 'chip-activo' : ''}`}
-            onClick={() => cambiarEntrega(hoyLocal())}
+            className={`chip ${fechaEntrega === getHoyNegocio() ? 'chip-activo' : ''}`}
+            onClick={() => cambiarEntrega(getHoyNegocio())}
           >
             Hoy
           </button>
           <button
             type="button"
-            className={`chip ${fechaEntrega === hoyLocal(1) ? 'chip-activo' : ''}`}
-            onClick={() => cambiarEntrega(hoyLocal(1))}
+            className={`chip ${fechaEntrega === sumarDias(getHoyNegocio(), 1) ? 'chip-activo' : ''}`}
+            onClick={() => cambiarEntrega(sumarDias(getHoyNegocio(), 1))}
           >
             Mañana
           </button>
@@ -343,7 +343,7 @@ export function PedidoForm() {
         </p>
       )}
 
-      <div className="sticky bottom-0 mt-6 border-t border-[var(--linea)] bg-[var(--paper)] py-3">
+      <div className="mt-6 border-t border-[var(--linea)] pb-2 pt-3">
         <button
           className="boton boton-primario w-full text-lg"
           onClick={() => void guardar()}

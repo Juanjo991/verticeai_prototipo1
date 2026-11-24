@@ -1,9 +1,18 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { api, HttpError } from '../api'
-import { Icono } from '../components/Icono'
+import { SelectorFecha } from '../components/Campo'
 import { SelectorCliente } from '../components/SelectorCliente'
-import { clp, fechaCorta, gramos, hoyLocal } from '../formato'
+import { BotonVolver, useVolver } from '../navegacion'
+import {
+  clp,
+  fechaCorta,
+  formatearMiles,
+  gramos,
+  soloDigitos,
+} from '../formato'
+import { guardarUltimaCantidad, leerUltimaCantidad } from '../preferencias'
+import { getHoyNegocio } from '../tiempo'
 import type {
   Apertura as DatosApertura,
   CalculoVenta,
@@ -11,7 +20,7 @@ import type {
   VentaCreada,
 } from '../types'
 
-const CHIPS_GRAMOS = [100, 200, 300, 500, 1000]
+const CHIPS_GRAMOS = [1, 2, 5, 10]
 const PAGOS = [
   { valor: 'efectivo', etiqueta: 'Efectivo' },
   { valor: 'transferencia', etiqueta: 'Transferencia' },
@@ -19,22 +28,37 @@ const PAGOS = [
 ]
 
 export function Vender() {
+  const location = useLocation()
+  const clienteInicial = (
+    location.state as {
+      cliente?: { persona_id: number; alias: string }
+    } | null
+  )?.cliente
   const [apertura, setApertura] = useState<DatosApertura | null>(null)
   const [cargandoInicio, setCargandoInicio] = useState(true)
   const [errorInicio, setErrorInicio] = useState('')
-  const [gramosTexto, setGramosTexto] = useState('300')
+  const [gramosTexto, setGramosTexto] = useState(
+    String(leerUltimaCantidad() || 1),
+  )
   const [montoTexto, setMontoTexto] = useState('')
   const [montoManual, setMontoManual] = useState(false)
-  const [personaId, setPersonaId] = useState<number | null>(null)
-  const [alias, setAlias] = useState('Anónimo')
+  const [personaId, setPersonaId] = useState<number | null>(
+    clienteInicial?.persona_id ?? null,
+  )
+  const [alias, setAlias] = useState(clienteInicial?.alias ?? 'Anónimo')
   const [pago, setPago] = useState('efectivo')
-  const [fecha, setFecha] = useState(hoyLocal())
+  const [fecha, setFecha] = useState(getHoyNegocio())
   const [calculo, setCalculo] = useState<CalculoVenta | null>(null)
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [resultado, setResultado] = useState<VentaCreada | null>(null)
-  const [claveOperacion, setClaveOperacion] = useState<string | null>(null)
   const [recalculo, setRecalculo] = useState(0)
+  // La clave y la guardia viven en refs: dos toques seguidos no deben crear
+  // dos ventas ni dos Idempotency-Key distintas.
+  const claveOperacion = useRef<string | null>(null)
+  const guardandoRef = useRef(false)
+  const gramosRef = useRef<HTMLInputElement>(null)
+  const montoRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     api
@@ -51,56 +75,70 @@ export function Vender() {
   }, [])
 
   const gramosNumero = Number(gramosTexto) || 0
+  const ultima = leerUltimaCantidad()
+  const volver = useVolver()
 
   useEffect(() => {
     if (gramosNumero <= 0) {
       setCalculo(null)
       return
     }
+    let activo = true
     const t = window.setTimeout(() => {
       api
         .calcularVenta(gramosNumero)
         .then((c) => {
+          if (!activo) return
           setCalculo(c)
           if (!montoManual) setMontoTexto(String(c.monto_clp))
         })
         .catch(() => undefined)
-    }, 250)
-    return () => window.clearTimeout(t)
+    }, 80)
+    return () => {
+      activo = false
+      window.clearTimeout(t)
+    }
   }, [gramosNumero, montoManual, recalculo])
 
   function elegirGramos(valor: number) {
     setGramosTexto(String(valor))
     setMontoManual(false)
     setMontoTexto('')
-    setClaveOperacion(null)
+    setError('')
+    claveOperacion.current = null
   }
 
   function elegirCliente(c: Cliente | null) {
     setPersonaId(c?.persona_id ?? null)
     setAlias(c?.alias ?? 'Anónimo')
     if (!c && pago === 'fiado') setPago('efectivo')
-    setClaveOperacion(null)
+    setError('')
+    claveOperacion.current = null
   }
 
   async function guardar() {
+    if (guardandoRef.current) return
     const monto = Number(montoTexto)
     if (!gramosNumero || gramosNumero <= 0) {
       setError('Escribe los gramos.')
+      gramosRef.current?.focus()
       return
     }
     if (!monto || monto <= 0) {
-      setError('Escribe el monto. Si fue un regalo, usa Ajuste → Regalé.')
+      setError('Escribe el monto. Si fue un regalo, usa Ajuste → Regalo.')
+      montoRef.current?.focus()
       return
     }
     if (pago === 'fiado' && !personaId) {
       setError('Para fiar necesito saber a quién.')
+      document.getElementById('buscar-cliente')?.focus()
       return
     }
+    guardandoRef.current = true
     setGuardando(true)
     setError('')
-    const clave = claveOperacion ?? crypto.randomUUID()
-    setClaveOperacion(clave)
+    const clave = claveOperacion.current ?? crypto.randomUUID()
+    claveOperacion.current = clave
     try {
       const r = await api.crearVenta(
         {
@@ -112,28 +150,31 @@ export function Vender() {
         },
         clave,
       )
+      guardarUltimaCantidad(r.gramos)
       setResultado(r)
     } catch (ex) {
       setError(ex instanceof HttpError ? ex.message : 'No se pudo guardar.')
     } finally {
+      guardandoRef.current = false
       setGuardando(false)
     }
   }
 
   function nuevaVenta() {
     setResultado(null)
-    setGramosTexto('300')
+    setGramosTexto(String(leerUltimaCantidad() || 1))
     setMontoTexto('')
     setMontoManual(false)
     setPersonaId(null)
     setAlias('Anónimo')
     setPago('efectivo')
-    setFecha(hoyLocal())
+    setFecha(getHoyNegocio())
     setCalculo(null)
     setError('')
-    setClaveOperacion(null)
+    claveOperacion.current = null
     setGuardando(false)
     setRecalculo((n) => n + 1)
+    window.setTimeout(() => gramosRef.current?.focus(), 0)
   }
 
   if (cargandoInicio) {
@@ -148,12 +189,16 @@ export function Vender() {
     return (
       <div className="py-10">
         <p className="aviso">{errorInicio}</p>
-        <button className="boton mt-4" onClick={() => location.reload()}>
+        <button className="boton mt-4" onClick={() => window.location.reload()}>
           Reintentar
         </button>
-        <Link to="/" className="boton mt-2 block text-center">
-          Volver a Inicio
-        </Link>
+        <button
+          type="button"
+          className="boton mt-2 w-full"
+          onClick={volver.irAtras}
+        >
+          {volver.etiqueta}
+        </button>
       </div>
     )
   }
@@ -162,14 +207,7 @@ export function Vender() {
     return (
       <div className="aparece pb-10">
         <header className="fila">
-          <Link
-            to="/"
-            className="boton flex items-center gap-2 px-3"
-            aria-label="Volver al inicio"
-          >
-            <Icono nombre="atras" tamano={18} />
-            Inicio
-          </Link>
+          <BotonVolver />
           <p className="etiqueta">Venta rápida</p>
         </header>
 
@@ -190,12 +228,13 @@ export function Vender() {
           >
             Completar apertura
           </Link>
-          <Link
-            to="/"
+          <button
+            type="button"
             className="boton mt-2 flex w-full items-center justify-center"
+            onClick={volver.irAtras}
           >
-            Volver a Inicio
-          </Link>
+            {volver.etiqueta}
+          </button>
         </div>
       </div>
     )
@@ -205,10 +244,7 @@ export function Vender() {
     return (
       <div className="aparece">
         <header className="fila">
-          <Link to="/" className="boton flex items-center gap-2 px-3" aria-label="Volver al inicio">
-            <Icono nombre="atras" tamano={18} />
-            Inicio
-          </Link>
+          <BotonVolver />
           <p className="etiqueta">Guardado</p>
         </header>
 
@@ -230,7 +266,7 @@ export function Vender() {
             <span className="num">{clp(resultado.margen_clp)}</span>
           </div>
           <div className="fila mt-2">
-            <span className="etiqueta">Stock después</span>
+            <span className="etiqueta">Stock actualizado</span>
             <span className="num">{gramos(resultado.stock_despues_gramos)}</span>
           </div>
         </div>
@@ -244,27 +280,28 @@ export function Vender() {
 
         <div className="mt-6 grid grid-cols-2 gap-2">
           <button
-            className="boton boton-tabaco flex items-center justify-center"
+            className="boton boton-verde flex items-center justify-center"
             onClick={nuevaVenta}
           >
             Otra venta
           </button>
-          <Link to="/" className="boton flex items-center justify-center">
-            Inicio
-          </Link>
+          <button
+            type="button"
+            className="boton flex items-center justify-center"
+            onClick={volver.irAtras}
+          >
+            {volver.etiqueta}
+          </button>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="aparece pb-28">
+    <div className="aparece pb-10">
       <header className="fila">
-        <Link to="/" className="boton flex items-center gap-2 px-3" aria-label="Volver al inicio">
-          <Icono nombre="atras" tamano={18} />
-          Inicio
-        </Link>
-        <p className="etiqueta">Venta rápida</p>
+        <BotonVolver />
+        <p className="etiqueta">Negocio · Venta rápida</p>
       </header>
 
       <h1 className="titulo mt-6 text-3xl">¿Cuánto vendiste?</h1>
@@ -279,8 +316,18 @@ export function Vender() {
             {g} g
           </button>
         ))}
+        {ultima > 0 && !CHIPS_GRAMOS.includes(ultima) && (
+          <button
+            className={`chip ${gramosNumero === ultima ? 'chip-activo' : ''}`}
+            onClick={() => elegirGramos(ultima)}
+            aria-label={`Última venta: ${ultima} gramos`}
+            title={`Última venta: ${ultima} g`}
+          >
+            Última
+          </button>
+        )}
         <button
-          className={`chip ${!CHIPS_GRAMOS.includes(gramosNumero) ? 'chip-activo' : ''}`}
+          className={`chip ${!CHIPS_GRAMOS.includes(gramosNumero) && gramosNumero !== ultima ? 'chip-activo' : ''}`}
           onClick={() => document.getElementById('gramos')?.focus()}
         >
           Otro
@@ -291,16 +338,19 @@ export function Vender() {
         Gramos
       </label>
       <input
+        ref={gramosRef}
         id="gramos"
-        type="number"
+        type="text"
         inputMode="numeric"
-        min="1"
+        pattern="[0-9]*"
+        autoComplete="off"
         className="campo num text-2xl"
         value={gramosTexto}
         onChange={(e) => {
-          setGramosTexto(e.target.value)
+          setGramosTexto(soloDigitos(e.target.value))
           setMontoManual(false)
-          setClaveOperacion(null)
+          setError('')
+          claveOperacion.current = null
         }}
       />
 
@@ -308,16 +358,18 @@ export function Vender() {
         Monto
       </label>
       <input
+        ref={montoRef}
         id="monto"
-        type="number"
+        type="text"
         inputMode="numeric"
-        min="1"
+        autoComplete="off"
         className="campo num text-2xl"
-        value={montoTexto}
+        value={formatearMiles(montoTexto)}
         onChange={(e) => {
-          setMontoTexto(e.target.value)
+          setMontoTexto(soloDigitos(e.target.value))
           setMontoManual(true)
-          setClaveOperacion(null)
+          setError('')
+          claveOperacion.current = null
         }}
         placeholder="0"
       />
@@ -362,15 +414,24 @@ export function Vender() {
 
       <div className="mt-6">
         <p className="etiqueta mb-2">Pago</p>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {PAGOS.map((p) => (
             <button
               key={p.valor}
-              className={`chip ${pago === p.valor ? 'chip-activo' : ''}`}
-              disabled={p.valor === 'fiado' && !personaId}
+              className={`chip text-sm ${
+                p.valor === 'fiado' ? 'col-span-2 sm:col-span-1' : ''
+              } ${pago === p.valor ? 'chip-activo' : ''}`}
               onClick={() => {
+                if (p.valor === 'fiado' && !personaId) {
+                  setError(
+                    'Para fiar necesito un cliente. Elige uno o cambia a efectivo.',
+                  )
+                  document.getElementById('buscar-cliente')?.focus()
+                  return
+                }
                 setPago(p.valor)
-                setClaveOperacion(null)
+                setError('')
+                claveOperacion.current = null
               }}
             >
               {p.etiqueta}
@@ -379,46 +440,32 @@ export function Vender() {
         </div>
       </div>
 
-      <div className="mt-5">
-        <p className="etiqueta mb-2">Fecha</p>
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            className={`chip ${fecha === hoyLocal() ? 'chip-activo' : ''}`}
-            onClick={() => {
-              setFecha(hoyLocal())
-              setClaveOperacion(null)
-            }}
-          >
-            Hoy
-          </button>
-          <button
-            className={`chip ${fecha === hoyLocal(-1) ? 'chip-activo' : ''}`}
-            onClick={() => {
-              setFecha(hoyLocal(-1))
-              setClaveOperacion(null)
-            }}
-          >
-            Ayer
-          </button>
-        </div>
-      </div>
+      <SelectorFecha
+        valor={fecha}
+        onCambio={(nueva) => {
+          setFecha(nueva)
+          claveOperacion.current = null
+        }}
+      />
 
-      {error && (
-        <p className="aviso mt-4 text-sm" role="alert">
-          {error}
-        </p>
-      )}
-
-      <div className="sticky bottom-0 mt-6 border-t border-[var(--linea)] bg-[var(--paper)] py-3">
+      <div className="mt-6 border-t border-[var(--linea)] pb-2 pt-3">
+        {error && (
+          <p className="aviso mb-3 text-sm" role="alert">
+            {error}
+          </p>
+        )}
         <button
-          className="boton boton-primario w-full text-lg"
+          className={`boton ${pago === 'fiado' ? 'boton-tabaco' : 'boton-verde'} w-full text-lg`}
           onClick={guardar}
           disabled={guardando}
         >
-          {guardando ? 'Guardando…' : `Guardar · ${clp(Number(montoTexto))}`}
+          {guardando
+            ? 'Guardando…'
+            : `${pago === 'fiado' ? 'Guardar fiado' : 'Guardar venta'} · ${clp(Number(montoTexto))}`}
         </button>
         <p className="mt-1 text-center text-xs text-[var(--tinta-suave)]">
-          {gramosNumero || 0} g · {alias} · {pago}
+          {gramos(gramosNumero || 0)} · {alias} ·{' '}
+          {PAGOS.find((p) => p.valor === pago)?.etiqueta ?? pago}
         </p>
       </div>
     </div>

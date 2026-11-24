@@ -125,7 +125,7 @@ class Informes(Base):
 
     def test_plata(self):
         texto = r.plata(self.n)["texto"]
-        self.assertIn("Empresa (caja) -$3.000", texto)
+        self.assertIn("Negocio (caja) -$3.000", texto)
         self.assertIn("Bolsillo $0", texto)
         self.assertIn("Stock $5.200", texto)
         self.assertIn("Total $2.200", texto)

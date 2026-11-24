@@ -5,7 +5,7 @@ export function Entrar({
   onEntrar,
   aviso,
 }: {
-  onEntrar: () => void
+  onEntrar: (hoy: string) => void
   aviso?: string
 }) {
   const [clave, setClave] = useState('')
@@ -21,8 +21,8 @@ export function Entrar({
     setEnviando(true)
     setError('')
     try {
-      await api.entrar(clave)
-      onEntrar()
+      const r = await api.entrar(clave)
+      onEntrar(r.hoy)
     } catch (ex) {
       setError(ex instanceof HttpError ? ex.message : 'No se pudo entrar.')
     } finally {
