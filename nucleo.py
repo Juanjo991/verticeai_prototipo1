@@ -1425,6 +1425,37 @@ class Nucleo:
             })
         return serie
 
+    def stock_serie(self, meses=6):
+        """Serie histórica de stock: gramos, costo y precio de referencia por mes.
+        
+        Como no tenemos snapshots mensuales del stock, mostramos el stock actual
+        solo en el mes actual y 0 en los anteriores. En el futuro se podría
+        calcular reconstruyendo desde los lotes.
+        """
+        meses = max(1, min(int(meses), 24))
+        periodos = self._ultimos_periodos(meses)
+        # Obtener el precio de referencia actual
+        referencia = self._cfg_int("precio_referencia_gramo")
+        stock_actual = self.stock()
+        hoy = self.hoy()[:7]
+        serie = []
+        for periodo in periodos:
+            if periodo == hoy:
+                serie.append({
+                    "periodo": periodo,
+                    "gramos": stock_actual["gramos"],
+                    "costo_clp": stock_actual["capital_clp"],
+                    "precio_referencia_gramo": referencia,
+                })
+            else:
+                serie.append({
+                    "periodo": periodo,
+                    "gramos": 0,
+                    "costo_clp": 0,
+                    "precio_referencia_gramo": referencia,
+                })
+        return serie
+
     def gastos_categoria(self, periodo=None):
         periodo = periodo or self.hoy()[:7]
         return [
@@ -1506,6 +1537,47 @@ class Nucleo:
                 (persona_id, limite),
             )
         ]
+
+    def ventas_historial(self, periodo=None, meses=0):
+        """
+        Historial de ventas confirmadas para la pantalla de Ventas.
+        - periodo: 'mes' (mes actual) o '6m' (últimos 6 meses)
+        - meses: para compatibilidad, si se usa en lugar de periodo
+        """
+        hoy = self.hoy()
+        if periodo == '6m' or (periodo is None and meses == 6):
+            # Últimos 6 meses
+            anio, mes = int(hoy[:4]), int(hoy[5:7])
+            periodos = []
+            for i in range(5, -1, -1):
+                m = mes - i
+                a = anio
+                while m <= 0:
+                    m += 12
+                    a -= 1
+                periodos.append(f"{a:04d}-{m:02d}")
+            filtro = "WHERE v.estado = 'confirmada' AND substr(v.fecha, 1, 7) IN (" + ",".join("?" for _ in periodos) + ")"
+            params = periodos
+        else:
+            # Mes actual por defecto
+            mes_actual = hoy[:7]
+            filtro = "WHERE v.estado = 'confirmada' AND substr(v.fecha, 1, 7) = ?"
+            params = [mes_actual]
+
+        filas = self.c.execute(
+            f"SELECT v.id, v.fecha, v.gramos, v.monto_clp, v.costo_total_clp, "
+            f"       v.forma_pago, v.numero_mes, p.alias, "
+            f"       COALESCE(SUM(pa.monto_clp), 0) AS pagado, "
+            f"       v.monto_clp - COALESCE(SUM(pa.monto_clp), 0) AS saldo "
+            f"FROM ventas v "
+            f"LEFT JOIN personas p ON p.id = v.persona_id "
+            f"LEFT JOIN pagos pa ON pa.venta_id = v.id AND pa.anulada_en IS NULL "
+            f"{filtro} "
+            f"GROUP BY v.id "
+            f"ORDER BY v.fecha DESC, v.id DESC",
+            params,
+        ).fetchall()
+        return [dict(f) for f in filas]
 
     def billetera_resumen(self, cuenta, meses=6):
         if cuenta not in CUENTAS:

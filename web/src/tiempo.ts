@@ -19,3 +19,13 @@ export function sumarDias(iso: string, dias: number): string {
   fecha.setUTCDate(fecha.getUTCDate() + dias)
   return fecha.toISOString().slice(0, 10)
 }
+
+// Suma meses sobre una fecha ISO sin usar la zona horaria del equipo.
+export function sumarMeses(iso: string, meses: number): string {
+  if (!iso) return ''
+  const [anio, mes, dia] = iso.slice(0, 10).split('-').map(Number)
+  if (!anio || !mes || !dia) return ''
+  const fecha = new Date(Date.UTC(anio, mes - 1, dia))
+  fecha.setUTCMonth(fecha.getUTCMonth() + meses)
+  return fecha.toISOString().slice(0, 10)
+}

@@ -97,44 +97,58 @@ export function Inicio() {
       </header>
 
       <section className="mt-6">
-        <p className="etiqueta">Total disponible</p>
-        <p className="num mt-1 text-[2.4rem] leading-none sm:text-[2.9rem]">
-          {clp(total)}
-        </p>
-        <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[var(--tinta-suave)]">
-          <span>por cobrar {clp(panel.deuda_total_clp)}</span>
-          <span>en inventario {clp(inventario)}</span>
-        </p>
-        {(panel.por_cobrar_pedidos_clp ?? 0) > 0 && (
-          <p className="mt-1 text-xs text-[var(--tinta-suave)]">
-            De pedidos: {clp(panel.por_cobrar_pedidos_clp)}
+        <div className="card-flat p-card rounded-xl border-l-4 border-[var(--signal)] bg-[var(--surface-raised)]">
+          <p className="etiqueta text-[0.68rem] font-semibold tracking-wide uppercase text-[var(--signal)]">
+            Total disponible
           </p>
-        )}
-      </section>
-
-      <section className="mt-4 grid grid-cols-3 gap-2" aria-label="Billeteras">
-        {cuentas.map((c) => (
-          <Link key={c.codigo} to={`/billeteras/${c.codigo}`} className={`pestana ${c.clase}`}>
-            <p className="etiqueta text-[0.62rem]">{c.nombre}</p>
-            <p className="num mt-1 truncate text-sm font-semibold">
-              {clpCorto(c.saldo)}
+          <p className="num mt-1 text-[2.8rem] leading-none sm:text-[3.5rem] font-bold">
+            {clp(total)}
+          </p>
+          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[var(--tinta-suave)]">
+            <span>por cobrar {clp(panel.deuda_total_clp)}</span>
+            <span>en inventario {clp(inventario)}</span>
+          </p>
+          {(panel.por_cobrar_pedidos_clp ?? 0) > 0 && (
+            <p className="mt-1 text-xs text-[var(--signal)] font-medium">
+              De pedidos: {clp(panel.por_cobrar_pedidos_clp)}
             </p>
-          </Link>
-        ))}
+          )}
+        </div>
       </section>
 
-      <Link
-        to="/vender"
-        className="boton boton-verde mt-4 flex w-full items-center justify-center text-lg"
-      >
-        Vender
-      </Link>
+      <section className="mt-6" aria-label="Billeteras">
+        <div className="fila mb-3 items-center justify-between">
+          <p className="etiqueta text-[0.75rem] font-bold tracking-wide uppercase text-[var(--ink)]">
+            Tus carteras
+          </p>
+          <div className="fila gap-1">
+            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--tab-negocio)' }} />
+            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--tab-bolsillo)' }} />
+            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--tab-ahorro)' }} />
+          </div>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          {cuentas.map((c) => (
+            <Link
+              key={c.codigo}
+              to={`/billeteras/${c.codigo}`}
+              className={`nav-tab ${c.clase} relative overflow-hidden`}
+            >
+              <div className="absolute inset-0 opacity-5" style={{ backgroundColor: `var(--${c.codigo === 'empresa' ? 'tab-negocio' : c.codigo === 'bolsillo' ? 'tab-bolsillo' : 'tab-ahorro'})` }} />
+              <p className="etiqueta text-[0.62rem] relative z-10">{c.nombre}</p>
+              <p className="num mt-1 truncate text-sm font-semibold relative z-10">
+                {clpCorto(c.saldo)}
+              </p>
+            </Link>
+          ))}
+        </div>
+      </section>
 
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <Link to="/cobrar" className="boton flex items-center justify-center text-sm">
+        <Link to="/cobrar" className="btn btn-primary btn-md w-full">
           Cobrar
         </Link>
-        <Link to="/clientes" className="boton flex items-center justify-center text-sm">
+        <Link to="/clientes" className="btn btn-ghost btn-md w-full">
           Clientes
         </Link>
       </div>
@@ -185,7 +199,7 @@ export function Inicio() {
             )}
           </Link>
 
-          <Link to="/billeteras/empresa" className="metrica block">
+          <Link to="/pedidos/entregar" className="metrica block">
             <p className="etiqueta">Pedidos por entregar</p>
             <p className="num mt-1 text-lg">
               {panel.pedidos_pendientes}
@@ -225,6 +239,12 @@ export function Inicio() {
           </div>
         </div>
       </section>
+
+      <div className="mt-6">
+        <Link to="/vender" className="btn btn-primary btn-lg w-full">
+          Vender
+        </Link>
+      </div>
 
       <footer className="mt-6 flex flex-wrap gap-x-3 gap-y-1 border-t border-[var(--linea)] pt-3 text-xs text-[var(--tinta-suave)]">
         <span>Vendido hoy {clp(panel.ventas_hoy.monto)}</span>

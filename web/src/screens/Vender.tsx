@@ -19,6 +19,7 @@ import type {
   CalculoVenta,
   Cliente,
   VentaCreada,
+  VentaHistorial,
 } from '../types'
 import { ejecutarEscritura } from '../offlineQueue'
 
@@ -116,6 +117,36 @@ export function Vender() {
     if (!c && pago === 'fiado') setPago('efectivo')
     setError('')
     claveOperacion.current = null
+  }
+
+  async function crearClienteDesdeVender(nuevoAlias: string): Promise<Cliente | null> {
+    const clave = crypto.randomUUID()
+    try {
+      const r = await api.crearCliente(nuevoAlias, clave)
+      if (r.creada && r.persona) {
+        return {
+          persona_id: r.persona.id,
+          alias: r.persona.alias,
+          origen: r.persona.origen,
+          contacto: r.persona.contacto,
+          compras: 0,
+          total_clp: 0,
+          total_cobrado_clp: 0,
+          deuda_clp: 0,
+          primera_compra: null,
+          ultima_compra: null,
+          dias_sin_comprar: null,
+          ticket_promedio: 0,
+        }
+      }
+      // Si ya existía, buscarlo
+      const encontrados = await api.clientes(nuevoAlias, 1)
+      const existente = encontrados.items.find((c) => c.alias.toLowerCase() === nuevoAlias.toLowerCase())
+      return existente ?? null
+    } catch (ex) {
+      setError(ex instanceof HttpError ? ex.message : 'No pude crear el cliente.')
+      return null
+    }
   }
 
   async function guardar() {
@@ -242,13 +273,13 @@ export function Vender() {
           </p>
           <Link
             to="/apertura"
-            className="boton boton-primario mt-6 flex w-full items-center justify-center"
+            className="btn btn-primary btn-lg mt-6 w-full"
           >
             Completar apertura
           </Link>
           <button
             type="button"
-            className="boton mt-2 flex w-full items-center justify-center"
+            className="btn btn-ghost btn-lg mt-2 w-full"
             onClick={volver.irAtras}
           >
             {volver.etiqueta}
@@ -298,14 +329,14 @@ export function Vender() {
 
         <div className="mt-6 grid grid-cols-2 gap-2">
           <button
-            className="boton boton-verde flex items-center justify-center"
+            className="btn btn-primary btn-md"
             onClick={nuevaVenta}
           >
             Otra venta
           </button>
           <button
             type="button"
-            className="boton flex items-center justify-center"
+            className="btn btn-ghost btn-md"
             onClick={volver.irAtras}
           >
             {volver.etiqueta}
@@ -368,7 +399,7 @@ export function Vender() {
         inputMode="numeric"
         pattern="[0-9]*"
         autoComplete="off"
-        className="campo num text-2xl"
+        className="input input-mono text-mono-lg"
         value={gramosTexto}
         onChange={(e) => {
           setGramosTexto(soloDigitos(e.target.value))
@@ -387,7 +418,7 @@ export function Vender() {
         type="text"
         inputMode="numeric"
         autoComplete="off"
-        className="campo num text-2xl"
+        className="input input-mono text-mono-lg"
         value={formatearMiles(montoTexto)}
         onChange={(e) => {
           setMontoTexto(soloDigitos(e.target.value))
@@ -434,6 +465,7 @@ export function Vender() {
         seleccionado={personaId}
         aliasSeleccionado={alias}
         onElegir={elegirCliente}
+        onCrearCliente={crearClienteDesdeVender}
       />
 
       <div className="mt-6">
@@ -470,6 +502,11 @@ export function Vender() {
         }}
       />
 
+      <section className="mt-6">
+        <h2 className="titulo text-xl">Ventas recientes</h2>
+        <VentasRecientes />
+      </section>
+
       <div className="mt-6 border-t border-[var(--linea)] pb-2 pt-3">
         {error && (
           <p className="aviso mb-3 text-sm" role="alert">
@@ -477,7 +514,7 @@ export function Vender() {
           </p>
         )}
         <button
-          className={`boton ${pago === 'fiado' ? 'boton-tabaco' : 'boton-verde'} w-full text-lg`}
+          className={`btn btn-lg w-full ${pago === 'fiado' ? 'btn-secondary' : 'btn-primary'}`}
           onClick={guardar}
           disabled={guardando}
         >
@@ -491,5 +528,50 @@ export function Vender() {
         </p>
       </div>
     </div>
+  )
+}
+
+function VentasRecientes() {
+  const [items, setItems] = useState<VentaHistorial[]>([])
+  const [cargando, setCargando] = useState(true)
+
+  useEffect(() => {
+    api.ventasHistorial('mes')
+      .then((r) => {
+        setItems(r.items.slice(0, 5))
+        setCargando(false)
+      })
+      .catch(() => setCargando(false))
+  }, [])
+
+  if (cargando) {
+    return <p className="etiqueta mt-3">Cargando…</p>
+  }
+
+  if (items.length === 0) {
+    return <p className="vacio mt-3">No hay ventas este mes.</p>
+  }
+
+  return (
+    <ul className="border-y border-[var(--linea)] mt-3">
+      {items.map((v) => (
+        <li key={v.id} className="fila-libro flex items-center justify-between gap-3 py-3">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold">
+              {v.alias || 'Anónimo'}
+            </p>
+            <p className="text-xs text-[var(--tinta-suave)]">
+              {gramos(v.gramos)} · {fechaCorta(v.fecha)} · {v.numero_mes ? `Vta ${v.numero_mes}` : ''}
+            </p>
+          </div>
+          <div className="shrink-0 text-right">
+            <p className="num text-sm">{clp(v.monto_clp)}</p>
+            <p className="text-xs text-[var(--tinta-suave)]">
+              {v.forma_pago === 'fiado' ? 'Fiado' : v.forma_pago === 'transferencia' ? 'Transferencia' : 'Efectivo'}
+            </p>
+          </div>
+        </li>
+      ))}
+    </ul>
   )
 }

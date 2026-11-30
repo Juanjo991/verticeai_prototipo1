@@ -18,7 +18,7 @@ export function Actualizacion() {
       <div className="flex shrink-0 gap-2">
         <button
           type="button"
-          className="boton boton-primario min-h-9 px-3 text-sm"
+          className="btn btn-primary btn-sm"
           onClick={() => void updateServiceWorker(true)}
           aria-label="Recargar con la versión nueva de Vértice"
         >
@@ -26,7 +26,7 @@ export function Actualizacion() {
         </button>
         <button
           type="button"
-          className="boton min-h-9 px-3 text-sm"
+          className="btn btn-ghost btn-sm"
           onClick={() => setOculto(true)}
         >
           Después

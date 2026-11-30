@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api, HttpError } from '../api'
-import { CampoTexto } from '../components/Campo'
+import { CampoNumero, CampoTexto } from '../components/Campo'
 import { EstadoError } from '../components/EstadoError'
 import { Icono } from '../components/Icono'
 import { useRefrescarAlVolver } from '../hooks/useRefrescarAlVolver'
@@ -279,14 +279,14 @@ export function Cobrar() {
                 </p>
               )}
               <button
-                className="boton boton-oxido mt-3 w-full"
+                className="btn btn-destructive btn-lg mt-3 w-full"
                 onClick={() => void anularPago()}
                 disabled={anulando || !motivoPago.trim()}
               >
                 {anulando ? 'Anulando…' : 'Confirmar anulación'}
               </button>
               <button
-                className="boton mt-2 w-full"
+                className="btn btn-ghost btn-lg mt-2 w-full"
                 onClick={() => {
                   setAnulandoPago(false)
                   setErrorPago('')
@@ -311,21 +311,15 @@ export function Cobrar() {
             Debe {clp(seleccionada.saldo)}
           </p>
 
-          <label htmlFor="monto-cobrar" className="etiqueta mt-4 mb-2 block">
-            Monto a cobrar
-          </label>
-          <input
+          <CampoNumero
             id="monto-cobrar"
-            type="number"
-            inputMode="numeric"
-            min="1"
-            max={seleccionada.saldo}
-            className="campo num text-2xl"
-            value={monto}
-            onChange={(e) => {
-              setMonto(e.target.value)
-              setClaveOperacion(null)
-            }}
+            etiqueta="Monto a cobrar"
+            valor={monto}
+            onValor={setMonto}
+            placeholder="0"
+            min={1}
+            error={monto && Number(monto) > seleccionada.saldo ? `Máximo ${clp(seleccionada.saldo)}` : undefined}
+            autoFocus
           />
 
           <p className="etiqueta mt-4 mb-2">Medio</p>
@@ -348,13 +342,13 @@ export function Cobrar() {
           </div>
 
           <button
-            className="boton boton-primario mt-5 w-full"
+            className="btn btn-primary btn-lg mt-5 w-full"
             onClick={() => void cobrar()}
             disabled={enviando}
           >
             {enviando ? 'Cobrando…' : `Cobrar ${clp(Number(monto) || 0)}`}
           </button>
-          <button className="boton mt-2 w-full" onClick={volver}>
+          <button className="btn btn-ghost btn-lg mt-2 w-full" onClick={volver}>
             Volver a la lista
           </button>
         </section>

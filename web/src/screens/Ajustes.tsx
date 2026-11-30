@@ -192,7 +192,7 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
               type="text"
               inputMode="numeric"
               autoComplete="off"
-              className="campo num text-2xl"
+              className="input input-mono text-mono-lg"
               value={formatearMiles(precioTexto)}
               onChange={(e) => {
                 setPrecioTexto(soloDigitos(e.target.value))
@@ -213,7 +213,7 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
               type="text"
               inputMode="numeric"
               autoComplete="off"
-              className="campo num text-2xl"
+              className="input input-mono text-mono-lg"
               value={formatearMiles(minimoTexto)}
               onChange={(e) => {
                 setMinimoTexto(soloDigitos(e.target.value))
@@ -239,7 +239,7 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
 
             <button
               type="button"
-              className="boton boton-primario mt-4 w-full"
+              className="btn btn-primary btn-lg mt-4 w-full"
               onClick={() => void guardarConfig()}
               disabled={guardando}
             >

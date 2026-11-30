@@ -29,6 +29,7 @@ export type Cliente = {
   contacto: string | null
   compras: number
   total_clp: number
+  total_cobrado_clp: number
   deuda_clp: number
   primera_compra: string | null
   ultima_compra: string | null
@@ -291,6 +292,23 @@ export type PedidosPagina = {
   paginas: number
 }
 
+export type VentaHistorial = {
+  id: number
+  fecha: string
+  gramos: number
+  monto_clp: number
+  costo_total_clp: number
+  forma_pago: string | null
+  numero_mes: number | null
+  alias: string | null
+  pagado: number
+  saldo: number
+}
+
+export type VentasHistorialPagina = {
+  items: VentaHistorial[]
+}
+
 export type GananciaMes = {
   periodo: string
   ventas: number
@@ -383,6 +401,13 @@ export type SerieNegocio = {
 export type GastoCategoria = {
   categoria: string
   monto_clp: number
+}
+
+export type SerieStock = {
+  periodo: string
+  gramos: number
+  costo_clp: number
+  precio_referencia_gramo: number
 }
 
 export type PedidoGuardado = {

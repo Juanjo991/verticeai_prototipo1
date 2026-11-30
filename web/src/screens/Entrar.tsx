@@ -74,7 +74,7 @@ export function Entrar({
           <input
             id="clave"
             type="password"
-            className="campo"
+            className="input"
             value={clave}
             onChange={(e) => setClave(e.target.value)}
             autoComplete="current-password"
@@ -88,7 +88,7 @@ export function Entrar({
           )}
           <button
             type="submit"
-            className="boton boton-primario mt-4 w-full"
+            className="btn btn-primary btn-lg mt-4 w-full"
             disabled={enviando}
           >
             {enviando ? 'Entrando…' : 'Entrar'}

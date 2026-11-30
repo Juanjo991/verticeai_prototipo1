@@ -27,13 +27,17 @@ export function useVolver() {
   return { ...destino, irAtras }
 }
 
-export function BotonVolver({ etiqueta }: { etiqueta?: string }) {
+export function BotonVolver({
+  etiqueta,
+  className = 'boton flex items-center gap-2 px-3',
+}: { etiqueta?: string; className?: string }) {
   const { etiqueta: etiquetaOrigen, irAtras } = useVolver()
   const texto = etiqueta ?? etiquetaOrigen
+
   return (
     <button
       type="button"
-      className="boton flex items-center gap-2 px-3"
+      className={className}
       onClick={irAtras}
       aria-label={`Volver a ${texto}`}
     >

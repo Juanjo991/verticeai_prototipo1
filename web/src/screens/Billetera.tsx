@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useNavigate } from 'react-router-dom'
 import { api, cacheLeer, HttpError } from '../api'
 import { EstadoError } from '../components/EstadoError'
 import { Esqueleto } from '../components/Esqueleto'
 import { GraficoBarras } from '../components/GraficoBarras'
-import { GraficoDona } from '../components/GraficoDona'
 import { GraficoNegocio } from '../components/GraficoNegocio'
-import { ChipSelector } from '../components/ChipSelector'
 import { Icono } from '../components/Icono'
+import { BilleteraTabs } from '../components/BilleteraTabs'
+import { ModalMover } from '../components/ModalMover'
+import { ModalGastoPersonal } from '../components/ModalGastoPersonal'
+import { ModalIngresoPersonal } from '../components/ModalIngresoPersonal'
 import { useRefrescarAlVolver } from '../hooks/useRefrescarAlVolver'
 import { estadoVolver } from '../navegacion'
 import {
@@ -31,13 +33,17 @@ function Metrica({
   etiqueta,
   valor,
   detalle,
+  accionable,
+  onClick,
 }: {
   etiqueta: string
   valor: string
   detalle?: string
+  accionable?: boolean
+  onClick?: () => void
 }) {
   return (
-    <div className="metrica">
+    <div className={`metrica ${accionable ? 'metrica-accionable' : ''}`} onClick={onClick} role={accionable ? 'button' : undefined} tabIndex={accionable ? 0 : undefined} onKeyDown={accionable ? (e) => { if (e.key === 'Enter' || e.key === ' ') onClick?.() } : undefined}>
       <p className="etiqueta text-[0.66rem]">{etiqueta}</p>
       <p className="num mt-1 text-lg leading-tight">{valor}</p>
       {detalle && (
@@ -45,21 +51,36 @@ function Metrica({
           {detalle}
         </p>
       )}
+      {accionable && <Icono nombre="flecha" tamano={14} className="mt-2 text-[var(--tinta-suave)]" />}
     </div>
   )
 }
 
 export function Billetera() {
   const { cuenta = '' } = useParams()
+  const navigate = useNavigate()
   const valida = (CUENTAS as readonly string[]).includes(cuenta)
   const [datos, setDatos] = useState<BilleteraResumen | null>(() =>
     cacheLeer<BilleteraResumen>(`/cuentas/${cuenta}/resumen?meses=6`),
   )
   const [error, setError] = useState('')
   const [cargando, setCargando] = useState(true)
-  const [composicionTipo, setComposicionTipo] = useState<'gastos' | 'ingresos'>(
-    'gastos',
-  )
+  const [modalMoverAbierto, setModalMoverAbierto] = useState(false)
+  const [modalMoverDireccion, setModalMoverDireccion] = useState<{ origen: string; destino: string } | null>(null)
+  const [modalGastoAbierto, setModalGastoAbierto] = useState(false)
+  const [modalIngresoAbierto, setModalIngresoAbierto] = useState(false)
+
+  const abrirGasto = useCallback(() => setModalGastoAbierto(true), [])
+  const abrirIngreso = useCallback(() => setModalIngresoAbierto(true), [])
+
+  const abrirMoverPlata = useCallback((origen?: string, destino?: string) => {
+    if (origen && destino) {
+      setModalMoverDireccion({ origen, destino })
+    } else {
+      setModalMoverDireccion(null)
+    }
+    setModalMoverAbierto(true)
+  }, [])
 
   const cargar = useCallback(() => {
     if (!valida) {
@@ -87,6 +108,45 @@ export function Billetera() {
   }, [cargar])
 
   useRefrescarAlVolver(cargar)
+
+  const moverPlata = useCallback(async (
+    origen: string,
+    destino: string,
+    monto: number,
+    nota: string,
+    motivo: string
+  ) => {
+    await api.transferir({
+      desde: origen,
+      hacia: destino,
+      motivo,
+      monto_clp: monto,
+      nota,
+    })
+    cargar()
+  }, [cargar])
+
+  const guardarGastoPersonal = useCallback(async (datosGasto: {
+    categoria: string
+    categoria_detalle?: string
+    monto_clp: number
+    fecha: string
+    nota?: string
+  }) => {
+    await api.crearGastoPersonal(datosGasto)
+    cargar()
+  }, [cargar])
+
+  const guardarIngresoPersonal = useCallback(async (datosIngreso: {
+    tipo: string
+    categoria_detalle?: string
+    monto_clp: number
+    fecha: string
+    nota?: string
+  }) => {
+    await api.crearIngreso(datosIngreso)
+    cargar()
+  }, [cargar])
 
   if (cargando && !datos) {
     return (
@@ -123,15 +183,12 @@ export function Billetera() {
     ? caja.compras + caja.gastos + caja.retiros + caja.ahorro
     : 0
   const origenNegocio = estadoVolver('/billeteras/empresa', 'Negocio')
-  const origenBolsillo = estadoVolver('/billeteras/bolsillo', 'Bolsillo')
-  const origenAhorro = estadoVolver('/billeteras/ahorro', 'Ahorro')
   const stockMinimo = empresa?.stock_minimo_g ?? 0
   const stockGramos = empresa?.stock_gramos ?? 0
   const bajoMinimo = stockMinimo > 0 && stockGramos <= stockMinimo
   const escalaStock = Math.max(stockMinimo * 2, stockGramos, 1)
   const porcentajeStock = Math.round((100 * stockGramos) / escalaStock)
   const porcentajeMinimo = Math.round((100 * stockMinimo) / escalaStock)
-  const composicion = datos.personal_categorias?.[composicionTipo] ?? []
 
   return (
     <div className="aparece pb-10">
@@ -195,31 +252,40 @@ export function Billetera() {
               <Link
                 to="/comprar"
                 state={origenNegocio}
-                className="boton boton-tabaco flex items-center justify-center text-sm"
+                className="btn btn-primary btn-sm flex items-center justify-center"
               >
                 Comprar stock
               </Link>
               <Link
                 to="/gasto"
                 state={origenNegocio}
-                className="boton flex items-center justify-center text-sm"
+                className="btn btn-destructive btn-sm flex items-center justify-center"
               >
                 Gasto
               </Link>
               <Link
                 to="/ajuste"
                 state={origenNegocio}
-                className="boton flex items-center justify-center text-sm"
+                className="btn btn-warning btn-sm flex items-center justify-center"
               >
                 Ajuste de stock
               </Link>
               <Link
-                to="/mover"
+                to="/pedidos/nuevo"
                 state={origenNegocio}
-                className="boton flex items-center justify-center text-sm"
+                className="btn btn-secondary btn-sm flex items-center justify-center gap-2"
               >
-                Mover plata
+                <Icono nombre="mas" tamano={16} />
+                Pedidos
               </Link>
+              <button
+                type="button"
+                onClick={() => abrirMoverPlata('empresa', 'bolsillo')}
+                className="btn btn-outline btn-sm flex items-center justify-center gap-2"
+              >
+                <Icono nombre="billetera" tamano={16} />
+                Retirar ganancia
+              </button>
             </div>
           </section>
 
@@ -230,6 +296,8 @@ export function Billetera() {
                 etiqueta="Ventas"
                 valor={clp(empresa.ganancia.monto)}
                 detalle={`${empresa.ganancia.ventas} ventas`}
+                accionable
+                onClick={() => navigate('/ventas/historial')}
               />
               <Metrica
                 etiqueta="Ganancia"
@@ -354,7 +422,7 @@ export function Billetera() {
                 )}
               </Link>
               <Link
-                to="/pedidos"
+                to="/pedidos/entregar"
                 state={origenNegocio}
                 className="dato-card"
               >
@@ -406,80 +474,48 @@ export function Billetera() {
       )}
 
       {datos.cuenta === 'bolsillo' && (
-        <>
-          <section className="mt-5 grid grid-cols-2 gap-2">
-            <Link
-              to="/personal?tipo=gasto"
-              state={origenBolsillo}
-              className="boton flex items-center justify-center text-sm"
-            >
-              Gasto
-            </Link>
-            <Link
-              to="/personal?tipo=ingreso"
-              state={origenBolsillo}
-              className="boton flex items-center justify-center text-sm"
-            >
-              Ingreso
-            </Link>
-            <Link
-              to="/mover"
-              state={origenBolsillo}
-              className="boton col-span-2 flex items-center justify-center text-sm"
-            >
-              Mover plata
-            </Link>
-          </section>
-
-          <section className="mt-6">
-            <h2 className="titulo text-xl">Composición del mes</h2>
-            <ChipSelector<'gastos' | 'ingresos'>
-              items={[
-                { value: 'gastos', label: 'Gastos' },
-                { value: 'ingresos', label: 'Ingresos' },
-              ]}
-              selected={composicionTipo}
-              onSelect={setComposicionTipo}
-            />
-            <GraficoDona
-              datos={composicion}
-              vacio={
-                composicionTipo === 'gastos'
-                  ? 'Sin gastos personales este mes.'
-                  : 'Sin ingresos personales este mes.'
-              }
-            />
-          </section>
-        </>
+        <BilleteraTabs
+          datos={datos}
+          onMoverPlata={abrirMoverPlata}
+          onAbrirGasto={abrirGasto}
+          onAbrirIngreso={abrirIngreso}
+        />
       )}
 
       {datos.cuenta === 'ahorro' && (
-        <section className="mt-5">
-          <Link
-            to="/mover"
-            state={origenAhorro}
-            className="boton flex w-full items-center justify-center text-sm"
+        <section className="mt-5 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => abrirMoverPlata('bolsillo', 'ahorro')}
+            className="btn btn-primary btn-sm flex items-center justify-center gap-2"
           >
-            Mover plata
-          </Link>
+            <Icono nombre="mas" tamano={16} />
+            Ingresar ahorro
+          </button>
+          <button
+            type="button"
+            onClick={() => abrirMoverPlata('ahorro', 'bolsillo')}
+            className="btn btn-outline btn-sm flex items-center justify-center gap-2"
+          >
+            <Icono nombre="billetera" tamano={16} />
+            Sacar ahorro
+          </button>
         </section>
       )}
 
-      <section className="mt-6">
-        <div className="fila mb-2">
-          <h2 className="titulo text-xl">Movimientos</h2>
-          <Link
-            to="/movimientos"
-            className="inline-flex min-h-11 items-center px-2 text-sm font-semibold underline underline-offset-4"
-          >
-            Ver todo
-          </Link>
-        </div>
-        {datos.movimientos.length === 0 ? (
-          <p className="vacio">Todavía no hay movimientos en esta billetera.</p>
-        ) : (
+      {datos.cuenta === 'ahorro' && datos.movimientos.length > 0 && (
+        <section className="mt-6">
+          <div className="fila mb-2">
+            <h2 className="titulo text-xl">Historial</h2>
+            <Link
+              to="/movimientos"
+              className="inline-flex min-h-11 items-center px-2 text-sm font-semibold underline underline-offset-4"
+            >
+              Ver todo
+            </Link>
+          </div>
           <ul className="border-y border-[var(--linea)]">
-            {datos.movimientos.slice(0, 4).map((m) => (
+            {datos.movimientos.slice(0, 6).map((m) => (
               <li
                 key={`${m.tipo}-${m.origen_id}`}
                 className="fila-libro flex items-center justify-between gap-3 py-3"
@@ -492,7 +528,7 @@ export function Billetera() {
                 </div>
                 <p
                   className={`num shrink-0 text-sm ${
-                    m.signo > 0 ? 'text-[var(--verde)]' : 'text-[var(--oxido)]'
+                    m.signo > 0 ? 'text-[var(--positive)]' : 'text-[var(--destructive)]'
                   }`}
                 >
                   {m.signo > 0 ? '+' : '−'}{clp(m.monto_clp)}
@@ -500,8 +536,68 @@ export function Billetera() {
               </li>
             ))}
           </ul>
-        )}
-      </section>
+        </section>
+      )}
+
+      {datos.cuenta === 'bolsillo' && (
+        <section className="mt-6">
+          <div className="fila mb-2">
+            <h2 className="titulo text-xl">Movimientos</h2>
+            <Link
+              to="/movimientos"
+              className="inline-flex min-h-11 items-center px-2 text-sm font-semibold underline underline-offset-4"
+            >
+              Ver todo
+            </Link>
+          </div>
+          {datos.movimientos.length === 0 ? (
+            <p className="vacio">Todavía no hay movimientos en esta billetera.</p>
+          ) : (
+            <ul className="border-y border-[var(--linea)]">
+              {datos.movimientos.slice(0, 4).map((m) => (
+                <li
+                  key={`${m.tipo}-${m.origen_id}`}
+                  className="fila-libro flex items-center justify-between gap-3 py-3"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{m.detalle}</p>
+                    <p className="text-xs text-[var(--tinta-suave)]">
+                      {fechaCorta(m.fecha)}
+                    </p>
+                  </div>
+                  <p
+                    className={`num shrink-0 text-sm ${
+                      m.signo > 0 ? 'text-[var(--verde)]' : 'text-[var(--oxido)]'
+                    }`}
+                  >
+                    {m.signo > 0 ? '+' : '−'}{clp(m.monto_clp)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      <ModalMover
+        abierto={modalMoverAbierto}
+        onCerrar={() => setModalMoverAbierto(false)}
+        onConfirmar={moverPlata}
+        cuentaOrigen={cuenta as 'empresa' | 'bolsillo' | 'ahorro'}
+        saldoOrigen={datos.saldo_clp}
+        direccion={modalMoverDireccion as { origen: 'empresa' | 'bolsillo' | 'ahorro'; destino: 'empresa' | 'bolsillo' | 'ahorro' } | undefined}
+      />
+      <ModalGastoPersonal
+        abierto={modalGastoAbierto}
+        onCerrar={() => setModalGastoAbierto(false)}
+        onConfirmar={guardarGastoPersonal}
+      />
+      <ModalIngresoPersonal
+        abierto={modalIngresoAbierto}
+        onCerrar={() => setModalIngresoAbierto(false)}
+        onConfirmar={guardarIngresoPersonal}
+      />
+
     </div>
   )
 }

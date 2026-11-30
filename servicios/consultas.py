@@ -111,5 +111,21 @@ def pedidos(n, pagina=1):
     return n.pedidos(pagina, por_pagina=20)
 
 
+def pedidos_entregar(n):
+    """Pedidos con fecha_entrega <= hoy para concretar o descartar."""
+    return {"items": n.pedidos_del_dia()}
+
+
 def stock(n):
     return {"stock": n.stock(), "alerta": n.alerta_stock()}
+
+
+def stock_serie(n, meses=6):
+    """Serie histórica de stock: gramos, costo y precio de referencia por mes."""
+    meses = max(1, min(int(meses), 24))
+    return {"items": n.stock_serie(meses)}
+
+
+def ventas_historial(n, periodo='mes'):
+    """Historial de ventas confirmadas con filtro mes/6m."""
+    return {"items": n.ventas_historial(periodo=periodo)}

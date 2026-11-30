@@ -79,3 +79,5 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [2026-11-23](sesiones/2026-11-23-home-negocio-navegacion.md) | Home + Negocio, una acción por lugar y categoría libre de gasto |
 | [2026-11-23](sesiones/2026-11-23-negocio-cobrar-tema.md) | Negocio, Cobrar y tema claro/oscuro |
 | [2026-11-23](sesiones/2026-11-23-home-resumen-clientes-personal.md) | Resumen del Home, ficha de cliente y Bolsillo |
+| [2026-11-24](sesiones/2026-11-24-frontend-offline-chips-tema.md) | Cola offline, ChipSelector, tema sistema, useApi, 13 escrituras migradas |
+| [2026-11-25](sesiones/2026-11-25-pedidos-stock-nav.md) | Botón Pedidos corregido y pestaña Stock/Negocio con serie histórica |

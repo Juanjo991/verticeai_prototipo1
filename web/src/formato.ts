@@ -23,6 +23,17 @@ export const formatearMiles = (digitos: string): string => {
   return limpio.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 }
 
+// Formatear mientras se escribe: mantiene cursor al final, solo dígitos + puntos
+export function formatearMientrasEscribe(valor: string, cursorPos: number): { valor: string; cursor: number } {
+  const soloNum = soloDigitos(valor)
+  const formateado = formatearMiles(soloNum)
+  // Ajustar cursor: contar cuántos puntos se agregaron antes de la posición original
+  const puntosAntes = (formateado.slice(0, cursorPos).match(/\./g) || []).length
+  const puntosDespues = (valor.slice(0, cursorPos).match(/\./g) || []).length
+  const nuevoCursor = cursorPos + (puntosAntes - puntosDespues)
+  return { valor: formateado, cursor: Math.min(nuevoCursor, formateado.length) }
+}
+
 // Para pestañas y espacios angostos: $21,6 M / $146 mil / $0.
 export const clpCorto = (valor: number | null | undefined): string => {
   const n = valor ?? 0

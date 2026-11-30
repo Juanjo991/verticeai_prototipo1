@@ -7,28 +7,36 @@ export function Navegacion() {
       <NavLink
         to="/"
         end
-        className={({ isActive }) => (isActive ? 'nav-boton nav-activo' : 'nav-boton')}
+        className={({ isActive }) =>
+          `nav-boton ${isActive ? 'nav-activo' : ''}`
+        }
       >
         <Icono nombre="casa" tamano={21} />
         <span>Inicio</span>
       </NavLink>
       <NavLink
         to="/movimientos"
-        className={({ isActive }) => (isActive ? 'nav-boton nav-activo' : 'nav-boton')}
+        className={({ isActive }) =>
+          `nav-boton ${isActive ? 'nav-activo' : ''}`
+        }
       >
         <Icono nombre="reloj" tamano={21} />
         <span>Movimientos</span>
       </NavLink>
       <NavLink
-        to="/billeteras/empresa"
-        className={({ isActive }) => (isActive ? 'nav-boton nav-activo' : 'nav-boton')}
+        to="/stock"
+        className={({ isActive }) =>
+          `nav-boton ${isActive ? 'nav-activo' : ''}`
+        }
       >
-        <Icono nombre="billetera" tamano={21} />
+        <Icono nombre="stock" tamano={21} />
         <span>Negocio</span>
       </NavLink>
       <NavLink
         to="/ajustes"
-        className={({ isActive }) => (isActive ? 'nav-boton nav-activo' : 'nav-boton')}
+        className={({ isActive }) =>
+          `nav-boton ${isActive ? 'nav-activo' : ''}`
+        }
       >
         <Icono nombre="tuerca" tamano={21} />
         <span>Ajustes</span>

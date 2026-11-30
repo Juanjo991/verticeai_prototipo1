@@ -756,6 +756,12 @@ CREATE VIEW v_resumen_cliente AS
 SELECT p.id AS persona_id, p.alias, p.origen, p.contacto,
        COUNT(v.id) AS compras,
        COALESCE(SUM(v.monto_clp), 0) AS total_clp,
+       COALESCE((SELECT SUM(pa.monto_clp)
+                 FROM pagos pa
+                 JOIN ventas v2 ON v2.id = pa.venta_id
+                 WHERE v2.persona_id = p.id
+                   AND v2.estado = 'confirmada'
+                   AND pa.anulada_en IS NULL), 0) AS total_cobrado_clp,
        MIN(v.fecha) AS primera_compra,
        MAX(v.fecha) AS ultima_compra,
        COALESCE((SELECT SUM(c.saldo) FROM v_por_cobrar c

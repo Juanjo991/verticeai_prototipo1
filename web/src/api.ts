@@ -13,6 +13,7 @@ import type {
   MovimientosPagina,
   PagoCreado,
   Panel,
+  Pedido,
   PedidoGuardado,
   PedidosPagina,
   PagosVenta,
@@ -21,6 +22,8 @@ import type {
   VentaCreada,
   VentaDetalle,
   BilleteraResumen,
+  VentasHistorialPagina,
+  SerieStock,
 } from './types'
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
@@ -328,6 +331,7 @@ export const api = {
       body: JSON.stringify({ motivo }),
     }),
   pedidos: (pagina = 1) => pedir<PedidosPagina>(`/pedidos?pagina=${pagina}`),
+  pedidosEntregar: () => pedir<{ items: Pedido[] }>('/pedidos/entregar'),
   crearPedido: (cuerpo: {
     persona_id: number
     gramos: number
@@ -362,5 +366,7 @@ export const api = {
   venta: (id: number) => pedir<VentaDetalle>(`/ventas/${id}`),
   pagosVenta: (id: number) => pedir<PagosVenta>(`/ventas/${id}/pagos`),
   stock: () => pedir<StockRespuesta>('/stock'),
+  stockSerie: () => pedir<{ items: SerieStock[] }>('/stock/serie'),
   proveedores: () => pedir<{ proveedores: string[] }>('/proveedores'),
+  ventasHistorial: (periodo?: 'mes' | '6m') => pedir<VentasHistorialPagina>(`/ventas/historial${periodo ? `?periodo=${periodo}` : ''}`),
 }

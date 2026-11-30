@@ -5,6 +5,7 @@ import { EstadoError } from '../components/EstadoError'
 import { Icono } from '../components/Icono'
 import { clp, fechaCorta, textoEntrega } from '../formato'
 import type { ClienteDetalle as DatosCliente, HistorialCliente } from '../types'
+import { getHoyNegocio, sumarMeses } from '../tiempo'
 
 function estadoVenta(item: HistorialCliente): string {
   if (item.estado === 'borrador') return 'Sin confirmar'
@@ -12,12 +13,22 @@ function estadoVenta(item: HistorialCliente): string {
   return 'Pagada'
 }
 
+type PeriodoFiltro = '1m' | '3m' | '6m' | 'total'
+
+const PERIODOS: { value: PeriodoFiltro; label: string }[] = [
+  { value: '1m', label: '1 mes' },
+  { value: '3m', label: '3 meses' },
+  { value: '6m', label: '6 meses' },
+  { value: 'total', label: 'Total' },
+]
+
 export function ClienteDetalle() {
   const { id = '' } = useParams()
   const numero = Number(id)
   const [datos, setDatos] = useState<DatosCliente | null>(null)
   const [error, setError] = useState('')
   const [cargando, setCargando] = useState(true)
+  const [periodo, setPeriodo] = useState<PeriodoFiltro>('3m')
 
   useEffect(() => {
     if (!Number.isInteger(numero) || numero <= 0) {
@@ -48,7 +59,7 @@ export function ClienteDetalle() {
         mensaje={error || 'No encontré ese cliente.'}
         onReintentar={() => location.reload()}
       >
-        <Link to="/clientes" className="boton mt-3 block text-center">
+        <Link to="/clientes" className="btn btn-ghost btn-sm mt-3 block text-center">
           Volver a Clientes
         </Link>
       </EstadoError>
@@ -60,12 +71,25 @@ export function ClienteDetalle() {
   const deuda = resumen?.deuda_clp ?? 0
   const historial = datos.historial ?? []
 
+  // Filtrar historial por período
+  const hoy = getHoyNegocio()
+  const historialFiltrado = historial.filter((item) => {
+    if (periodo === 'total') return true
+    const meses = periodo === '1m' ? 1 : periodo === '3m' ? 3 : 6
+    const limite = sumarMeses(hoy, -meses)
+    return item.fecha >= limite
+  })
+
+  // Calcular total cobrado en el período (pagos de ventas confirmadas)
+  const totalCobradoPeriodo = historialFiltrado
+    .filter((item) => item.estado === 'confirmada')
+    .reduce((acc, item) => acc + (item.monto_clp - item.saldo), 0)
+
   return (
     <div className="aparece pb-10">
       <header className="fila">
-        <Link to="/clientes" className="boton flex items-center gap-2 px-3">
+        <Link to="/clientes" className="btn btn-ghost btn-icon" aria-label="Volver a Clientes">
           <Icono nombre="atras" tamano={18} />
-          Clientes
         </Link>
         <p className="etiqueta">Ficha</p>
       </header>
@@ -100,18 +124,21 @@ export function ClienteDetalle() {
           </p>
         </div>
         <div className="metrica">
-          <p className="etiqueta">Última compra</p>
-          <p className="mt-1 text-sm font-semibold">
-            {resumen?.ultima_compra
-              ? fechaCorta(resumen.ultima_compra)
-              : 'Sin compras'}
-          </p>
-          {resumen?.dias_sin_comprar != null && (
-            <p className="mt-1 text-[0.68rem] text-[var(--tinta-suave)]">
-              Hace {resumen.dias_sin_comprar}{' '}
-              {resumen.dias_sin_comprar === 1 ? 'día' : 'días'}
-            </p>
-          )}
+          <p className="etiqueta">Total cobrado</p>
+          <p className="num mt-1 text-lg">{clp(totalCobradoPeriodo)}</p>
+          <div className="mt-2 flex gap-1 flex-wrap" role="group" aria-label="Filtrar por período">
+            {PERIODOS.map((p) => (
+              <button
+                key={p.value}
+                type="button"
+                className={`btn btn-sm ${periodo === p.value ? 'btn-primary' : 'btn-ghost'}`}
+                onClick={() => setPeriodo(p.value)}
+                aria-pressed={periodo === p.value}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -125,7 +152,7 @@ export function ClienteDetalle() {
                 etiqueta: 'Cliente',
               },
             }}
-            className="boton boton-verde flex items-center justify-center text-sm"
+            className="btn btn-primary btn-sm flex items-center justify-center"
           >
             Cobrar
           </Link>
@@ -139,7 +166,7 @@ export function ClienteDetalle() {
             },
             cliente: { persona_id: persona.id, alias: persona.alias },
           }}
-          className={`boton flex items-center justify-center text-sm ${
+          className={`btn btn-primary btn-sm flex items-center justify-center ${
             deuda > 0 ? '' : 'col-span-2'
           }`}
         >
@@ -149,13 +176,15 @@ export function ClienteDetalle() {
 
       <section className="mt-6">
         <h2 className="titulo text-xl">Historial</h2>
-        {historial.length === 0 ? (
+        {historialFiltrado.length === 0 ? (
           <p className="vacio mt-2 text-sm">
-            Todavía no tiene ventas ni pedidos.
+            {historial.length === 0
+              ? 'Todavía no tiene ventas ni pedidos.'
+              : 'Sin movimientos en este período.'}
           </p>
         ) : (
           <ul className="mt-2 border-y border-[var(--linea)]">
-            {historial.map((item) => {
+            {historialFiltrado.map((item) => {
               const esPedido = item.estado === 'borrador'
               const ruta = esPedido
                 ? `/pedidos/${item.id}`

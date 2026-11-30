@@ -118,7 +118,7 @@ export function Clientes() {
         }}
       >
         <input
-          className="campo"
+          className="input"
           type="search"
           aria-label="Buscar cliente por alias o contacto"
           placeholder="Buscar por alias o contacto"
@@ -129,7 +129,7 @@ export function Clientes() {
 
       <form className="mt-3 flex gap-2" onSubmit={crear}>
         <input
-          className="campo"
+          className="input"
           placeholder="Alias del cliente nuevo"
           value={alias}
           onChange={(e) => {
@@ -137,7 +137,7 @@ export function Clientes() {
             setClaveAlta(null)
           }}
         />
-        <button className="boton px-4" type="submit">
+        <button className="btn btn-primary btn-sm" type="submit">
           Agregar
         </button>
       </form>

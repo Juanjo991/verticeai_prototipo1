@@ -17,6 +17,7 @@ type Icono =
   | 'pedido'
   | 'anular'
   | 'calendario'
+  | 'stock'
 
 const trazos: Record<Icono, string> = {
   casa: 'M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z',
@@ -39,6 +40,7 @@ const trazos: Record<Icono, string> = {
   pedido: 'M8 4h8v3H8zM6 5h12v16H6zM9 11h6M9 15h6M9 19h4',
   anular: 'M4 7h16M9 7V4h6v3M7 7l1 14h8l1-14M10 11v6M14 11v6',
   calendario: 'M4 6h16v14H4zM8 3v4M16 3v4M4 10h16',
+  stock: 'M4 7h16M4 12h16M4 17h16M8 5v4M16 10v4M10 15v4',
 }
 
 export function Icono({

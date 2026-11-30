@@ -100,3 +100,24 @@ Todas las escrituras usan ahora la cola offline con `Idempotency-Key`:
 2. Accesibilidad básica en `SelectorCliente` (`role="combobox"`, `aria-expanded`).
 3. Configurar Vitest + React Testing Library y tests de humo (Home, Vender, Billetera).
 4. Probar offline real: desconectar red, hacer venta, reconectar → verificar sincronía.
+
+## Pruebas manuales realizadas (2026-11-24)
+
+| Flujo | Resultado | Detalle |
+|-------|-----------|---------|
+| Login | ✅ | Clave válida, cookie HttpOnly, redirige a Home |
+| Vender | ✅ | ChipSelector gramos/cliente/pago, toast "Guardado correctamente" |
+| Comprar stock | ✅ | ChipSelector kilos/proveedor, costo por gramo calculado |
+| Gasto | ✅ | ChipSelector categorías + "Otro" con nombre libre |
+| Personal (Gasto/Ingreso) | ✅ | ChipSelector tipo + categorías, "Otro" con nombre |
+| Ajustes | ✅ | ChipSelector tema (Claro/Oscuro) + inventario |
+| Billetera | ✅ | ChipSelector composición (Gastos/Ingresos) |
+| Clientes | ✅ | Alta rápida solo alias |
+| Cobrar | ✅ | Lista deudas agrupadas por cliente |
+| **Cola offline** | ✅ | **Sin red → crear venta → al volver red → sincroniza automáticamente** |
+| Tema sistema | ✅ | Cambio en Ajustes persiste; sin preferencia sigue al SO |
+| Toast notifications | ✅ | Éxito/Error/Info animados en esquina inferior derecha |
+
+**Navegador**: Chrome (DevTools), API en 8000, Vite en 5173  
+**Build**: 113 KB gzip JS, 7 KB gzip CSS  
+**Tests**: 251 backend OK

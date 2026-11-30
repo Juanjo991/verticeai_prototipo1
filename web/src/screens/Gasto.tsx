@@ -16,6 +16,11 @@ import { ejecutarEscritura } from '../offlineQueue'
 const CATEGORIAS = [
   { valor: 'transporte', etiqueta: 'Transporte' },
   { valor: 'packaging', etiqueta: 'Packaging' },
+  { valor: 'alimentacion', etiqueta: 'Alimentación' },
+  { valor: 'herramientas', etiqueta: 'Herramientas' },
+  { valor: 'servicios', etiqueta: 'Servicios' },
+  { valor: 'marketing', etiqueta: 'Marketing' },
+  { valor: 'mantenimiento', etiqueta: 'Mantenimiento' },
   { valor: 'otro', etiqueta: 'Otro' },
 ]
 
@@ -116,14 +121,14 @@ export function Gasto() {
 
         <div className="mt-6 grid grid-cols-2 gap-2">
           <button
-            className="boton boton-oxido flex items-center justify-center"
+            className="btn btn-destructive btn-md"
             onClick={otroGasto}
           >
             Otro gasto
           </button>
           <button
             type="button"
-            className="boton flex items-center justify-center"
+            className="btn btn-ghost btn-md"
             onClick={volver.irAtras}
           >
             {volver.etiqueta}
@@ -165,6 +170,42 @@ export function Gasto() {
         </p>
       )}
 
+      {categoria === 'packaging' && (
+        <p className="mt-2 text-xs text-[var(--tinta-suave)]">
+          Bolsas, etiquetas, papel kraft, precintos, cajas, etiquetadora.
+        </p>
+      )}
+
+      {categoria === 'alimentacion' && (
+        <p className="mt-2 text-xs text-[var(--tinta-suave)]">
+          Almuerzo de trabajo, café, agua, snacks en el mostrador.
+        </p>
+      )}
+
+      {categoria === 'herramientas' && (
+        <p className="mt-2 text-xs text-[var(--tinta-suave)]">
+          Balanza, cortadora, cinta métrica, útiles de mostrador.
+        </p>
+      )}
+
+      {categoria === 'servicios' && (
+        <p className="mt-2 text-xs text-[var(--tinta-suave)]">
+          Luz, agua, internet, teléfono, alquiler del local, seguros.
+        </p>
+      )}
+
+      {categoria === 'marketing' && (
+        <p className="mt-2 text-xs text-[var(--tinta-suave)]">
+          Flyers, redes sociales, carteles, degustaciones, promociones.
+        </p>
+      )}
+
+      {categoria === 'mantenimiento' && (
+        <p className="mt-2 text-xs text-[var(--tinta-suave)]">
+          Reparaciones del local, pintura, fontanería, electricidad.
+        </p>
+      )}
+
       {categoria === 'otro' && (
         <CampoTexto
           id="gasto-categoria-nombre"
@@ -174,8 +215,8 @@ export function Gasto() {
             setCategoriaNombre(valor)
             setClaveOperacion(null)
           }}
-          placeholder="Ej: pesas, pocillos, bolsas"
-          ayuda="Así aparece en la billetera del negocio y en los reportes."
+          placeholder="Ej: pesas, pocillos, bolsas, permisos"
+          ayuda="Así aparece en la billetera del negocio y en los reportes. Máx. 40 caracteres."
         />
       )}
 
@@ -218,7 +259,7 @@ export function Gasto() {
 
       <div className="sticky bottom-0 mt-6 border-t border-[var(--linea)] bg-[var(--paper)] py-3">
         <button
-          className="boton boton-oxido w-full text-lg"
+          className="btn btn-destructive btn-lg w-full"
           onClick={() => void guardar()}
           disabled={guardando}
         >

@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, HttpError } from '../api'
 import { CampoNumero } from '../components/Campo'
-import { Icono } from '../components/Icono'
 import { SelectorCliente } from '../components/SelectorCliente'
+import { BotonVolver } from '../navegacion'
 import {
   clp,
   fechaCorta,
@@ -18,7 +18,7 @@ import type {
 } from '../types'
 import { ejecutarEscritura } from '../offlineQueue'
 
-const CHIPS = [100, 200, 300, 500, 1000]
+const CHIPS = [1, 2, 5, 10]
 
 export function PedidoForm() {
   const { id } = useParams()
@@ -198,14 +198,7 @@ export function PedidoForm() {
     return (
       <div className="aparece pb-10">
         <header className="fila">
-          <Link
-            to="/pedidos"
-            className="boton flex items-center gap-2 px-3"
-            aria-label="Volver a Pedidos"
-          >
-            <Icono nombre="atras" tamano={18} />
-            Pedidos
-          </Link>
+          <BotonVolver etiqueta="Pedidos" />
           <p className="etiqueta">
             {editando ? 'Pedido actualizado' : 'Pedido guardado'}
           </p>
@@ -223,13 +216,11 @@ export function PedidoForm() {
         <div className="mt-6 grid grid-cols-2 gap-2">
           <Link
             to={`/pedidos/${resultado.venta_id}`}
-            className="boton boton-primario flex items-center justify-center"
+            className="btn btn-primary btn-md"
           >
             Ver pedido
           </Link>
-          <Link to="/pedidos" className="boton flex items-center justify-center">
-            Pedidos
-          </Link>
+          <BotonVolver etiqueta="Pedidos" className="btn btn-ghost btn-md" />
         </div>
       </div>
     )
@@ -238,14 +229,7 @@ export function PedidoForm() {
   return (
     <div className="aparece pb-10">
       <header className="fila">
-        <Link
-          to="/pedidos"
-          className="boton flex items-center gap-2 px-3"
-          aria-label="Volver a Pedidos"
-        >
-          <Icono nombre="atras" tamano={18} />
-          Pedidos
-        </Link>
+        <BotonVolver aria-label="Volver" />
         <p className="etiqueta">{editando ? 'Editar pedido' : 'Nuevo pedido'}</p>
       </header>
 
@@ -271,7 +255,7 @@ export function PedidoForm() {
             className={`chip px-0 ${gramosNumero === g ? 'chip-activo' : ''}`}
             onClick={() => elegirGramos(g)}
           >
-            {g}
+            {g} g
           </button>
         ))}
       </div>
@@ -328,7 +312,7 @@ export function PedidoForm() {
         <input
           id="pedido-entrega"
           type="date"
-          className="campo"
+          className="input"
           value={fechaEntrega}
           onChange={(e) => cambiarEntrega(e.target.value)}
         />
@@ -368,7 +352,7 @@ export function PedidoForm() {
 
       <div className="mt-6 border-t border-[var(--linea)] pb-2 pt-3">
         <button
-          className="boton boton-primario w-full text-lg"
+          className="btn btn-primary btn-lg w-full"
           onClick={() => void guardar()}
           disabled={guardando}
         >

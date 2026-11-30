@@ -19,6 +19,8 @@ interface ChipSelectorProps<T> {
   activeClassName?: string
   /** Si es true, permite deseleccionar haciendo click en el activo */
   allowDeselect?: boolean
+  /** Etiqueta aria para el grupo (para screen readers) */
+  ariaLabel?: string
 }
 
 export function ChipSelector<T>({
@@ -29,29 +31,39 @@ export function ChipSelector<T>({
   chipClassName = 'chip',
   activeClassName = 'chip-activo',
   allowDeselect = false,
+  ariaLabel = 'Opciones',
 }: ChipSelectorProps<T>) {
   const estaActivo = (value: T) => selected !== null && selected === value
 
   return (
-    <div className={`flex flex-wrap gap-2 ${className}`} role="group" aria-label="Opciones">
-      {items.map((item) => (
-        <button
-          key={String(item.value)}
-          type="button"
-          className={`${chipClassName} ${estaActivo(item.value) ? activeClassName : ''}`}
-          onClick={() => {
-            if (allowDeselect && estaActivo(item.value)) {
-              onSelect(null as unknown as T)
-            } else {
-              onSelect(item.value)
-            }
-          }}
-          aria-pressed={estaActivo(item.value)}
-          {...item.extraProps}
-        >
-          {item.label}
-        </button>
-      ))}
+    <div
+      className={`flex flex-wrap gap-2 ${className}`}
+      role="radiogroup"
+      aria-label={ariaLabel}
+    >
+      {items.map((item) => {
+        const activo = estaActivo(item.value)
+        return (
+          <button
+            key={String(item.value)}
+            type="button"
+            role="radio"
+            aria-checked={activo}
+            aria-pressed={activo}
+            className={`${chipClassName} ${activo ? activeClassName : ''}`}
+            onClick={() => {
+              if (allowDeselect && activo) {
+                onSelect(null as unknown as T)
+              } else {
+                onSelect(item.value)
+              }
+            }}
+            {...item.extraProps}
+          >
+            {item.label}
+          </button>
+        )
+      })}
     </div>
   )
 }

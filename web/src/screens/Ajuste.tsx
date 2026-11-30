@@ -121,14 +121,14 @@ export function Ajuste() {
 
         <div className="mt-6 grid grid-cols-2 gap-2">
           <button
-            className="boton boton-primario flex items-center justify-center"
+            className="btn btn-primary btn-md"
             onClick={otroAjuste}
           >
             Otro ajuste
           </button>
           <button
             type="button"
-            className="boton flex items-center justify-center"
+            className="btn btn-ghost btn-md"
             onClick={volver.irAtras}
           >
             {volver.etiqueta}
@@ -229,7 +229,7 @@ export function Ajuste() {
 
       <div className="sticky bottom-0 mt-6 border-t border-[var(--linea)] bg-[var(--paper)] py-3">
         <button
-          className="boton boton-verde w-full text-lg"
+          className="btn btn-primary btn-lg w-full"
           onClick={() => void guardar()}
           disabled={guardando}
         >

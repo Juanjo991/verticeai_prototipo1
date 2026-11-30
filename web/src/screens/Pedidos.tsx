@@ -66,7 +66,7 @@ export function Pedidos() {
 
       <Link
         to="/pedidos/nuevo"
-        className="boton boton-verde mt-5 flex w-full items-center justify-center gap-2"
+        className="btn btn-primary btn-lg mt-5 w-full flex items-center justify-center gap-2"
       >
         <Icono nombre="mas" tamano={18} />
         Nuevo pedido
@@ -138,7 +138,7 @@ export function Pedidos() {
 
       {pagina < paginas && (
         <button
-          className="boton mt-4 w-full"
+          className="btn btn-primary btn-md mt-4 w-full"
           onClick={() => void cargar(pagina + 1, true)}
           disabled={cargando}
         >

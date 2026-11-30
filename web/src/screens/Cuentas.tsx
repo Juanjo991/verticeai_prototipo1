@@ -209,7 +209,7 @@ export function Cuentas() {
           type="number"
           inputMode="numeric"
           min="1"
-          className="campo num text-2xl"
+          className="input input-mono text-mono-lg"
           value={monto}
           onChange={(e) => {
             setMonto(e.target.value)
@@ -223,7 +223,7 @@ export function Cuentas() {
         </label>
         <input
           id="nota-mover"
-          className="campo"
+          className="input"
           value={nota}
           onChange={(e) => {
             setNota(e.target.value)
@@ -236,7 +236,7 @@ export function Cuentas() {
         {ok && <p className="mt-3 text-sm text-[var(--verde)]">{ok}</p>}
 
         <button
-          className="boton boton-primario mt-4 w-full"
+          className="btn btn-primary btn-lg mt-4 w-full"
           onClick={() => void mover()}
           disabled={enviando}
         >

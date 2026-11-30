@@ -70,7 +70,7 @@ export function Registrar() {
 
       <Link
         to="/vender"
-        className="boton boton-verde mt-6 flex w-full items-center justify-between px-5"
+        className="btn btn-primary btn-lg mt-6 w-full flex items-center justify-between px-5"
       >
         <span>Ir a Vender</span>
         <Icono nombre="flecha" tamano={20} />

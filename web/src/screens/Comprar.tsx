@@ -267,7 +267,7 @@ export function Comprar() {
 
       <div className="mt-6 border-t border-[var(--linea)] pb-2 pt-3">
         <button
-          className="boton boton-verde w-full text-lg"
+          className="btn btn-primary btn-lg w-full"
           onClick={() => void guardar()}
           disabled={guardando}
         >

@@ -11,7 +11,6 @@ import { ClienteDetalle } from './screens/ClienteDetalle'
 import { Clientes } from './screens/Clientes'
 import { Cobrar } from './screens/Cobrar'
 import { Comprar } from './screens/Comprar'
-import { Cuentas } from './screens/Cuentas'
 import { Entrar } from './screens/Entrar'
 import { Gasto } from './screens/Gasto'
 import { Inicio } from './screens/Inicio'
@@ -20,8 +19,10 @@ import { Movimientos } from './screens/Movimientos'
 import { PedidoDetalle } from './screens/PedidoDetalle'
 import { PedidoForm } from './screens/PedidoForm'
 import { Pedidos } from './screens/Pedidos'
-import { Personal } from './screens/Personal'
+import { PedidosEntregar } from './screens/PedidosEntregar'
 import { Vender } from './screens/Vender'
+import { VentasHistorial } from './screens/VentasHistorial'
+import { Stock } from './screens/Stock'
 import { Ajustes } from './screens/Ajustes'
 import { setHoyNegocio } from './tiempo'
 import { ToastProvider, useToast } from './ToastContext'
@@ -33,7 +34,7 @@ type Estado = 'cargando' | 'dentro' | 'fuera' | 'error'
 // Componente interno que usa el toast
 function AppConToast() {
   const { mostrarToast } = useToast()
-  
+
   // Inicializar el sistema de toast global para la cola offline
   useEffect(() => {
     inicializarToast(mostrarToast)
@@ -151,17 +152,17 @@ function AppConToast() {
           <Route path="/ajuste" element={<Ajuste />} />
           <Route path="/movimientos" element={<Movimientos />} />
           <Route path="/movimientos/:tipo/:id" element={<MovimientoDetalle />} />
+          <Route path="/stock" element={<Stock />} />
           <Route path="/pedidos" element={<Pedidos />} />
+          <Route path="/pedidos/entregar" element={<PedidosEntregar />} />
           <Route path="/pedidos/nuevo" element={<PedidoForm />} />
           <Route path="/pedidos/:id/editar" element={<PedidoForm />} />
           <Route path="/pedidos/:id" element={<PedidoDetalle />} />
-          <Route path="/mover" element={<Cuentas />} />
-          <Route path="/cuentas" element={<Navigate to="/mover" replace />} />
           <Route path="/billeteras/:cuenta" element={<Billetera />} />
-          <Route path="/personal" element={<Personal />} />
           <Route path="/clientes" element={<Clientes />} />
           <Route path="/clientes/:id" element={<ClienteDetalle />} />
           <Route path="/cobrar" element={<Cobrar />} />
+          <Route path="/ventas/historial" element={<VentasHistorial />} />
           <Route path="/apertura" element={<Apertura />} />
           <Route path="/ajustes" element={<Ajustes onSalir={salir} />} />
           <Route path="*" element={<Navigate to="/" replace />} />

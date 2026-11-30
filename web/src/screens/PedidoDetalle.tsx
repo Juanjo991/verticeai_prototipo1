@@ -150,11 +150,11 @@ export function PedidoDetalle() {
         <div className="mt-6 grid grid-cols-2 gap-2">
           <Link
             to={`/movimientos/venta/${pedidoId}`}
-            className="boton boton-verde flex items-center justify-center"
+            className="btn btn-primary btn-md"
           >
             Ver movimiento
           </Link>
-          <Link to="/pedidos" className="boton flex items-center justify-center">
+          <Link to="/pedidos" className="btn btn-ghost btn-md">
             Pedidos
           </Link>
         </div>
@@ -166,9 +166,8 @@ export function PedidoDetalle() {
     return (
       <div className="aparece pb-10">
         <header className="fila">
-          <Link to="/pedidos" className="boton flex items-center gap-2 px-3">
+          <Link to="/pedidos" className="btn btn-ghost btn-icon" aria-label="Volver a Pedidos">
             <Icono nombre="atras" tamano={18} />
-            Pedidos
           </Link>
           <p className="etiqueta">Pedido</p>
         </header>
@@ -193,7 +192,7 @@ export function PedidoDetalle() {
             to={pedido.estado === 'confirmada'
               ? `/movimientos/venta/${pedidoId}`
               : '/pedidos'}
-            className="boton mt-6 block text-center"
+            className="btn btn-primary btn-lg mt-6 w-full"
           >
             {pedido.estado === 'confirmada' ? 'Ver movimiento' : 'Volver a Pedidos'}
           </Link>
@@ -345,7 +344,7 @@ export function PedidoDetalle() {
           )}
 
           <button
-            className="boton boton-verde mt-4 w-full text-lg"
+            className="btn btn-primary btn-lg mt-4 w-full"
             onClick={() => void confirmar()}
             disabled={confirmando}
           >
@@ -359,11 +358,11 @@ export function PedidoDetalle() {
       <div className="mt-4 grid grid-cols-2 gap-2">
         <Link
           to={`/pedidos/${pedidoId}/editar`}
-          className="boton flex items-center justify-center"
+          className="btn btn-primary btn-md"
         >
           Editar
         </Link>
-        <Link to="/pedidos" className="boton flex items-center justify-center">
+        <Link to="/pedidos" className="btn btn-ghost btn-md">
           Volver
         </Link>
       </div>
@@ -389,7 +388,7 @@ export function PedidoDetalle() {
           </p>
         )}
         <button
-          className="boton boton-oxido mt-3 flex w-full items-center justify-center gap-2"
+          className="btn btn-destructive btn-lg mt-3 w-full flex items-center justify-center gap-2"
           onClick={() => void descartar()}
           disabled={descartando || !motivoDescarte.trim()}
         >

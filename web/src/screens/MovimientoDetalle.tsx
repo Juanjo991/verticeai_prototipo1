@@ -434,14 +434,14 @@ export function MovimientoDetalle() {
                         )}
                         <div className="mt-3 grid grid-cols-2 gap-2">
                           <button
-                            className="boton boton-oxido"
+                            className="btn btn-destructive btn-md"
                             onClick={() => void anularPago(p.id)}
                             disabled={anulandoPago || !motivoPago.trim()}
                           >
                             {anulandoPago ? 'Anulando…' : 'Confirmar'}
                           </button>
                           <button
-                            className="boton"
+                            className="btn btn-ghost btn-md"
                             onClick={() => {
                               setPagoSeleccionado(null)
                               setErrorPago('')
@@ -506,7 +506,7 @@ export function MovimientoDetalle() {
           )}
 
           <button
-            className="boton boton-oxido mt-4 flex w-full items-center justify-center gap-2"
+            className="btn btn-destructive btn-lg mt-4 w-full flex items-center justify-center gap-2"
             onClick={() => void anularMovimiento()}
             disabled={anulando || !motivo.trim()}
           >

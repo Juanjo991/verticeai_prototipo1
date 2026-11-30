@@ -2,20 +2,32 @@ import type { ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Navegacion } from './Navegacion'
 
+// Rutas que son "modales de acción" — no muestran nav inferior
+const RUTAS_SIN_NAV = new Set([
+  '/vender',
+  '/comprar',
+  '/gasto',
+  '/ajuste',
+  '/pedidos/nuevo',
+])
+
+// Rutas que son "modales de acción" con patrón /pedidos/:id/editar
+const PATRONES_SIN_NAV = [
+  /^\/pedidos\/\d+\/editar$/,
+]
+
 export function Marco({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
-  const sinNav = [
-    '/vender',
-    '/comprar',
-    '/gasto',
-    '/ajuste',
-    '/personal',
-    '/mover',
-    '/pedidos/nuevo',
-  ].includes(pathname) || /^\/pedidos\/\d+\/editar$/.test(pathname)
+
+  const sinNav =
+    RUTAS_SIN_NAV.has(pathname) ||
+    PATRONES_SIN_NAV.some((patron) => patron.test(pathname))
+
   return (
     <>
-      <main className={sinNav ? 'tapa tapa-sin-nav' : 'tapa'}>{children}</main>
+      <main className={sinNav ? 'tapa tapa-sin-nav' : 'tapa'}>
+        {children}
+      </main>
       {!sinNav && <Navegacion />}
     </>
   )
