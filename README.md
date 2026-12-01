@@ -9,9 +9,11 @@ conversacional.
 
 ```bash
 ./.venv/bin/python crear_db.py                       # crea negocio.db
-./.venv/bin/python -m unittest discover -s tests -t . -v  # 235 pruebas
+./.venv/bin/python -m unittest discover -s tests -t . -v  # 273 pruebas
 ./.venv/bin/python -m bot.simular                    # conversación sin Telegram
 ./.venv/bin/python scripts/datos_prueba.py           # datos de dos meses (una vez)
+./.venv/bin/python scripts/respaldo.py               # copia local + sube a Drive si hay cuenta
+./.venv/bin/python scripts/respaldo.py --lista       # respaldos disponibles
 ./.venv/bin/python scripts/migracion_8_lotes.py      # bases anteriores al costo FIFO
 ./.venv/bin/python scripts/migracion_9_categoria_gasto.py  # agrega categoria_detalle a gastos
 ./.venv/bin/python scripts/migracion_10_categoria_personal.py  # agrega categoria_detalle a personales
@@ -62,7 +64,59 @@ nuevo no reescribe ventas. Una venta confirmada
 exige el par stock/costo de la apertura; si falta, la API responde 409 con
 código `estado`. La sesión es una cookie HttpOnly firmada; no hay tokens en
 localStorage. En producción, `VERTICE_COOKIE_SECURE=1` y el servicio se publica
-por Tailscale, nunca abierto a internet.
+por Tailscale, nunca abierto a internet. En producción también se envían CSP y
+HSTS, y `/api/docs` exige sesión. `/api/v1/respaldo` (copia local, descarga y
+Google Drive) exige sesión: expone rutas del servidor.
+
+## Respaldos
+
+La base vive en un solo archivo SQLite. El respaldo se hace con la API de
+backup de SQLite (copia consistente aunque el servidor esté escribiendo) y se
+verifica con `PRAGMA integrity_check` antes de darlo por bueno. Si la copia no
+pasa la verificación, se borra y no se sube.
+
+**Copia automática (cron).** El script crea la copia, rota las viejas (7 días,
+mínimo 8 archivos) y, si hay una cuenta de Google conectada, la sube:
+
+```bash
+# cada 6 horas; ajusta la ruta al repo
+0 */6 * * * cd /ruta/verticeai_prototipo1 && ./.venv/bin/python scripts/respaldo.py >> backups/respaldo.log 2>&1
+```
+
+Las copias quedan en `VERTICE_RESPALDOS` (por defecto `backups/`). La rotación
+solo borra archivos `negocio-AAAA-MM-DD_HHMMSS.db`; nunca toca las copias
+`.antes-migracion-*`.
+
+**Google Drive.** Se conecta desde la PWA: Ajustes → Respaldo. Pasos previos en
+Google Cloud Console:
+
+1. Crear un proyecto y habilitar **Google Drive API**.
+2. Configurar la pantalla de consentimiento (externa) y agregar el correo del
+   dueño como usuario de prueba mientras la app esté en “Testing”.
+3. Crear credenciales → ID de cliente OAuth → tipo **TV y dispositivos de
+   entrada limitada** (es el que permite el flujo de dispositivo; el tipo
+   “Escritorio” no sirve).
+4. Pegar el ID y el secreto en la PWA y pulsar **Conectar con Google**. La
+   pantalla muestra un código para ingresar en `google.com/device` desde
+   cualquier teléfono; el VPS hace el resto.
+
+El alcance pedido es `drive.file`: la app solo puede ver y tocar los archivos
+que ella misma crea. Las credenciales (`client_secret` y `refresh_token`) se
+guardan en `respaldo_google.json` con permisos 600, **fuera** de `negocio.db`,
+para que un respaldo de la base no las arrastre. Para desconectar, el botón de
+la misma pantalla borra ese archivo; las copias que ya están en Drive no se
+tocan.
+
+**Restaurar.** Nunca se sobrescribe la base en caliente. El script verifica el
+archivo y deja una copia lista:
+
+```bash
+./.venv/bin/python scripts/respaldo.py --restaurar backups/negocio-2026-12-01_060000.db
+```
+
+Luego, con el servidor detenido, se mueve la base actual a un lado y se pone la
+copia en su lugar (el script imprime los comandos exactos). Al arrancar, revisar
+`/api/v1/salud`.
 
 ## PWA
 
@@ -181,7 +235,7 @@ agrega unos datos del día y deja la base con 43 filas de ventas (39 confirmadas
 
 ## Estado
 
-251 pruebas en verde. La PWA tiene login, Home, Vender, Movimientos con detalle
+273 pruebas en verde. La PWA tiene login, Home, Vender, Movimientos con detalle
 y anulación, la billetera del Negocio con tablero y “Operar” (Comprar stock,
 Gasto, Ajuste, Mover plata), Bolsillo, Ahorro, Clientes con ficha, Cobrar
 agrupado por cliente, Pedidos (lista, alta, edición, confirmación y descarte),
@@ -208,7 +262,9 @@ arranque.
 
 Pendiente antes de entregar:
 
-- systemd, Tailscale Serve, respaldo y restauración probados.
+- systemd, Tailscale Serve; respaldo local y restauración probados. La subida a
+  Google Drive está implementada y probada con respuestas simuladas; falta
+  crear el cliente OAuth real y conectar la cuenta desde la PWA.
 - Migraciones reproducibles para otras bases.
 - Verificar el arranque con el token nuevo.
 - Decidir si se cargan deudas iniciales de clientes; hoy no existen.

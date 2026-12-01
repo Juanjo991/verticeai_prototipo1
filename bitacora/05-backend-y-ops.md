@@ -1,19 +1,25 @@
 # 05 — Backend y operaciones: auditoría y deuda técnica
 
-**Estado:** 🟡 parcial (Bloque 1: WAL, httpx/lock y CSP hechos; respaldos pendientes de decidir cron vs Litestream) | **Prioridad:** 🔴 confiabilidad / 🟡 mantenibilidad  
+**Estado:** 🟡 parcial (Bloque 1: WAL, httpx/lock y CSP hechos; Bloque 2: respaldos local + Google Drive y restauración hechos; falta CI/Docker, revocación, Pydantic y legacy) | **Prioridad:** 🔴 confiabilidad / 🟡 mantenibilidad  
 **Fuente:** Auditoría de Claude (lectura de nucleo.py, api/, requirements.txt, esquemas, migraciones, tests)
 
 ---
 
 ## 5.1 Respaldos: solo hay respaldo antes de migrar
 
-**Qué pasa:** Los scripts `migracion_6_apertura.py` y `migracion_7_cuadre.py` hacen un respaldo automático antes de tocar la base, pero no hay respaldo programado (cron, systemd timer, Litestream). Para datos financieros, el punto #1 es un respaldo automático y verificable de SQLite.
+**Qué pasaba:** Los scripts `migracion_6_apertura.py` y `migracion_7_cuadre.py` hacían un respaldo automático antes de tocar la base, pero no había respaldo programado (cron, systemd timer, Litestream). Para datos financieros, el punto #1 es un respaldo automático y verificable de SQLite.
 
-**Qué arreglar:**
-- [ ] Definir estrategia: `.backup` por cron cada 6 h + retención 7 días, **o** Litestream replicando a S3/compatible
-- [ ] Script de verificación de integridad (`PRAGMA integrity_check`) tras cada respaldo
-- [ ] Documentar procedimiento de restauración probado (no solo teórico)
-- [ ] Añadir test de humo: restaurar respaldo en entorno limpio y pasar `tests/`
+**Estado:** ✅ implementado (2026-12-01). Estrategia elegida: copia local por `scripts/respaldo.py` + subida a **Google Drive** por flujo de dispositivo (decisión del dueño; sin Litestream ni otro servicio).
+
+**Qué se hizo:**
+- [x] `servicios/respaldo.py`: copia con `Connection.backup`, `PRAGMA integrity_check`, rotación (7 días, mínimo 8) y nombres `negocio-AAAA-MM-DD_HHMMSS.db`. No toca las copias `.antes-migracion-*`.
+- [x] `servicios/google_drive.py`: flujo de dispositivo (TV / entrada limitada), alcance `drive.file`, subida multipart y refresh del token. Credenciales en `respaldo_google.json` (600) fuera de la base.
+- [x] `scripts/respaldo.py`: copia + rotación + subida opcional; `--lista`, `--solo-local`, `--restaurar` (verifica y deja una copia lista, nunca sobrescribe en caliente).
+- [x] Rutas `/api/v1/respaldo*` (sesión obligatoria): estado, crear ahora, listar, descargar, guardar credenciales, iniciar/verificar dispositivo y desconectar.
+- [x] Pantalla PWA Ajustes → Respaldo: estado, botón “Respaldar ahora”, descarga y conexión guiada con Google.
+- [x] Pruebas: 22 nuevas en `tests/test_respaldo.py` (copia, integridad, rotación, credenciales, flujo, multipart, rutas y descarga).
+- [ ] Instalar la línea de cron en el VPS (el script está listo; ver README).
+- [ ] Crear el cliente OAuth real y probar una subida real (hoy las pruebas simulan Google).
 
 ---
 

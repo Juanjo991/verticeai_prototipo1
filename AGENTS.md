@@ -9,7 +9,7 @@ no hay IA conversacional.
 
 ```bash
 ./.venv/bin/python crear_db.py                   # crea negocio.db
-./.venv/bin/python -m unittest discover -s tests -t . -v  # 235 pruebas
+./.venv/bin/python -m unittest discover -s tests -t . -v  # 273 pruebas
 ./.venv/bin/python -m bot.simular                # prueba la conversación sin Telegram
 ./.venv/bin/python -m bot.app --check            # valida configuración y base
 ./.venv/bin/python -m bot.app                    # arranca el bot
@@ -20,6 +20,8 @@ no hay IA conversacional.
 ./.venv/bin/python scripts/migracion_8_lotes.py      # bases anteriores al costo FIFO por lote
 ./.venv/bin/python scripts/migracion_9_categoria_gasto.py  # agrega categoria_detalle a gastos
 ./.venv/bin/python scripts/migracion_10_categoria_personal.py  # agrega categoria_detalle a personales
+./.venv/bin/python scripts/respaldo.py            # copia local verificada + sube a Drive si hay cuenta
+./.venv/bin/python scripts/respaldo.py --lista    # respaldos disponibles
 # La API no lee .env sola: carga los secretos antes de arrancar.
 set -a; source ~/developer/.env; set +a
 ./.venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000
@@ -45,7 +47,8 @@ Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
 - `nucleo.py` — toda la lectura y escritura. El bot y la API no tienen SQL.
 - `reportes.py` — compone las respuestas del bot; llama al núcleo, no a SQL.
 - `api/` — FastAPI: autenticación, lectura y escritura; sin SQL.
-- `servicios/` — arma las respuestas JSON de la API.
+- `servicios/` — arma las respuestas JSON de la API; `respaldo.py` y
+  `google_drive.py` hacen las copias y la subida.
 - `web/` — PWA React/Vite/Tailwind; consume la API, no tiene SQL.
 - `bot/app.py` — el único archivo que conoce Telegram: autorización, edición y reinicio.
 - `bot/sesion.py` — estado por chat y enrutamiento.
@@ -80,6 +83,9 @@ usará la API. No se le agregan flujos nuevos.
 - `/api/v1/config` lee y edita solo `precio_referencia_gramo` y
   `stock_minimo_g`; el `PATCH` exige `Idempotency-Key`. El precio nuevo no
   reescribe ventas: vale para las próximas y para valorizar el stock actual.
+- `/api/v1/respaldo` crea copias locales verificadas, las lista y descarga, y
+  conecta Google Drive con el flujo de dispositivo. Exige sesión. Las
+  credenciales de Google viven fuera de la base (`respaldo_google.json`, 600).
 - Una venta confirmada exige el par stock/costo de la apertura; si falta, el
   núcleo devuelve `estado` y la API responde 409. Un pedido en borrador se
   puede crear; confirmarlo también exige el par.
@@ -128,8 +134,9 @@ usará la API. No se le agregan flujos nuevos.
 - Ajustes ocupa el lugar de Clientes en la nav inferior y usa el ícono de
   tuerca; el ícono de sliders queda para Ajuste de stock. Reúne inventario (a
   costo o a precio de venta, preferencia local), apariencia (Claro/Oscuro,
-  preferencia local), precio de venta por gramo, stock mínimo, Apertura y cerrar
-  sesión. No aloja Clientes ni una hoja de ruta de funciones futuras: Clientes
+  preferencia local), precio de venta por gramo, stock mínimo, Apertura,
+  Respaldo y cerrar sesión. No aloja Clientes ni una hoja de ruta de funciones
+  futuras: Clientes
   se sigue abriendo desde el Home (ADR-0021).
 - El gasto y el ingreso personal se registran desde el Bolsillo (`/personal`).
   La billetera tiene dos botones separados, Gasto e Ingreso, y su composición
