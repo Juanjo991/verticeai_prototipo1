@@ -14,6 +14,7 @@ conversacional.
 ./.venv/bin/python scripts/datos_prueba.py           # datos de dos meses (una vez)
 ./.venv/bin/python scripts/respaldo.py               # copia local + sube a Drive si hay cuenta
 ./.venv/bin/python scripts/respaldo.py --lista       # respaldos disponibles
+./scripts/instalar_vps.sh                            # instala la app en un VPS (sin Docker)
 ./.venv/bin/python scripts/migracion_8_lotes.py      # bases anteriores al costo FIFO
 ./.venv/bin/python scripts/migracion_9_categoria_gasto.py  # agrega categoria_detalle a gastos
 ./.venv/bin/python scripts/migracion_10_categoria_personal.py  # agrega categoria_detalle a personales
@@ -22,6 +23,63 @@ conversacional.
 `crear_db.py` se niega a sobrescribir una base existente. Para recrearla:
 `python3 crear_db.py --forzar`. La base queda con permisos 600. En producción,
 define `VERTICE_DATOS` para que viva fuera del código.
+
+## Instalación en un VPS (sin Docker)
+
+`scripts/instalar_vps.sh` deja la app lista con el usuario actual, sin Docker y
+sin abrir puertos a internet. Se puede correr sobre el repositorio ya copiado en
+el VPS o indicarle otro destino con `--dir`.
+
+Requisitos: Python 3.11 o superior y `python3-venv`. Si el VPS no tiene el
+frontend compilado (`web/dist`), también necesita Node/npm; si ya está
+compilado, no toca Node.
+
+```bash
+cd /ruta/al/verticeai_prototipo1
+./scripts/instalar_vps.sh --duenio "Nombre del dueño"
+```
+
+Qué hace:
+
+- Crea `.venv` e instala `requirements.lock`.
+- Compila `web/` si falta `web/dist`.
+- Crea `negocio.db` en `~/.local/share/vertice` (configurable con `--datos`),
+  con permisos 700 para la carpeta y 600 para la base.
+- Genera `~/.config/vertice/vertice.env` (600) con la clave de acceso y el
+  secreto de sesión. No sobrescribe un entorno existente.
+- Escribe y activa el servicio de usuario `vertice-api.service` en
+  `127.0.0.1:8000` (configurable con `--puerto`).
+- Agrega el respaldo cada 6 horas al crontab del usuario.
+- Deja el nombre del dueño en `config.duenio_nombre`.
+
+Opciones útiles:
+
+```text
+--dir DIR        Instala en otra carpeta (por defecto, este repo).
+--datos DIR      Dónde vive negocio.db (por defecto ~/.local/share/vertice).
+--env ARCHIVO    Archivo de entorno (por defecto ~/.config/vertice/vertice.env).
+--puerto N       Puerto local de la API (por defecto 8000).
+--duenio NOMBRE  Nombre del dueño del negocio.
+--clave TEXTO    Clave de acceso; si no, se pide o se genera.
+--base ARCHIVO   Copia una base existente (solo si no hay una).
+--sin-servicio   No crea el servicio systemd.
+--sin-respaldo   No agrega el cron de respaldo.
+--sin-frontend   No compila el frontend; exige web/dist.
+--no-interactivo No pregunta: genera la clave si falta.
+```
+
+Si `python3 -m venv` falla por `ensurepip`, instala el paquete del sistema
+(`sudo apt install python3-venv`) o pasa `--python` con un intérprete que ya
+tenga `venv`/`virtualenv`.
+
+Para publicarlo por Tailscale (sin tocar el 443 que ya esté en uso):
+
+```bash
+tailscale serve --bg --https=8443 http://127.0.0.1:8000
+```
+
+Para actualizar, se vuelve a correr el mismo comando: reutiliza el entorno,
+respeta el archivo de entorno y la base, y reinicia el servicio.
 
 ## Bot de Telegram
 
@@ -262,9 +320,11 @@ arranque.
 
 Pendiente antes de entregar:
 
-- systemd, Tailscale Serve; respaldo local y restauración probados. La subida a
-  Google Drive está implementada y probada con respuestas simuladas; falta
-  crear el cliente OAuth real y conectar la cuenta desde la PWA.
+- Instalador de VPS (`scripts/instalar_vps.sh`) probado en un directorio limpio:
+  entorno, frontend, base, entorno de secretos, systemd de usuario y cron. Falta
+  probarlo en un VPS real y publicar con Tailscale 8443. La subida a Google
+  Drive está implementada y probada con respuestas simuladas; falta crear el
+  cliente OAuth real y conectar la cuenta desde la PWA.
 - Migraciones reproducibles para otras bases.
 - Verificar el arranque con el token nuevo.
 - Decidir si se cargan deudas iniciales de clientes; hoy no existen.

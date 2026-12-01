@@ -22,6 +22,7 @@ no hay IA conversacional.
 ./.venv/bin/python scripts/migracion_10_categoria_personal.py  # agrega categoria_detalle a personales
 ./.venv/bin/python scripts/respaldo.py            # copia local verificada + sube a Drive si hay cuenta
 ./.venv/bin/python scripts/respaldo.py --lista    # respaldos disponibles
+./scripts/instalar_vps.sh                         # instala la app en un VPS (sin Docker)
 # La API no lee .env sola: carga los secretos antes de arrancar.
 set -a; source ~/developer/.env; set +a
 ./.venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000
@@ -55,7 +56,7 @@ Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
 - `bot/navegar.py` — menús, listas y pantallas de resultados.
 - `bot/flujos/` — venta, pedido, consumo, stock, gasto, ajuste, personal, cobrar,
   gestión de pedidos y anular. Funciones puras, sin Telegram.
-- `scripts/` — datos de prueba, clave de API y prueba grande.
+- `scripts/` — datos de prueba, clave de API, respaldo e instalador de VPS.
 - `tests/` — núcleo, apertura, informes, flujos, menú, sesión, API,
   estáticos y concurrencia.
 - `bitacora/` — por qué está así.
@@ -258,9 +259,9 @@ usará la API. No se le agregan flujos nuevos.
   (`calcular_venta`). No dupliques cuentas.
 - Antes de decir "listo": corre las pruebas y di cuántas pasaron.
 - Nunca datos reales en el repo.
-- El despliegue previsto (systemd, Tailscale 8443, respaldo y restauración)
-  está en `bitacora/sesiones/2026-11-23-traspaso-despliegue.md`. Todavía no hay
-  servicio creado.
+- El despliegue se hace con `scripts/instalar_vps.sh` (systemd de usuario,
+  cron de respaldo, datos fuera del código). El detalle y el comando de
+  Tailscale 8443 están en `bitacora/sesiones/2026-11-23-traspaso-despliegue.md`.
 
 ## Lo que no es
 

@@ -1,6 +1,6 @@
 # 05 — Backend y operaciones: auditoría y deuda técnica
 
-**Estado:** 🟡 parcial (Bloque 1: WAL, httpx/lock y CSP hechos; Bloque 2: respaldos local + Google Drive y restauración hechos; falta CI/Docker, revocación, Pydantic y legacy) | **Prioridad:** 🔴 confiabilidad / 🟡 mantenibilidad  
+**Estado:** 🟡 parcial (Bloque 1: WAL, httpx/lock y CSP hechos; Bloque 2: respaldos local + Google Drive y restauración hechos; Bloque 3: instalador de VPS y systemd de usuario hechos; falta CI/Docker (Docker pospuesto), revocación, Pydantic y legacy) | **Prioridad:** 🔴 confiabilidad / 🟡 mantenibilidad  
 **Fuente:** Auditoría de Claude (lectura de nucleo.py, api/, requirements.txt, esquemas, migraciones, tests)
 
 ---
@@ -25,14 +25,22 @@
 
 ## 5.2 Sin CI, sin Dockerfile/systemd, sin runner de migraciones
 
-**Qué pasa:** Despliegue 100 % manual. Hay 5 scripts de migración sueltos (`scripts/migracion_6_apertura.py` … `scripts/migracion_10_categoria_personal.py`) sin orquestador que sepa cuál aplicar, en qué orden y con idempotencia.
+**Qué pasaba:** El despliegue era 100 % manual. Había 5 scripts de migración
+sueltos (`scripts/migracion_6_apertura.py` … `scripts/migracion_10_categoria_personal.py`)
+sin orquestador que sepa cuál aplicar, en qué orden y con idempotencia.
 
-**Qué arreglar:**
-- [ ] `Dockerfile` multi-stage (builder → runtime) para la API
-- [ ] `docker-compose.yml` local (API + migraciones + healthcheck)
-- [ ] Unit `systemd` para el VPS (API en 8443 detrás de Tailscale)
-- [ ] Runner de migraciones: tabla `schema_version` + script único `migrar.py` que aplica en orden, idempotente, con rollback documentado
-- [ ] GitHub Actions / GitLab CI: `lint → test → build → deploy` (manual approve)
+**Estado:** 🟡 parcial (2026-12-01). El dueño descartó Docker por ahora; se hizo
+un instalador sin Docker para VPS.
+
+**Qué se hizo:**
+- [x] `scripts/instalar_vps.sh`: instala dependencias, compila el frontend si falta, crea la base y el archivo de secretos fuera del código, escribe el servicio y programa el respaldo. Se puede volver a correr para actualizar.
+- [x] Unidad `systemd` de usuario `vertice-api.service` (la escribe el instalador; arranca en `127.0.0.1:8000`).
+- [x] Nombre del dueño configurable con `--duenio`.
+
+**Qué falta:**
+- [ ] Runner de migraciones: tabla `schema_version` + script único `migrar.py` que aplica en orden, idempotente, con rollback documentado.
+- [ ] GitHub Actions / GitLab CI: `lint → test → build → deploy` (manual approve).
+- [ ] Dockerfile / docker-compose: **pospuesto por decisión del dueño**; no se usa en el VPS.
 
 ---
 
