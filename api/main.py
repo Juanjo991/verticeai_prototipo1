@@ -20,7 +20,7 @@ from api.auth import (COOKIE, borrar_cookie, crear_token, leer_token,
                       poner_cookie, verificar_clave)
 from api.deps import get_nucleo, require_sesion
 from api.estaticos import montar_spa
-from api.rutas import escritura, lectura
+from api.rutas import escritura, lectura, respaldo as rutas_respaldo
 
 # En producción (HTTPS detrás de Tailscale con VERTICE_COOKIE_SECURE=1) la
 # documentación viva exige sesión. Se evalúa por pedido, no al importar.
@@ -53,6 +53,7 @@ app.add_middleware(GZipMiddleware, minimum_size=500)
 
 app.include_router(lectura.router, prefix="/api/v1")
 app.include_router(escritura.router, prefix="/api/v1")
+app.include_router(rutas_respaldo.router, prefix="/api/v1")
 
 
 _RUTAS_DOCS = ("/api/docs", "/api/redoc", "/api/openapi.json",

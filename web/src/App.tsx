@@ -21,6 +21,7 @@ import { PedidoDetalle } from './screens/PedidoDetalle'
 import { PedidoForm } from './screens/PedidoForm'
 import { Pedidos } from './screens/Pedidos'
 import { PedidosEntregar } from './screens/PedidosEntregar'
+import { Respaldo } from './screens/Respaldo'
 import { Vender } from './screens/Vender'
 import { VentasHistorial } from './screens/VentasHistorial'
 import { Stock } from './screens/Stock'
@@ -168,6 +169,7 @@ function AppConToast() {
           <Route path="/ventas/historial" element={<VentasHistorial />} />
           <Route path="/apertura" element={<Apertura />} />
           <Route path="/ajustes" element={<Ajustes onSalir={salir} />} />
+          <Route path="/respaldo" element={<Respaldo />} />
           <Route path="/pendientes" element={<ColaPendientes />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

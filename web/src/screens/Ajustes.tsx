@@ -264,6 +264,20 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
       </section>
 
       <section className="mt-6 border-t border-[var(--border)] pt-4">
+        <h2 className="text-h3">Respaldo y datos</h2>
+        <p className="mt-2 text-sm text-[var(--ink-muted)]">
+          Copias de seguridad de la base y conexión con Google Drive.
+        </p>
+        <Link
+          to="/respaldo"
+          className="fila-libro mt-2 flex items-center justify-between py-3 text-sm"
+        >
+          <span>Respaldo</span>
+          <Icono nombre="flecha" tamano={18} />
+        </Link>
+      </section>
+
+      <section className="mt-6 border-t border-[var(--border)] pt-4">
         <h2 className="text-h3">Sesión</h2>
         <button
           type="button"

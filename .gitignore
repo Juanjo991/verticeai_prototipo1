@@ -5,6 +5,9 @@
 *.pkl
 .env
 backups/
+# Credenciales de Google Drive y copias restauradas: solo en el servidor
+respaldo_google.json
+negocio.db.restaurado-*
 
 # Entorno y caché
 .venv/

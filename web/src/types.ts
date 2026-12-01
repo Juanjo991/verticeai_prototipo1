@@ -422,3 +422,73 @@ export type PedidoGuardado = {
   excede_stock: boolean
   hay_costo: boolean
 }
+
+// Respaldos: copia local de la base y conexión con Google Drive.
+export type RespaldoLocal = {
+  directorio: string
+  disponibles: number
+  ultimo: {
+    nombre: string
+    ruta: string
+    bytes: number
+    fecha: string
+  } | null
+  retencion_dias: number
+}
+
+export type RespaldoGoogle = {
+  cliente_configurado: boolean
+  conectado: boolean
+  cuenta: string | null
+  cliente_id: string | null
+  hay_secreto: boolean
+  ultima_subida: string | null
+  carpeta: string | null
+}
+
+export type RespaldoEstado = {
+  local: RespaldoLocal
+  google: RespaldoGoogle
+}
+
+export type RespaldoArchivo = {
+  nombre: string
+  ruta: string
+  bytes: number
+  fecha: string
+}
+
+export type RespaldoDispositivo = {
+  id: string
+  codigo: string
+  url: string
+  expira_en: number
+  intervalo: number
+}
+
+export type RespaldoVerificacion = {
+  estado: 'pendiente' | 'conectado' | 'rechazado' | 'expirado'
+  cuenta?: string | null
+  intervalo?: number
+}
+
+export type RespaldoHecho = {
+  ok: boolean
+  respaldo: {
+    ok: boolean
+    nombre: string
+    ruta: string
+    bytes: number
+    integridad: string
+    fecha: string
+  }
+  subida: {
+    ok: boolean
+    id?: string
+    nombre?: string
+    bytes?: number
+    enlace?: string
+    codigo?: string
+    error?: string
+  } | null
+}

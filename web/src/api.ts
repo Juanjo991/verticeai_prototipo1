@@ -24,6 +24,11 @@ import type {
   BilleteraResumen,
   VentasHistorialPagina,
   SerieStock,
+  RespaldoEstado,
+  RespaldoArchivo,
+  RespaldoDispositivo,
+  RespaldoVerificacion,
+  RespaldoHecho,
 } from './types'
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
@@ -369,6 +374,32 @@ export const api = {
   stockSerie: () => pedir<{ items: SerieStock[] }>('/stock/serie'),
   proveedores: () => pedir<{ proveedores: string[] }>('/proveedores'),
   ventasHistorial: (periodo?: 'mes' | '6m') => pedir<VentasHistorialPagina>(`/ventas/historial${periodo ? `?periodo=${periodo}` : ''}`),
+  respaldo: () => pedir<RespaldoEstado>('/respaldo'),
+  respaldoLista: () =>
+    pedir<{ respaldos: RespaldoArchivo[] }>('/respaldo/lista'),
+  guardarCredencialesGoogle: (client_id: string, client_secret: string) =>
+    pedir<{ ok: boolean }>('/respaldo/google/credenciales', {
+      method: 'PUT',
+      body: JSON.stringify({ client_id, client_secret }),
+    }),
+  desconectarGoogle: () =>
+    pedir<{ ok: boolean; borrado: boolean }>('/respaldo/google', {
+      method: 'DELETE',
+    }),
+  iniciarGoogle: () =>
+    pedir<RespaldoDispositivo>('/respaldo/google/iniciar', { method: 'POST' }),
+  verificarGoogle: (id: string) =>
+    pedir<RespaldoVerificacion>('/respaldo/google/verificar', {
+      method: 'POST',
+      body: JSON.stringify({ id }),
+    }),
+  respaldarAhora: () =>
+    pedir<RespaldoHecho>('/respaldo/ahora', { method: 'POST' }),
+}
+
+// URL absoluta para descargar un respaldo con la cookie de sesión.
+export function urlApi(ruta: string): string {
+  return `${BASE}${ruta}`
 }
 
 // Reenvío de una operación guardada en la cola offline. Usa la misma pila
