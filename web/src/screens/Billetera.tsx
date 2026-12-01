@@ -44,10 +44,10 @@ function Metrica({
 }) {
   return (
     <div className={`metrica ${accionable ? 'metrica-accionable' : ''}`} onClick={onClick} role={accionable ? 'button' : undefined} tabIndex={accionable ? 0 : undefined} onKeyDown={accionable ? (e) => { if (e.key === 'Enter' || e.key === ' ') onClick?.() } : undefined}>
-      <p className="etiqueta text-[0.66rem]">{etiqueta}</p>
+      <p className="etiqueta">{etiqueta}</p>
       <p className="num mt-1 text-lg leading-tight">{valor}</p>
       {detalle && (
-        <p className="mt-0.5 text-[0.68rem] text-[var(--ink-muted)]">
+        <p className="mt-0.5 text-micro text-[var(--ink-muted)]">
           {detalle}
         </p>
       )}
@@ -324,19 +324,19 @@ export function Billetera() {
               <h2 className="text-h3">Flujo del mes</h2>
               <div className="flujo mt-2">
                 <div>
-                  <p className="etiqueta text-[0.62rem]">Entró</p>
+                  <p className="etiqueta">Entró</p>
                   <p className="num mt-1 text-[0.78rem]">
                     {clp(caja.entradas + caja.inversiones)}
                   </p>
                 </div>
                 <div>
-                  <p className="etiqueta text-[0.62rem]">Salió</p>
+                  <p className="etiqueta">Salió</p>
                   <p className="num mt-1 text-[0.78rem]">
                     {clp(salidasCaja)}
                   </p>
                 </div>
                 <div>
-                  <p className="etiqueta text-[0.62rem]">Neto</p>
+                  <p className="etiqueta">Neto</p>
                   <p className="num mt-1 text-[0.78rem]">{clp(caja.caja)}</p>
                 </div>
               </div>
@@ -390,13 +390,13 @@ export function Billetera() {
               )}
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <div>
-                  <p className="etiqueta text-[0.62rem]">A costo</p>
+                  <p className="etiqueta">A costo</p>
                   <p className="num mt-1 text-sm">
                     {clp(empresa.stock_costo_clp)}
                   </p>
                 </div>
                 <div>
-                  <p className="etiqueta text-[0.62rem]">A venta</p>
+                  <p className="etiqueta">A venta</p>
                   <p className="num mt-1 text-sm">
                     {clp(empresa.stock_venta_clp)}
                   </p>

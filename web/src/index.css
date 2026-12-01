@@ -969,7 +969,7 @@ textarea:focus-visible,
 .bar-secondary { background: var(--action-secondary); }
 .bar-destructive { background: var(--destructive); }
 .bar-neutral { background: var(--accent-neutral); }
-.bar-label { font-size: 0.625rem; color: var(--ink-muted); text-align: center; }
+.bar-label { font-size: 0.75rem; color: var(--ink-muted); text-align: center; }
 .bar-value { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 500; color: var(--ink); }
 
 .progress-bar {
@@ -1080,7 +1080,7 @@ textarea:focus-visible,
   padding: 5px 2px;
   color: var(--ink-muted);
   text-decoration: none;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 650;
   transition: color var(--dur-fast);
 }

@@ -41,7 +41,7 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 |---|---|---|---|
 | [01](01-bugs-criticos-frontend.md) | 2026-11-24 | Bugs críticos frontend | hecha |
 | [02](02-cola-offline.md) | 2026-11-24 | Cola offline y sincronización | parcial (falta centralizar rutas y ADR offline) |
-| [03](03-ux-y-diseno.md) | 2026-11-24 | UX y diseño | parcial (clases huérfanas, tokens, toasts y grilla de nav hechos) |
+| [03](03-ux-y-diseno.md) | 2026-11-24 | UX y diseño | parcial (clases, tokens, toasts, nav, Home y piso 12px hechos) |
 | [04](04-arquitectura-frontend.md) | 2026-11-24 | Arquitectura frontend: deuda técnica | pendiente |
 | [05](05-backend-y-ops.md) | 2026-11-30 | Backend y operaciones: auditoría y deuda técnica | pendiente |
 

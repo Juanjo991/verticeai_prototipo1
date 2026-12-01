@@ -44,6 +44,16 @@ nuevo**, no reintroducir las clases viejas.
 - **Pruebas:** `npm run build` pasa; oxlint en 28 warnings (ninguno nuevo);
   251 pruebas backend pasan; humo real: API + salud + dist servido + bundle 200.
 
+## Hecho después (misma fecha)
+
+- **Home:** fuera el saludo "Hola {nombre}"; "Vendido hoy / Cobrado hoy" suben a
+  dos tarjetas `.metrica` justo debajo de "Total disponible" (monto grande en
+  `num` + sublínea con cantidad); fuera el footer gris que las escondía.
+- **Tipografía, Etapa 1:** eliminados los 25 textos bajo 12px
+  (`0.56/0.62/0.66/0.68rem`): los que tenían `.etiqueta` recuperaron sus 12px al
+  quitar el override, el resto pasó a `.text-micro`; nav y `.bar-label` a 12px.
+  Verificado en el CSS compilado: ningún `font-size` bajo 0.75rem.
+
 ## Falló / se descartó
 
 - Descartado reintroducir las clases viejas como alias (decisión del dueño):

@@ -100,7 +100,7 @@ export function VentasHistorial() {
         <div className="metrica">
           <p className="etiqueta">Ventas</p>
           <p className="num mt-1 text-lg">{clp(totalVentas)}</p>
-          <p className="mt-0.5 text-[0.68rem] text-[var(--ink-muted)]">
+          <p className="mt-0.5 text-micro text-[var(--ink-muted)]">
             {ventas.length} movimientos
           </p>
         </div>

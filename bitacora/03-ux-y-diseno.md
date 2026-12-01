@@ -21,14 +21,18 @@
 
 ## 3.2 Tipografía diminuta (ilegible al sol / una mano)
 
-**Qué pasa:** ~27 usos de `text-[0.56rem]` a `0.68rem` (9–11 px).
+**Estado:** ✅ Etapa 1 hecha (2026-12-01). Piso de 12px.
 
-**Dónde buscar:** grep `text-\[0\.\d+rem\]` en `web/src/**/*.tsx`
-
-**Qué arreglar:**
-- [ ] Definir escala tipográfica mínima legible: base 16px (1rem), mínimo 14px (0.875rem) para datos densos
-- [ ] Reemplazar todos los `text-[0.XXrem]` por clases semánticas: `text-sm`, `text-xs`, `text-base` de Tailwind o tokens propios
-- [ ] Probar en móvil real al sol
+**Qué se hizo:**
+- [x] Eliminados los 25 usos por debajo de 12px (`0.56/0.62/0.66/0.68rem`).
+  Los que ya tenían `.etiqueta` (12px) recuperaron su tamaño al quitar el
+  override; el resto pasó a `.text-micro` (12px).
+- [x] Nav inferior (`nav-boton`) de 10.9px → 12px.
+- [x] `.bar-label` de 10px → 12px.
+- [x] Verificado en el CSS compilado: ningún `font-size` bajo 0.75rem (12px).
+- [ ] **Etapa 2 (pendiente):** revisar los 77 `text-xs` que muestran datos
+  accionables y subirlos a 14px pantalla por pantalla (riesgo de desbordes).
+- [ ] Probar en móvil real al sol (lo juzga el dueño; el agente no ve píxeles).
 
 ---
 

@@ -97,7 +97,7 @@ export function Inicio() {
 
       <section className="mt-6">
         <div className="card-flat p-card rounded-xl border-l-4 border-[var(--signal)] bg-[var(--surface-raised)]">
-          <p className="etiqueta text-[0.68rem] font-semibold tracking-wide uppercase text-[var(--signal)]">
+          <p className="etiqueta font-semibold tracking-wide uppercase text-[var(--signal)]">
             Total disponible
           </p>
           <p className="num mt-1 text-[2.8rem] leading-none sm:text-[3.5rem] font-bold">
@@ -119,7 +119,7 @@ export function Inicio() {
         <div className="metrica">
           <p className="etiqueta">Vendido hoy</p>
           <p className="num mt-1 text-xl">{clp(panel.ventas_hoy.monto)}</p>
-          <p className="mt-1 text-[0.68rem] text-[var(--ink-muted)]">
+          <p className="mt-1 text-micro text-[var(--ink-muted)]">
             {panel.ventas_hoy.ventas}{' '}
             {panel.ventas_hoy.ventas === 1 ? 'venta' : 'ventas'} ·{' '}
             {gramos(panel.ventas_hoy.gramos)}
@@ -128,7 +128,7 @@ export function Inicio() {
         <div className="metrica">
           <p className="etiqueta">Cobrado hoy</p>
           <p className="num mt-1 text-xl">{clp(panel.pagos_hoy.monto)}</p>
-          <p className="mt-1 text-[0.68rem] text-[var(--ink-muted)]">
+          <p className="mt-1 text-micro text-[var(--ink-muted)]">
             {panel.pagos_hoy.pagos}{' '}
             {panel.pagos_hoy.pagos === 1 ? 'pago' : 'pagos'}
           </p>
@@ -137,7 +137,7 @@ export function Inicio() {
 
       <section className="mt-6" aria-label="Billeteras">
         <div className="fila mb-3 items-center justify-between">
-          <p className="etiqueta text-[0.75rem] font-bold tracking-wide uppercase text-[var(--ink)]">
+          <p className="etiqueta font-bold tracking-wide uppercase text-[var(--ink)]">
             Tus carteras
           </p>
           <div className="fila gap-1">
@@ -154,7 +154,7 @@ export function Inicio() {
               className={`nav-tab ${c.clase} relative overflow-hidden`}
             >
               <div className="absolute inset-0 opacity-5" style={{ backgroundColor: `var(--${c.codigo === 'empresa' ? 'tab-negocio' : c.codigo === 'bolsillo' ? 'tab-bolsillo' : 'tab-ahorro'})` }} />
-              <p className="etiqueta text-[0.62rem] relative z-10">{c.nombre}</p>
+              <p className="etiqueta relative z-10">{c.nombre}</p>
               <p className="num mt-1 truncate text-sm font-semibold relative z-10">
                 {clpCorto(c.saldo)}
               </p>
@@ -212,7 +212,7 @@ export function Inicio() {
                   }`}
             </p>
             {(panel.por_cobrar_pedidos_clp ?? 0) > 0 && (
-              <p className="mt-1 text-[0.68rem] text-[var(--ink-muted)]">
+              <p className="mt-1 text-micro text-[var(--ink-muted)]">
                 De pedidos {clp(panel.por_cobrar_pedidos_clp)}
               </p>
             )}
@@ -223,7 +223,7 @@ export function Inicio() {
             <p className="num mt-1 text-lg">
               {panel.pedidos_pendientes}
             </p>
-            <p className="mt-1 text-[0.68rem] text-[var(--ink-muted)]">
+            <p className="mt-1 text-micro text-[var(--ink-muted)]">
               {clp(panel.pedidos_pendientes_clp ?? 0)}
               {(panel.pedidos_hoy ?? 0) > 0
                 ? ` · ${panel.pedidos_hoy} para hoy`
@@ -235,7 +235,7 @@ export function Inicio() {
             <p className="etiqueta">Stock disponible</p>
             <p className="num mt-1 text-lg">{gramos(panel.stock.gramos)}</p>
             <p
-              className={`mt-1 text-[0.68rem] ${
+              className={`mt-1 text-micro ${
                 panel.alerta_stock?.bajo
                   ? 'text-[var(--destructive)]'
                   : 'text-[var(--ink-muted)]'
@@ -252,7 +252,7 @@ export function Inicio() {
             <p className="num mt-1 text-lg">
               {gramos(panel.consumo_propio_mes ?? 0)}
             </p>
-            <p className="mt-1 text-[0.68rem] text-[var(--ink-muted)]">
+            <p className="mt-1 text-micro text-[var(--ink-muted)]">
               Este mes
             </p>
           </div>

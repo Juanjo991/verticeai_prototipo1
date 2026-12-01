@@ -89,21 +89,21 @@ export function Stock() {
             <div className="metrica">
               <p className="etiqueta">Gramos</p>
               <p className="num mt-1 text-lg">{gramos(actual.gramos)}</p>
-              <p className="mt-1 text-[0.68rem] text-[var(--ink-muted)]">
+              <p className="mt-1 text-micro text-[var(--ink-muted)]">
                 {mesCorto(actual.periodo)}
               </p>
             </div>
             <div className="metrica">
               <p className="etiqueta">Costo promedio</p>
               <p className="num mt-1 text-lg">{clp(Math.round(costoPromedioActual))}/g</p>
-              <p className="mt-1 text-[0.68rem] text-[var(--ink-muted)]">
+              <p className="mt-1 text-micro text-[var(--ink-muted)]">
                 {clp(actual.costo_clp)} total
               </p>
             </div>
             <div className="metrica">
               <p className="etiqueta">Precio referencia</p>
               <p className="num mt-1 text-lg">{clp(ventaReferencia)}/g</p>
-              <p className="mt-1 text-[0.68rem] text-[var(--ink-muted)]">
+              <p className="mt-1 text-micro text-[var(--ink-muted)]">
                 Valorización {clp(actual.gramos * ventaReferencia)}
               </p>
             </div>
@@ -114,7 +114,7 @@ export function Stock() {
                   ? `${porcentaje(((ventaReferencia - costoPromedioActual) / costoPromedioActual))}%`
                   : '—'}
               </p>
-              <p className="mt-1 text-[0.68rem] text-[var(--ink-muted)]">
+              <p className="mt-1 text-micro text-[var(--ink-muted)]">
                 Referencia vs costo promedio
               </p>
             </div>

@@ -87,7 +87,7 @@ export function GraficoNegocio({ serie }: { serie: SerieNegocio[] }) {
         <p className="vacio mt-3 text-sm">Sin ventas en estos meses.</p>
       )}
       <div
-        className="mt-1 grid text-[0.62rem] text-[var(--ink-muted)]"
+        className="mt-1 grid text-micro text-[var(--ink-muted)]"
         style={{ gridTemplateColumns: `repeat(${serie.length}, 1fr)` }}
       >
         {serie.map((s, i) => (
@@ -101,7 +101,7 @@ export function GraficoNegocio({ serie }: { serie: SerieNegocio[] }) {
             >
               {etiqueta(s.periodo)}
             </span>
-            <span className="mt-0.5 block text-[0.56rem] text-[var(--ink-muted)]">
+            <span className="mt-0.5 block text-micro text-[var(--ink-muted)]">
               {s.monto > 0 ? clpCorto(s.monto) : ''}
             </span>
           </span>

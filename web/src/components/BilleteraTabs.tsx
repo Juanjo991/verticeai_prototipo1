@@ -203,7 +203,7 @@ export function BilleteraTabs({
         selected={tabActivo}
         onSelect={setTabActivo}
         className="gap-1"
-        chipClassName="text-[0.68rem] px-3"
+        chipClassName="text-micro px-3"
       />
       {renderTab()}
     </div>

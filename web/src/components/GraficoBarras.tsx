@@ -75,7 +75,7 @@ export function GraficoBarras({ serie }: { serie: BilleteraSerie[] }) {
       ) : (
         <p className="vacio mt-3 text-sm">Sin movimientos en estos meses.</p>
       )}
-      <div className="mt-1 grid text-[0.62rem] text-[var(--ink-muted)]"
+      <div className="mt-1 grid text-micro text-[var(--ink-muted)]"
            style={{ gridTemplateColumns: `repeat(${serie.length}, 1fr)` }}>
         {serie.map((s) => (
           <span key={s.periodo} className="text-center">
