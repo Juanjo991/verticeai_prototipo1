@@ -89,7 +89,6 @@ export function Inicio() {
   return (
     <div className="aparece">
       <header>
-        <p className="etiqueta">Hola {panel.duenio_nombre || ''}</p>
         <h1 className="text-h2">Tu plata, hoy.</h1>
         <p className="mt-1 text-sm text-[var(--ink-muted)]">
           {fechaLarga(panel.hoy)}
@@ -113,6 +112,26 @@ export function Inicio() {
               De pedidos: {clp(panel.por_cobrar_pedidos_clp)}
             </p>
           )}
+        </div>
+      </section>
+
+      <section className="mt-3 grid grid-cols-2 gap-2" aria-label="Hoy">
+        <div className="metrica">
+          <p className="etiqueta">Vendido hoy</p>
+          <p className="num mt-1 text-xl">{clp(panel.ventas_hoy.monto)}</p>
+          <p className="mt-1 text-[0.68rem] text-[var(--ink-muted)]">
+            {panel.ventas_hoy.ventas}{' '}
+            {panel.ventas_hoy.ventas === 1 ? 'venta' : 'ventas'} ·{' '}
+            {gramos(panel.ventas_hoy.gramos)}
+          </p>
+        </div>
+        <div className="metrica">
+          <p className="etiqueta">Cobrado hoy</p>
+          <p className="num mt-1 text-xl">{clp(panel.pagos_hoy.monto)}</p>
+          <p className="mt-1 text-[0.68rem] text-[var(--ink-muted)]">
+            {panel.pagos_hoy.pagos}{' '}
+            {panel.pagos_hoy.pagos === 1 ? 'pago' : 'pagos'}
+          </p>
         </div>
       </section>
 
@@ -245,11 +264,6 @@ export function Inicio() {
           Vender
         </Link>
       </div>
-
-      <footer className="mt-6 flex flex-wrap gap-x-3 gap-y-1 border-t border-[var(--border)] pt-3 text-xs text-[var(--ink-muted)]">
-        <span>Vendido hoy {clp(panel.ventas_hoy.monto)}</span>
-        <span>Cobrado hoy {clp(panel.pagos_hoy.monto)}</span>
-      </footer>
     </div>
   )
 }
