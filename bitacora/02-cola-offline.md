@@ -1,6 +1,6 @@
 # 02 — Cola offline: pérdida silenciosa de datos
 
-**Estado:** ☐ pendiente | **Prioridad:** 🔴 bloquea uso real  
+**Estado:** 🟡 parcial (queda centralizar rutas/cuerpos y decidir estrategia offline) | **Prioridad:** 🔴 bloquea uso real  
 **Fuente:** Auditoría de Claude (lectura de `web/src/offlineQueue.ts`)
 
 ---
@@ -12,8 +12,8 @@
 | **409 tratado como "ya procesado"** | El backend ante clave repetida devuelve 200 original. Un 409 real (sin stock, saldo, conflicto) se descarta y el toast dice "Pendiente enviado". | La venta se pierde sin que el usuario lo sepa. |
 | **401 elimina de la cola** | Sesión vencida mientras estabas sin red → "4xx → eliminar de la cola". | Pierdes la venta que estaba pendiente. |
 | **Toasts contradictorios offline** | `ejecutarEscritura` muestra toast "se guardó" Y llama `onError` → la pantalla muestra error rojo. | Usuario ve dos mensajes opuestos y reintenta (duplica). |
-| **Sin visibilidad de cola** | No hay indicador "N pendientes" ni forma de ver qué quedó en cola. | El usuario no sabe si su acción se guardó o no. |
-| **`fetch` directo salta 401 global** | No usa `api.ts` → no invalida caché, no refresca token, no maneja sesión vencida centralizado. | Inconsistencia con el resto de la app. |
+| **Sin visibilidad de cola** | ~~No hay indicador "N pendientes" ni forma de ver qué quedó en cola.~~ **Resuelto:** aviso fijo + pantalla `/pendientes`. | El usuario sabe si su acción se guardó o no. |
+| **`fetch` directo salta 401 global** | ~~No usa `api.ts` → no invalida caché, no refresca token, no maneja sesión vencida centralizado.~~ **Resuelto:** `procesarCola` reenvía con `reenviarPendiente` (misma pila que `pedir`). | Consistencia con el resto de la app. |
 | **Race condition en `procesarCola`** | Se dispara al montar, evento `online`, evento `load` — pueden correr en paralelo. | Doble procesamiento, orden indeterminado. |
 | **Rutas y cuerpos duplicados** | Cada pantalla repite `/api/v1/...` y el cuerpo dos veces (en la función y en `cuerpo`). | Pueden divergir sin que nadie lo note. |
 
@@ -37,9 +37,9 @@
 - [x] **Toasts contradictorios:** `ejecutarEscritura` ya no muestra toast "se guardó" en errores. Solo la pantalla decide (usa `onError` callback).
 - [x] **Mutex:** `procesandoCola` flag evita procesar en paralelo (online + load + mount).
 
-### Prioridad usabilidad — **PENDIENTE**
-- [ ] Indicador visible: badge en la nav o en el botón "N pendientes" + pantalla/ modal para ver la cola.
-- [ ] Usar `api.ts` (o al menos la misma lógica de 401 / cache) en lugar de `fetch` crudo en `procesarCola`.
+### Prioridad usabilidad — **HECHO**
+- [x] Indicador visible: aviso fijo "N pendientes por enviar — revisar" arriba de toda la app (vive en `Marco`, se ve también sin nav) + pantalla `/pendientes` con lista, reenvío individual o total y descarte en dos toques.
+- [x] Usar `api.ts` en lugar de `fetch` crudo en `procesarCola`: nueva `reenviarPendiente` reusa `pedir` (timeout 15 s, errores legibles, evento 401 global, invalidación de caché al escribir).
 
 ### Prioridad arquitectura — **PENDIENTE**
 - [ ] Centralizar rutas y cuerpos: un registro de "acciones escriturables" con `{endpoint, buildBody(formData)}` para que no se repitan.

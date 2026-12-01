@@ -7,7 +7,7 @@ Orden de prioridad y fases sugeridas para el agente. Cada archivo es una decisi�
 | Archivo | Tema | Estado |
 |---|---|---|
 | [01-bugs-criticos-frontend.md](01-bugs-criticos-frontend.md) | Manejo de errores roto en escrituras offline; botón Guardar muere en 4xx/5xx | ✅ **HECHO** (Opción B implementada) |
-| [02-cola-offline.md](02-cola-offline.md) | Pérdida silenciosa de datos: 409, 401, toasts contradictorios, sin visibilidad de cola | 🟡 Parcial (409/401/mutex hechos; falta indicador visual + fetch crudo) |
+| [02-cola-offline.md](02-cola-offline.md) | Pérdida silenciosa de datos: 409, 401, toasts contradictorios, sin visibilidad de cola | 🟡 Parcial (409/401/mutex, indicador + pantalla y reenvío por api.ts hechos; falta centralizar rutas/cuerpos y ADR offline) |
 
 ## Fase 2 — UX y diseño (se siente "fome")
 
