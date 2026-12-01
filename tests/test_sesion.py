@@ -6,6 +6,7 @@ from pathlib import Path
 
 from bot.sesion import Sesion
 from nucleo import Nucleo
+from reportes import mes_largo
 
 RAIZ = Path(__file__).resolve().parent.parent
 
@@ -212,7 +213,8 @@ class PersonalYNegocio(Base):
     def test_pantallas_del_negocio(self):
         self.boton("ir:negocio")
         r = self.boton("negocio:mes")
-        self.assertIn("Noviembre", r["texto"])
+        # El mes es el actual en la zona del negocio: no hardcodear el nombre.
+        self.assertIn(mes_largo(self.n.hoy()[:7]).capitalize(), r["texto"])
         self.boton("negocio:detalle")
         r = self.boton("negocio:stock")
         self.assertIn("1.000 g", r["texto"])
