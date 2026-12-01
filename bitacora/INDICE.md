@@ -35,6 +35,16 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [0026](decisiones/0026-pedidos-por-entregar.md) | 2026-11-23 | Pedidos por entregar no son pedidos por cobrar | aceptada |
 | [0027](decisiones/0027-categoria-libre-personal.md) | 2026-11-23 | “Otro” también tiene nombre en el Bolsillo | aceptada |
 
+## Auditorías técnicas
+
+| # | Fecha | Título | Estado |
+|---|---|---|---|
+| [01](01-bugs-criticos-frontend.md) | 2026-11-24 | Bugs críticos frontend | pendiente |
+| [02](02-cola-offline.md) | 2026-11-24 | Cola offline y sincronización | pendiente |
+| [03](03-ux-y-diseno.md) | 2026-11-24 | UX y diseño | pendiente |
+| [04](04-arquitectura-frontend.md) | 2026-11-24 | Arquitectura frontend: deuda técnica | pendiente |
+| [05](05-backend-y-ops.md) | 2026-11-30 | Backend y operaciones: auditoría y deuda técnica | pendiente |
+
 ## Sesiones
 
 | Fecha | Título |

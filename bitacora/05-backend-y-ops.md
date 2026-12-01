@@ -1,0 +1,205 @@
+# 05 — Backend y operaciones: auditoría y deuda técnica
+
+**Estado:** ☐ pendiente | **Prioridad:** 🔴 confiabilidad / 🟡 mantenibilidad  
+**Fuente:** Auditoría de Claude (lectura de nucleo.py, api/, requirements.txt, esquemas, migraciones, tests)
+
+---
+
+## 5.1 Respaldos: solo hay respaldo antes de migrar
+
+**Qué pasa:** Los scripts `migracion_6_apertura.py` y `migracion_7_cuadre.py` hacen un respaldo automático antes de tocar la base, pero no hay respaldo programado (cron, systemd timer, Litestream). Para datos financieros, el punto #1 es un respaldo automático y verificable de SQLite.
+
+**Qué arreglar:**
+- [ ] Definir estrategia: `.backup` por cron cada 6 h + retención 7 días, **o** Litestream replicando a S3/compatible
+- [ ] Script de verificación de integridad (`PRAGMA integrity_check`) tras cada respaldo
+- [ ] Documentar procedimiento de restauración probado (no solo teórico)
+- [ ] Añadir test de humo: restaurar respaldo en entorno limpio y pasar `tests/`
+
+---
+
+## 5.2 Sin CI, sin Dockerfile/systemd, sin runner de migraciones
+
+**Qué pasa:** Despliegue 100 % manual. Hay 5 scripts de migración sueltos (`scripts/migracion_6_apertura.py` … `scripts/migracion_10_categoria_personal.py`) sin orquestador que sepa cuál aplicar, en qué orden y con idempotencia.
+
+**Qué arreglar:**
+- [ ] `Dockerfile` multi-stage (builder → runtime) para la API
+- [ ] `docker-compose.yml` local (API + migraciones + healthcheck)
+- [ ] Unit `systemd` para el VPS (API en 8443 detrás de Tailscale)
+- [ ] Runner de migraciones: tabla `schema_version` + script único `migrar.py` que aplica en orden, idempotente, con rollback documentado
+- [ ] GitHub Actions / GitLab CI: `lint → test → build → deploy` (manual approve)
+
+---
+
+## 5.3 Dependencias: `httpx` falta en `requirements.txt` y nada está pinneado con lockfile
+
+**Qué pasa:** `tests/test_concurrencia.py` importa `httpx` pero no está en `requirements.txt`. No hay `requirements.lock` ni `pip-tools` / `uv lock` / `poetry.lock`. Cada `pip install` puede traer versiones distintas.
+
+**Qué arreglar:**
+- [ ] Añadir `httpx` a `requirements.txt` (versión compatible con tests)
+- [ ] Generar `requirements.lock` con `pip-compile` (pip-tools) o `uv lock`
+- [ ] CI: `pip install -r requirements.lock` (hash-checked)
+- [ ] `dependabot.yml` o `renovate.json` para actualizaciones automáticas con PR
+
+---
+
+## 5.4 Cabeceras de seguridad: sin CSP; `/api/docs` público antes del login
+
+**Qué pasa:** La API responde con `Cache-Control: no-store` y algunas cabeceras, pero falta `Content-Security-Policy`. Swagger UI en `/api/docs` y ReDoc en `/api/redoc` son accesibles sin autenticación (información de esquema, endpoints, modelos).
+
+**Qué arreglar:**
+- [ ] CSP restrictiva: `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`
+- [ ] Proteger `/api/docs` y `/api/redoc` detrás de autenticación (middleware) o deshabilitarlas en producción (`openapi_url=None` en `FastAPI()`)
+- [ ] HSTS (`Strict-Transport-Security: max-age=31536000; includeSubDomains`) ya que corre tras Tailscale/HTTPS
+
+---
+
+## 5.5 Sesión sin estado de 30 días y sin revocación; rate limit en memoria
+
+**Qué pasa:** Cookie firmada (`VERTICE_SESION_SECRET`) con expiración 30 días, sin lista de revocación (logout no invalida server-side). Rate limit de login (`api/auth.py`) vive en `dict` en memoria y se reinicia al reiniciar el servidor. Riesgo bajo en Tailscale, pero conviene anotarlo.
+
+**Qué arreglar:**
+- [ ] Añadir tabla `sesiones_revocadas (jti, revocado_en)` y chequeo en middleware de auth
+- [ ] Logout = insert en tabla + borrar cookie
+- [ ] Rate limit persistente: Redis (si ya hay infra) o SQLite con `ratelimit` table + limpieza TTL
+- [ ] Documentar: "30 días sin revocación" como riesgo aceptado para v1
+
+---
+
+## 5.6 `nucleo.py`: 2 312 líneas, 113 funciones en una clase
+
+**Qué pasa:** Funciona y está probado (251 tests), pero es un *god object*. Dividirlo por dominio (ventas, cuentas, stock, gastos, apertura, informes…) facilitará todo: tests unitarios más rápidos, PRs más chicos, onboarding.
+
+**Qué arreglar:**
+- [ ] Definir módulos: `nucleo/ventas.py`, `nucleo/cuentas.py`, `nucleo/stock.py`, `nucleo/gastos.py`, `nucleo/apertura.py`, `nucleo/informes.py`, `nucleo/__init__.py` (fachada)
+- [ ] Migrar función a función con test verde en cada paso (boy-scout rule)
+- [ ] Mantener `Nucleo` como fachada pública para no romper `api/` ni `bot/`
+
+---
+
+## 5.7 Modelos Pydantic: `gramos: int` sin límites; validación viva solo en el núcleo
+
+**Qué pasa:** Esquemas como `VentaCrear` tienen `gramos: int` sin `Field(gt=0, le=...)`. La validación de negocio (ej. stock disponible) está en el núcleo, pero los límites básicos (positivo, máximos razonables) deberían estar en el contrato OpenAPI para 422 temprano y documentación viva.
+
+**Qué arreglar:**
+- [ ] `gramos: Annotated[int, Field(gt=0, le=10_000)]` (límite según regla de negocio)
+- [ ] `monto: Annotated[int, Field(ge=0, le=10_000_000)]` (centavos)
+- [ ] `precio_referencia_gramo: Annotated[int, Field(gt=0, le=100_000)]`
+- [ ] `stock_minimo_g: Annotated[int, Field(ge=0, le=1_000_000)]`
+- [ ] Verificar que los 422 nuevos no rompen tests existentes
+
+---
+
+## 5.8 `journal_mode=WAL` no confirmado
+
+**Qué pasa:** En `nucleo.py` solo se ven `PRAGMA foreign_keys=ON` y `busy_timeout`. WAL mejora concurrencia lectores/escritores y es crítico si la API escala a >1 worker. Vale revisarlo y activarlo.
+
+**Qué arreglar:**
+- [ ] Añadir `PRAGMA journal_mode=WAL` en `Nucleo.__init__` tras abrir conexión
+- [ ] Verificar que no rompe migraciones ni tests de concurrencia
+- [ ] Documentar: "WAL activado por defecto; `busy_timeout=5000` cubre contención"
+
+---
+
+## 5.9 Código muerto: bot de Telegram congelado y `reportes.py`
+
+**Qué pasa:** El bot queda como legado congelado (solo chat autorizado, sin flujos nuevos). `reportes.py` compone respuestas del bot; la PWA usa `servicios/`. Ambos son peso muerto en el repo principal.
+
+**Qué arreglar:**
+- [ ] Mover `bot/` y `reportes.py` a `legacy/` (carpeta a nivel de repo, no en paquete)
+- [ ] O borrar si la decisión es "no se mantiene ni se documenta"
+- [ ] Actualizar `README.md` y `AGENTS.md` para reflejar que la interfaz es solo PWA + API
+
+---
+
+## 5.10 `README.md` y `AGENTS.md` se solapan y hay deriva
+
+**Qué pasa:** El README dice "235 pruebas"; hoy son 251. Ambos archivos duplican comandos, estructura y reglas. La fuente de verdad para *cómo trabajar* es `AGENTS.md`; el README debería ser solo "qué es, cómo arrancar, enlaces".
+
+**Qué arreglar:**
+- [ ] README: descripción de 3 líneas, `./.venv/bin/python -m unittest discover...`, enlace a `AGENTS.md` y a `bitacora/INDICE.md`
+- [ ] AGENTS.md: mantiene comandos, estructura, reglas de datos, cómo trabajar
+- [ ] Eliminar duplicados; sincronizar números de tests en un solo lugar (script `scripts/conteo_tests.py` o badge dinámico)
+
+---
+
+## 5.11 Tabla de problemas (resumen)
+
+| # | Problema | Severidad | Esfuerzo | Archivos clave |
+|---|---|---|---|---|
+| 5.1 | Sin respaldo automático / verificado | 🔴 Crítico | M | `scripts/`, systemd/cron, (Litestream) |
+| 5.2 | Sin CI, Docker, systemd, runner migraciones | 🔴 Crítico | L | `Dockerfile`, `docker-compose.yml`, `systemd/`, `scripts/migrar.py` |
+| 5.3 | `httpx` faltante; sin lockfile | 🟡 Alto | S | `requirements.txt`, `requirements.lock`, `dependabot.yml` |
+| 5.4 | Sin CSP; `/api/docs` público | 🟡 Alto | S | `api/main.py`, `api/middleware/` |
+| 5.5 | Sesión 30d sin revocación; rate limit en memoria | 🟢 Medio | M | `api/auth.py`, `nucleo/` (tabla revocación), Redis/SQLite rate limit |
+| 5.6 | `nucleo.py` monolito 2 312 líneas | 🟡 Mantenibilidad | L | `nucleo/` (nuevo paquete) |
+| 5.7 | Pydantic sin `Field(gt/le)` | 🟢 Bajo | S | `api/esquemas.py`, `servicios/` |
+| 5.8 | `journal_mode=WAL` no confirmado | 🟢 Bajo | S | `nucleo.py` (`__init__`) |
+| 5.9 | Bot y `reportes.py` peso muerto | 🟢 Limpieza | S | `bot/`, `reportes.py`, `legacy/` |
+| 5.10 | README/AGENTS deriva y duplicados | 🟢 Limpieza | S | `README.md`, `AGENTS.md` |
+
+---
+
+## 5.12 Checklist de qué arreglar (orden sugerido)
+
+### Bloque 1 — Confiabilidad inmediata (hacer esta semana)
+- [ ] 5.1 Respaldos automáticos + verificación + restore probado
+- [ ] 5.3 `httpx` en requirements + lockfile + dependabot
+- [ ] 5.4 CSP + proteger `/api/docs` + HSTS
+- [ ] 5.8 `journal_mode=WAL` en `Nucleo.__init__`
+
+### Bloque 2 — Operaciones y despliegue (próximas 2 semanas)
+- [ ] 5.2 Dockerfile + docker-compose + systemd unit + runner migraciones
+- [ ] 5.5 Revocación de sesión (tabla + middleware) + rate limit persistente
+
+### Bloque 3 — Mantenibilidad (baches siguientes)
+- [ ] 5.6 Partir `nucleo.py` por dominio (fachada pública intacta)
+- [ ] 5.7 `Field(gt/le)` en esquemas Pydantic
+- [ ] 5.9 Mover `bot/` y `reportes.py` a `legacy/` o borrar
+- [ ] 5.10 Unificar README/AGENTS; sincronizar conteo de tests
+
+---
+
+## 5.13 Archivos a tocar (por bloque)
+
+| Bloque | Archivo | Qué |
+|---|---|---|
+| 1 | `scripts/backup.py` (nuevo) | `.backup` + `integrity_check` + retención |
+| 1 | `requirements.txt` | Añadir `httpx`, pinnear versiones |
+| 1 | `requirements.lock` (nuevo) | `pip-compile requirements.in` |
+| 1 | `api/main.py` | CSP middleware, `openapi_url=None` en prod |
+| 1 | `nucleo.py` | `PRAGMA journal_mode=WAL` |
+| 2 | `Dockerfile` (nuevo) | Multi-stage, non-root, healthcheck |
+| 2 | `docker-compose.yml` (nuevo) | API + migraciones |
+| 2 | `systemd/vertice-api.service` (nuevo) | Unidad systemd para VPS |
+| 2 | `scripts/migrar.py` (nuevo) | Runner con tabla `schema_version` |
+| 2 | `.github/workflows/ci.yml` (nuevo) | Lint, test, build, deploy manual |
+| 2 | `api/auth.py` | Tabla `sesiones_revocadas`, rate limit persistente |
+| 3 | `nucleo/` (nuevo paquete) | `ventas.py`, `cuentas.py`, `stock.py`, `gastos.py`, `apertura.py`, `informes.py`, `__init__.py` |
+| 3 | `api/esquemas.py` | `Field(gt=0, le=...)` en todos los modelos de entrada |
+| 3 | `legacy/` (nuevo) | Mover `bot/`, `reportes.py` |
+| 3 | `README.md`, `AGENTS.md` | Unificar, sincronizar tests |
+
+---
+
+## 5.14 Decisiones abiertas
+
+- [abierto] **Respaldos**: ¿`.backup` por cron (simple, local) o **Litestream** (replicación continua a S3/MinIO, más robusto)? Litestream añade dependencia y configuración; cron + `.backup` cubre RPO 6 h.
+- [abierto] **Rate limit persistente**: ¿SQLite (tabla + `DELETE WHERE expirado < now()`) o **Redis** (si ya se usa para caché/sesiones)? Hoy no hay Redis.
+- [abierto] **Partir `nucleo.py`**: ¿Módulos planos (`nucleo/ventas.py`…) o subpaquetes (`nucleo/ventas/__init__.py`, `nucleo/ventas/queries.py`)? Empezar plano; subir complejidad solo si hace falta.
+- [abierto] **`legacy/` vs borrar**: ¿Mover a `legacy/` (historia git preservada, fácil revertir) o borrar y confiar en git? Mover es más seguro.
+- [abierto] **CI**: ¿GitHub Actions (gratis en público, self-hosted en privado) o GitLab CI / Forgejo Actions? El repo está en GitHub hoy.
+
+---
+
+## Lo que queda zanjado
+
+- [decisión] Este archivo documenta 10 puntos de auditoría backend/ops con checklist accionable y prioridad.
+- [decisión] Bloque 1 (confiabilidad inmediata) es prioridad sobre bloques 2 y 3.
+- [abierto] Elegir estrategia de respaldos (cron vs Litestream) antes de implementar 5.1.
+- [abierto] Elegir rate limit persistente (SQLite vs Redis) antes de implementar 5.5.
+- [propuesta] Partir `nucleo.py` por dominio manteniendo fachada pública; hacer en PRs chicos con tests verdes.
+- [propuesta] Mover `bot/` y `reportes.py` a `legacy/` (no borrar) y actualizar README/AGENTS.
+
+---
+
+> **Nota:** La auditoría de Claude vio esto en una pasada de código. Los 251 tests pasan hoy. Ningún punto rompe funcionamiento actual; son deuda técnica y riesgos operativos.
