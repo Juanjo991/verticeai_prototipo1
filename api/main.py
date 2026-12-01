@@ -16,16 +16,23 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from starlette.middleware.gzip import GZipMiddleware
 
-from api.auth import (borrar_cookie, crear_token, poner_cookie,
-                      verificar_clave)
+from api.auth import (COOKIE, borrar_cookie, crear_token, leer_token,
+                      poner_cookie, verificar_clave)
 from api.deps import get_nucleo, require_sesion
 from api.estaticos import montar_spa
 from api.rutas import escritura, lectura
+
+# En producción (HTTPS detrás de Tailscale con VERTICE_COOKIE_SECURE=1) la
+# documentación viva exige sesión. Se evalúa por pedido, no al importar.
+def _es_produccion() -> bool:
+    return os.environ.get("VERTICE_COOKIE_SECURE", "0").strip() == "1"
+
 
 app = FastAPI(
     title="Vértice API",
     version="0.1.0",
     docs_url="/api/docs",
+    redoc_url="/api/redoc",
     openapi_url="/api/openapi.json",
 )
 
@@ -48,12 +55,46 @@ app.include_router(lectura.router, prefix="/api/v1")
 app.include_router(escritura.router, prefix="/api/v1")
 
 
+_RUTAS_DOCS = ("/api/docs", "/api/redoc", "/api/openapi.json",
+               "/api/docs/oauth2-redirect")
+
+
 @app.middleware("http")
 async def cabeceras_seguridad(request: Request, call_next):
+    # En producción la documentación viva exige sesión: no se expone el
+    # esquema sin autenticación. En desarrollo local queda abierta.
+    if _es_produccion() and request.url.path in _RUTAS_DOCS:
+        if not leer_token(request.cookies.get(COOKIE)):
+            return Response(
+                '{"detalle": "No autorizado"}',
+                status_code=401,
+                media_type="application/json",
+            )
     respuesta = await call_next(request)
     respuesta.headers.setdefault("X-Content-Type-Options", "nosniff")
     respuesta.headers.setdefault("Referrer-Policy", "no-referrer")
     respuesta.headers.setdefault("X-Frame-Options", "DENY")
+    # CSP v1: 'unsafe-inline' es una concesión para el script de tema que corre
+    # antes del render y para los style={{}} (anchors de gráficos, barras).
+    # Follow-up: nonce/hash del script inline para quitar 'unsafe-inline'.
+    respuesta.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-inline'; "
+        "style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data:; "
+        "font-src 'self'; "
+        "connect-src 'self'; "
+        "object-src 'none'; "
+        "frame-ancestors 'none'; "
+        "base-uri 'none'; "
+        "form-action 'self'",
+    )
+    if _es_produccion():
+        respuesta.headers.setdefault(
+            "Strict-Transport-Security",
+            "max-age=31536000; includeSubDomains",
+        )
     ruta = request.url.path
     if ruta.startswith("/api"):
         respuesta.headers["Cache-Control"] = "no-store"

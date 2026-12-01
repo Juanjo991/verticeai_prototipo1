@@ -114,6 +114,9 @@ class Nucleo:
         self._en_transaccion = False
         self.c.execute("PRAGMA foreign_keys = ON")
         self.c.execute("PRAGMA busy_timeout = 5000")
+        # WAL: lectores y escritores no se bloquean entre sí. La API abre una
+        # conexión por pedido; con WAL + busy_timeout la contención es corta.
+        self.c.execute("PRAGMA journal_mode = WAL")
         self._validar_config()
 
     def cerrar(self):
