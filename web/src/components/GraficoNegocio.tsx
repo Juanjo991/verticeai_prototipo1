@@ -28,13 +28,13 @@ export function GraficoNegocio({ serie }: { serie: SerieNegocio[] }) {
 
   return (
     <div>
-      <div className="flex items-center gap-4 text-xs text-[var(--tinta-suave)]">
+      <div className="flex items-center gap-4 text-xs text-[var(--ink-muted)]">
         <span className="flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-sm bg-[var(--tabaco)]" />
+          <span className="inline-block h-2 w-2 rounded-sm bg-[var(--action-secondary)]" />
           Ventas
         </span>
         <span className="flex items-center gap-1">
-          <span className="inline-block h-0.5 w-3 bg-[var(--verde)]" />
+          <span className="inline-block h-0.5 w-3 bg-[var(--signal)]" />
           Gramos
         </span>
       </div>
@@ -51,7 +51,7 @@ export function GraficoNegocio({ serie }: { serie: SerieNegocio[] }) {
             y1={alto}
             x2="100"
             y2={alto}
-            stroke="var(--linea)"
+            stroke="var(--border)"
             strokeWidth="0.6"
             vectorEffect="non-scaling-stroke"
           />
@@ -68,7 +68,7 @@ export function GraficoNegocio({ serie }: { serie: SerieNegocio[] }) {
                   y={alto - altoBarra}
                   width={barra}
                   height={altoBarra}
-                  fill="var(--tabaco)"
+                  fill="var(--action-secondary)"
                   opacity={i === serie.length - 1 ? 0.95 : 0.62}
                 />
               </g>
@@ -77,7 +77,7 @@ export function GraficoNegocio({ serie }: { serie: SerieNegocio[] }) {
           <polyline
             points={puntos}
             fill="none"
-            stroke="var(--verde)"
+            stroke="var(--signal)"
             strokeWidth="1.8"
             vectorEffect="non-scaling-stroke"
             strokeLinejoin="round"
@@ -87,7 +87,7 @@ export function GraficoNegocio({ serie }: { serie: SerieNegocio[] }) {
         <p className="vacio mt-3 text-sm">Sin ventas en estos meses.</p>
       )}
       <div
-        className="mt-1 grid text-[0.62rem] text-[var(--tinta-suave)]"
+        className="mt-1 grid text-[0.62rem] text-[var(--ink-muted)]"
         style={{ gridTemplateColumns: `repeat(${serie.length}, 1fr)` }}
       >
         {serie.map((s, i) => (
@@ -95,13 +95,13 @@ export function GraficoNegocio({ serie }: { serie: SerieNegocio[] }) {
             <span
               className={
                 i === serie.length - 1
-                  ? 'block font-semibold text-[var(--tinta)]'
+                  ? 'block font-semibold text-[var(--ink)]'
                   : 'block'
               }
             >
               {etiqueta(s.periodo)}
             </span>
-            <span className="mt-0.5 block text-[0.56rem] text-[var(--tinta-suave)]">
+            <span className="mt-0.5 block text-[0.56rem] text-[var(--ink-muted)]">
               {s.monto > 0 ? clpCorto(s.monto) : ''}
             </span>
           </span>

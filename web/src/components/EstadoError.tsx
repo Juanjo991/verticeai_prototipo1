@@ -13,7 +13,7 @@ export function EstadoError({
     <div className="py-10" role="alert">
       <p className="aviso">{mensaje}</p>
       {onReintentar && (
-        <button className="boton mt-4 w-full" onClick={onReintentar}>
+        <button className="btn btn-md btn-outline mt-4 w-full" onClick={onReintentar}>
           Reintentar
         </button>
       )}

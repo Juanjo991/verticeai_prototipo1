@@ -56,8 +56,8 @@ export function Movimientos() {
     <div className="aparece">
       <header>
         <p className="etiqueta">Historial</p>
-        <h1 className="titulo mt-1 text-3xl">Movimientos</h1>
-        <p className="mt-1 text-sm text-[var(--tinta-suave)]">
+        <h1 className="text-h2 mt-1">Movimientos</h1>
+        <p className="mt-1 text-sm text-[var(--ink-muted)]">
           {total} {total === 1 ? 'movimiento' : 'movimientos'} anotados.
           Toca uno para verlo o anularlo.
         </p>
@@ -65,7 +65,7 @@ export function Movimientos() {
 
       {error && <p className="aviso mt-4">{error}</p>}
 
-      <ul className="mt-6 divide-y divide-[var(--linea)] border-y border-[var(--linea)]">
+      <ul className="mt-6 divide-y divide-[var(--border)] border-y border-[var(--border)]">
         {items.map((m) => (
           <li key={`${m.tipo}-${m.id}`}>
             <Link
@@ -76,7 +76,7 @@ export function Movimientos() {
                 <p className="text-sm font-semibold">
                   {nombreTipo(m.tipo)} · {m.detalle || '—'}
                 </p>
-                <p className="text-xs text-[var(--tinta-suave)]">
+                <p className="text-xs text-[var(--ink-muted)]">
                   {fechaCorta(m.fecha)}
                   {m.cuenta ? ` · ${m.cuenta}` : ''}
                 </p>
@@ -84,12 +84,12 @@ export function Movimientos() {
               <div className="flex shrink-0 items-center gap-2 text-right">
                 <div>
                   <p className="num text-sm">{valorMovimiento(m)}</p>
-                  {m.anulado ? <p className="text-xs text-[var(--oxido)]">anulado</p> : null}
+                  {m.anulado ? <p className="text-xs text-[var(--destructive)]">anulado</p> : null}
                 </div>
                 <Icono
                   nombre="flecha"
                   tamano={16}
-                  className="text-[var(--tinta-suave)]"
+                  className="text-[var(--ink-muted)]"
                 />
               </div>
             </Link>
@@ -103,7 +103,7 @@ export function Movimientos() {
 
       {pagina < paginas && (
         <button
-          className="boton mt-4 w-full"
+          className="btn btn-md btn-outline mt-4 w-full"
           onClick={() => void cargar(pagina + 1, true)}
           disabled={cargando}
         >
@@ -111,7 +111,7 @@ export function Movimientos() {
         </button>
       )}
 
-      <p className="mt-6 text-xs text-[var(--tinta-suave)]">
+      <p className="mt-6 text-xs text-[var(--ink-muted)]">
         Para corregir algo, se anula con motivo y se registra de nuevo. Nada se borra.
       </p>
     </div>

@@ -42,7 +42,7 @@ export function BilleteraTabs({
               <button
                 type="button"
                 onClick={onAbrirGasto}
-                className="boton flex items-center justify-center gap-2 text-sm"
+                className="btn btn-md btn-outline"
               >
                 <Icono nombre="gasto" tamano={16} className="text-[var(--destructive)]" />
                 Gasto
@@ -50,7 +50,7 @@ export function BilleteraTabs({
               <button
                 type="button"
                 onClick={onAbrirIngreso}
-                className="boton flex items-center justify-center gap-2 text-sm"
+                className="btn btn-md btn-outline"
               >
                 <Icono nombre="mas" tamano={16} className="text-[var(--positive)]" />
                 Ingreso
@@ -58,7 +58,7 @@ export function BilleteraTabs({
               <button
                 type="button"
                 onClick={() => onMoverPlata('bolsillo', 'ahorro')}
-                className="boton col-span-2 flex items-center justify-center gap-2 text-sm"
+                className="btn btn-md btn-outline col-span-2"
               >
                 <Icono nombre="billetera" tamano={16} />
                 Ahorrar
@@ -66,7 +66,7 @@ export function BilleteraTabs({
             </section>
 
             <section className="mt-6">
-              <h2 className="titulo text-xl">Composición del mes</h2>
+              <h2 className="text-h3">Composición del mes</h2>
               <ChipSelector<'gastos' | 'ingresos'>
                 items={[
                   { value: 'gastos', label: 'Gastos' },
@@ -91,11 +91,11 @@ export function BilleteraTabs({
         return (
           <section className="mt-5">
             <div className="fila mb-2">
-              <h2 className="titulo text-xl">Gastos del mes</h2>
+              <h2 className="text-h3">Gastos del mes</h2>
               <button
                 type="button"
                 onClick={onAbrirGasto}
-                className="boton-sm flex items-center gap-1 px-2"
+                className="btn btn-sm btn-outline"
               >
                 <Icono nombre="mas" tamano={14} />
                 Nuevo
@@ -104,7 +104,7 @@ export function BilleteraTabs({
             {composicion.length === 0 ? (
               <p className="vacio">Sin gastos personales este mes.</p>
             ) : (
-              <ul className="border-y border-[var(--linea)]">
+              <ul className="border-y border-[var(--border)]">
                 {composicion.map((c) => (
                   <li key={c.categoria} className="fila-libro flex items-center justify-between gap-3 py-3">
                     <div className="min-w-0">
@@ -124,11 +124,11 @@ export function BilleteraTabs({
         return (
           <section className="mt-5">
             <div className="fila mb-2">
-              <h2 className="titulo text-xl">Ingresos del mes</h2>
+              <h2 className="text-h3">Ingresos del mes</h2>
               <button
                 type="button"
                 onClick={onAbrirIngreso}
-                className="boton-sm flex items-center gap-1 px-2"
+                className="btn btn-sm btn-outline"
               >
                 <Icono nombre="mas" tamano={14} />
                 Nuevo
@@ -137,7 +137,7 @@ export function BilleteraTabs({
             {composicion.length === 0 ? (
               <p className="vacio">Sin ingresos personales este mes.</p>
             ) : (
-              <ul className="border-y border-[var(--linea)]">
+              <ul className="border-y border-[var(--border)]">
                 {composicion.map((c) => (
                   <li key={c.categoria} className="fila-libro flex items-center justify-between gap-3 py-3">
                     <div className="min-w-0">
@@ -157,7 +157,7 @@ export function BilleteraTabs({
         return (
           <section className="mt-5">
             <div className="fila mb-2">
-              <h2 className="titulo text-xl">Movimientos</h2>
+              <h2 className="text-h3">Movimientos</h2>
               <Link
                 to="/movimientos"
                 className="inline-flex min-h-11 items-center px-2 text-sm font-semibold underline underline-offset-4"
@@ -168,7 +168,7 @@ export function BilleteraTabs({
             {datos.movimientos.length === 0 ? (
               <p className="vacio">Todavía no hay movimientos en esta billetera.</p>
             ) : (
-              <ul className="border-y border-[var(--linea)]">
+              <ul className="border-y border-[var(--border)]">
                 {datos.movimientos.map((m) => (
                   <li
                     key={`${m.tipo}-${m.origen_id}`}

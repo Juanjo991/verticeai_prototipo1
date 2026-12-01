@@ -105,18 +105,18 @@ export function Ajuste() {
 
         <div className="mt-10">
           <p className="etiqueta">{tipoActual.etiqueta}</p>
-          <h1 className="titulo mt-2 text-[3rem]">{gramos(gramosNumero)}</h1>
-          <p className="mt-2 text-[var(--tinta-suave)]">
+          <h1 className="num font-bold mt-2 text-[3rem]">{gramos(gramosNumero)}</h1>
+          <p className="mt-2 text-[var(--ink-muted)]">
             {motivo || 'Sin motivo'}
           </p>
         </div>
 
-        <div className="tarjeta mt-6 p-4">
+        <div className="card mt-6 p-4">
           <div className="fila">
             <span className="etiqueta">Valor al costo</span>
             <span className="num">{clp(resultado.costo_total_clp)}</span>
           </div>
-          <p className="mt-2 text-xs text-[var(--tinta-suave)]">
+          <p className="mt-2 text-xs text-[var(--ink-muted)]">
             {tipo === 'faltante'
               ? 'La salida baja el stock y no resta la ganancia.'
               : 'La entrada vuelve al stock.'}
@@ -149,8 +149,8 @@ export function Ajuste() {
         <p className="etiqueta">Negocio</p>
       </header>
 
-      <h1 className="titulo mt-6 text-3xl">Ajuste de stock</h1>
-      <p className="mt-2 max-w-[34ch] text-sm text-[var(--tinta-suave)]">
+      <h1 className="text-h2 mt-6">Ajuste de stock</h1>
+      <p className="mt-2 max-w-[34ch] text-sm text-[var(--ink-muted)]">
         Cuando el conteo no coincide, ajusta hacia arriba o abajo y deja el
         motivo.
       </p>
@@ -171,7 +171,7 @@ export function Ajuste() {
           </button>
         ))}
       </div>
-      <p className="mt-2 text-xs text-[var(--tinta-suave)]">
+      <p className="mt-2 text-xs text-[var(--ink-muted)]">
         {tipoActual.ayuda}
       </p>
 
@@ -231,7 +231,7 @@ export function Ajuste() {
         </p>
       )}
 
-      <div className="sticky bottom-0 mt-6 border-t border-[var(--linea)] bg-[var(--paper)] py-3">
+      <div className="sticky bottom-0 mt-6 border-t border-[var(--border)] bg-[var(--surface-raised)] py-3">
         <button
           className="btn btn-primary btn-lg w-full"
           onClick={() => void guardar()}
@@ -239,7 +239,7 @@ export function Ajuste() {
         >
           {guardando ? 'Guardando…' : 'Guardar ajuste'}
         </button>
-        <p className="mt-1 text-center text-xs text-[var(--tinta-suave)]">
+        <p className="mt-1 text-center text-xs text-[var(--ink-muted)]">
           El ajuste no suma ingreso ni cambia la ganancia.
         </p>
       </div>

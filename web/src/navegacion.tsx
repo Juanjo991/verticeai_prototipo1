@@ -29,7 +29,7 @@ export function useVolver() {
 
 export function BotonVolver({
   etiqueta,
-  className = 'boton flex items-center gap-2 px-3',
+  className = 'btn btn-md btn-outline',
 }: { etiqueta?: string; className?: string }) {
   const { etiqueta: etiquetaOrigen, irAtras } = useVolver()
   const texto = etiqueta ?? etiquetaOrigen

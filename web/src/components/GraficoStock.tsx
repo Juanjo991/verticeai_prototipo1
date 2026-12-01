@@ -19,13 +19,13 @@ export function GraficoStock({ serie }: { serie: SerieStock[] }) {
 
   return (
     <div>
-      <div className="flex items-center gap-4 text-xs text-[var(--tinta-suave)]">
+      <div className="flex items-center gap-4 text-xs text-[var(--ink-muted)]">
         <span className="flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-sm bg-[var(--tabaco)]" />
+          <span className="inline-block h-2 w-2 rounded-sm bg-[var(--action-secondary)]" />
           Gramos
         </span>
         <span className="flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-sm bg-[var(--oxido)]" />
+          <span className="inline-block h-2 w-2 rounded-sm bg-[var(--destructive)]" />
           Costo ($)
         </span>
       </div>
@@ -54,7 +54,7 @@ export function GraficoStock({ serie }: { serie: SerieStock[] }) {
                   width={barra}
                   height={altoGramos}
                   rx="1"
-                  fill="var(--tabaco)"
+                  fill="var(--action-secondary)"
                   opacity="0.9"
                 />
                 <rect
@@ -63,7 +63,7 @@ export function GraficoStock({ serie }: { serie: SerieStock[] }) {
                   width={barra}
                   height={altoCosto}
                   rx="1"
-                  fill="var(--oxido)"
+                  fill="var(--destructive)"
                   opacity="0.75"
                 />
               </g>
@@ -73,7 +73,7 @@ export function GraficoStock({ serie }: { serie: SerieStock[] }) {
       ) : (
         <p className="vacio mt-3 text-sm">Sin datos de stock en estos meses.</p>
       )}
-      <div className="mt-1 grid text-[0.62rem] text-[var(--tinta-suave)]"
+      <div className="mt-1 grid text-[0.62rem] text-[var(--ink-muted)]"
            style={{ gridTemplateColumns: `repeat(${serie.length}, 1fr)` }}>
         {serie.map((s) => (
           <span key={s.periodo} className="text-center">

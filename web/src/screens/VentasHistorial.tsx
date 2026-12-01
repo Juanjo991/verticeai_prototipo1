@@ -78,7 +78,7 @@ export function VentasHistorial() {
     <div className="aparece pb-10">
       <header className="fila">
         <BotonVolver etiqueta="Negocio" />
-        <h1 className="titulo flex-1 text-center">Historial de ventas</h1>
+        <h1 className="text-h2 flex-1 text-center">Historial de ventas</h1>
         <div className="w-10" />
       </header>
 
@@ -100,7 +100,7 @@ export function VentasHistorial() {
         <div className="metrica">
           <p className="etiqueta">Ventas</p>
           <p className="num mt-1 text-lg">{clp(totalVentas)}</p>
-          <p className="mt-0.5 text-[0.68rem] text-[var(--tinta-suave)]">
+          <p className="mt-0.5 text-[0.68rem] text-[var(--ink-muted)]">
             {ventas.length} movimientos
           </p>
         </div>
@@ -112,7 +112,7 @@ export function VentasHistorial() {
         </div>
         <div className="metrica">
           <p className="etiqueta">Pendiente</p>
-          <p className="num mt-1 text-lg text-[var(--oxido)]">
+          <p className="num mt-1 text-lg text-[var(--destructive)]">
             {clp(totalPendiente)}
           </p>
         </div>
@@ -125,7 +125,7 @@ export function VentasHistorial() {
             : 'No hay ventas confirmadas en los últimos 6 meses.'}
         </p>
       ) : (
-        <ul className="mt-4 border-y border-[var(--linea)]">
+        <ul className="mt-4 border-y border-[var(--border)]">
           {ventas.map((v) => (
             <li key={v.id}>
               <Link
@@ -137,14 +137,14 @@ export function VentasHistorial() {
                     Venta #{v.numero_mes ?? v.id} · {fechaCorta(v.fecha)}
                     {v.alias && ` · ${v.alias}`}
                   </p>
-                  <p className="text-xs text-[var(--tinta-suave)]">
+                  <p className="text-xs text-[var(--ink-muted)]">
                     {gramos(v.gramos)} · {formaPagoTexto(v.forma_pago)}
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
                   <p className="num text-sm">{clp(v.monto_clp)}</p>
                   {v.saldo > 0 && (
-                    <p className="text-xs text-[var(--oxido)]">
+                    <p className="text-xs text-[var(--destructive)]">
                       debe {clp(v.saldo)}
                     </p>
                   )}

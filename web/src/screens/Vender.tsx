@@ -242,12 +242,12 @@ export function Vender() {
     return (
       <div className="py-10">
         <p className="aviso">{errorInicio}</p>
-        <button className="boton mt-4" onClick={() => window.location.reload()}>
+        <button className="btn btn-md btn-outline mt-4" onClick={() => window.location.reload()}>
           Reintentar
         </button>
         <button
           type="button"
-          className="boton mt-2 w-full"
+          className="btn btn-md btn-outline mt-2 w-full"
           onClick={volver.irAtras}
         >
           {volver.etiqueta}
@@ -266,12 +266,12 @@ export function Vender() {
 
         <div className="mt-10">
           <p className="etiqueta">Falta la apertura</p>
-          <h1 className="titulo mt-2 text-3xl">Primero el stock y su costo.</h1>
-          <p className="mt-3 text-sm text-[var(--tinta-suave)]">
+          <h1 className="text-h2 mt-2">Primero el stock y su costo.</h1>
+          <p className="mt-3 text-sm text-[var(--ink-muted)]">
             Para vender necesito saber cuántos gramos tienes y cuánto pagaste
             por ellos. Sin eso, el margen de la venta no es confiable.
           </p>
-          <p className="mt-2 text-sm text-[var(--tinta-suave)]">
+          <p className="mt-2 text-sm text-[var(--ink-muted)]">
             Si no tienes stock, deja los dos en 0. Si no lo sabes, déjalo
             pendiente y vuelve cuando lo sepas.
           </p>
@@ -303,13 +303,13 @@ export function Vender() {
 
         <div className="mt-10">
           <p className="etiqueta">Venta {resultado.numero_mes} del mes</p>
-          <h1 className="titulo mt-2 text-[3rem]">{clp(resultado.monto_clp)}</h1>
-          <p className="mt-2 text-[var(--tinta-suave)]">
+          <h1 className="num font-bold mt-2 text-[3rem]">{clp(resultado.monto_clp)}</h1>
+          <p className="mt-2 text-[var(--ink-muted)]">
             {gramos(resultado.gramos)} · {alias} · {fechaCorta(fecha)}
           </p>
         </div>
 
-        <div className="tarjeta mt-6 p-4">
+        <div className="card mt-6 p-4">
           <div className="fila">
             <span className="etiqueta">Costo</span>
             <span className="num">{clp(resultado.costo_total_clp)}</span>
@@ -357,7 +357,7 @@ export function Vender() {
         <p className="etiqueta">Negocio · Venta rápida</p>
       </header>
 
-      <h1 className="titulo mt-6 text-3xl">¿Cuánto vendiste?</h1>
+      <h1 className="text-h2 mt-6">¿Cuánto vendiste?</h1>
 
       <ChipSelector
         items={[
@@ -434,7 +434,7 @@ export function Vender() {
       />
       {calculo && (
         <div className="mt-2 flex items-center justify-between gap-2 text-sm">
-          <span className="text-[var(--tinta-suave)]">
+          <span className="text-[var(--ink-muted)]">
             Referencia: {clp(calculo.monto_clp)}
           </span>
           {montoManual && (
@@ -507,11 +507,11 @@ export function Vender() {
       />
 
       <section className="mt-6">
-        <h2 className="titulo text-xl">Ventas recientes</h2>
+        <h2 className="text-h3">Ventas recientes</h2>
         <VentasRecientes />
       </section>
 
-      <div className="mt-6 border-t border-[var(--linea)] pb-2 pt-3">
+      <div className="mt-6 border-t border-[var(--border)] pb-2 pt-3">
         {error && (
           <p className="aviso mb-3 text-sm" role="alert">
             {error}
@@ -526,7 +526,7 @@ export function Vender() {
             ? 'Guardando…'
             : `${pago === 'fiado' ? 'Guardar fiado' : 'Guardar venta'} · ${clp(Number(montoTexto))}`}
         </button>
-        <p className="mt-1 text-center text-xs text-[var(--tinta-suave)]">
+        <p className="mt-1 text-center text-xs text-[var(--ink-muted)]">
           {gramos(gramosNumero || 0)} · {alias} ·{' '}
           {PAGOS.find((p) => p.valor === pago)?.etiqueta ?? pago}
         </p>
@@ -557,20 +557,20 @@ function VentasRecientes() {
   }
 
   return (
-    <ul className="border-y border-[var(--linea)] mt-3">
+    <ul className="border-y border-[var(--border)] mt-3">
       {items.map((v) => (
         <li key={v.id} className="fila-libro flex items-center justify-between gap-3 py-3">
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">
               {v.alias || 'Anónimo'}
             </p>
-            <p className="text-xs text-[var(--tinta-suave)]">
+            <p className="text-xs text-[var(--ink-muted)]">
               {gramos(v.gramos)} · {fechaCorta(v.fecha)} · {v.numero_mes ? `Vta ${v.numero_mes}` : ''}
             </p>
           </div>
           <div className="shrink-0 text-right">
             <p className="num text-sm">{clp(v.monto_clp)}</p>
-            <p className="text-xs text-[var(--tinta-suave)]">
+            <p className="text-xs text-[var(--ink-muted)]">
               {v.forma_pago === 'fiado' ? 'Fiado' : v.forma_pago === 'transferencia' ? 'Transferencia' : 'Efectivo'}
             </p>
           </div>

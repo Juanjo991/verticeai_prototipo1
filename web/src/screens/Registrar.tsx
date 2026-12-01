@@ -7,28 +7,28 @@ const ACCIONES = [
     icono: 'compra' as const,
     titulo: 'Comprar stock',
     detalle: 'Entra stock y sale plata.',
-    color: 'var(--tabaco)',
+    color: 'var(--action-secondary)',
   },
   {
     ruta: '/gasto',
     icono: 'gasto' as const,
     titulo: 'Gasto',
     detalle: 'Transporte, packaging u otro.',
-    color: 'var(--oxido)',
+    color: 'var(--destructive)',
   },
   {
     ruta: '/ajuste',
     icono: 'ajuste' as const,
     titulo: 'Ajuste de stock',
     detalle: 'Subió o bajó el stock.',
-    color: 'var(--tinta)',
+    color: 'var(--ink)',
   },
   {
     ruta: '/pedidos',
     icono: 'pedido' as const,
     titulo: 'Pedidos',
     detalle: 'Lo que te encargaron.',
-    color: 'var(--verde)',
+    color: 'var(--signal)',
   },
 ]
 
@@ -36,14 +36,14 @@ export function Registrar() {
   return (
     <div className="aparece pb-10">
       <header className="fila">
-        <Link to="/" className="boton px-3">
+        <Link to="/" className="btn btn-md btn-outline">
           Inicio
         </Link>
         <p className="etiqueta">Negocio</p>
       </header>
 
-      <h1 className="titulo mt-6 text-3xl">¿Qué quieres registrar?</h1>
-      <p className="mt-2 max-w-[32ch] text-sm text-[var(--tinta-suave)]">
+      <h1 className="text-h2 mt-6">¿Qué quieres registrar?</h1>
+      <p className="mt-2 max-w-[32ch] text-sm text-[var(--ink-muted)]">
         Todo lo del negocio, en un solo lugar.
       </p>
 
@@ -52,16 +52,16 @@ export function Registrar() {
           <Link
             key={accion.ruta}
             to={accion.ruta}
-            className="tarjeta block p-4 transition active:translate-y-px"
+            className="card block p-4 transition active:translate-y-px"
           >
             <span
-              className="grid h-10 w-10 place-items-center rounded-full text-[var(--paper)]"
+              className="grid h-10 w-10 place-items-center rounded-full text-[var(--surface-raised)]"
               style={{ background: accion.color }}
             >
               <Icono nombre={accion.icono} tamano={21} />
             </span>
-            <p className="titulo mt-4 text-lg leading-tight">{accion.titulo}</p>
-            <p className="mt-1 text-xs text-[var(--tinta-suave)]">
+            <p className="text-h3 mt-4">{accion.titulo}</p>
+            <p className="mt-1 text-xs text-[var(--ink-muted)]">
               {accion.detalle}
             </p>
           </Link>

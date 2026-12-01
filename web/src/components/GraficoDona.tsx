@@ -2,12 +2,12 @@ import type { CategoriaMonto } from '../types'
 import { clp, clpCorto } from '../formato'
 
 const COLORES = [
-  'var(--tabaco)',
-  'var(--verde)',
-  'var(--oxido)',
-  'var(--sello)',
-  'var(--ocre)',
-  'var(--tinta-suave)',
+  'var(--action-secondary)',
+  'var(--signal)',
+  'var(--destructive)',
+  'var(--accent-neutral)',
+  'var(--pending)',
+  'var(--ink-muted)',
 ]
 
 function nombre(categoria: string): string {
@@ -41,14 +41,14 @@ export function GraficoDona({
   return (
     <div className="mt-3 flex items-center gap-4">
       <div
-        className="dona shrink-0"
+        className="donut shrink-0"
         style={{ background: `conic-gradient(${paradas})` }}
         role="img"
         aria-label={`Composición: ${datos
           .map((d) => `${nombre(d.categoria)} ${clp(d.monto_clp)}`)
           .join(', ')}`}
       >
-        <div className="dona-centro">
+        <div className="donut-center">
           <span className="num text-xs">{clpCorto(total)}</span>
         </div>
       </div>
@@ -67,7 +67,7 @@ export function GraficoDona({
                 />
                 <span className="truncate">{nombre(d.categoria)}</span>
               </span>
-              <span className="num shrink-0 text-[var(--tinta-suave)]">
+              <span className="num shrink-0 text-[var(--ink-muted)]">
                 {pct}%
               </span>
             </li>

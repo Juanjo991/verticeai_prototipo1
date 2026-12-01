@@ -122,15 +122,15 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
     <div className="aparece pb-10">
       <header>
         <p className="etiqueta">Vértice</p>
-        <h1 className="titulo mt-1 text-3xl">Ajustes</h1>
-        <p className="mt-2 text-sm text-[var(--tinta-suave)]">
+        <h1 className="text-h2 mt-1">Ajustes</h1>
+        <p className="mt-2 text-sm text-[var(--ink-muted)]">
           Preferencias de este teléfono y datos de la apertura del negocio.
         </p>
       </header>
 
       <section className="mt-6">
-        <h2 className="titulo text-xl">Apariencia</h2>
-        <p className="mt-2 text-sm text-[var(--tinta-suave)]">
+        <h2 className="text-h3">Apariencia</h2>
+        <p className="mt-2 text-sm text-[var(--ink-muted)]">
           Claro u oscuro. Se guarda en este teléfono.
         </p>
         <ChipSelector<'claro' | 'oscuro'>
@@ -143,9 +143,9 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
         />
       </section>
 
-      <section className="mt-6 border-t border-[var(--linea)] pt-4">
-        <h2 className="titulo text-xl">Inventario</h2>
-        <p className="mt-2 text-sm text-[var(--tinta-suave)]">
+      <section className="mt-6 border-t border-[var(--border)] pt-4">
+        <h2 className="text-h3">Inventario</h2>
+        <p className="mt-2 text-sm text-[var(--ink-muted)]">
           Elige cómo se muestra el valor del inventario en el Home. La página
           del Negocio muestra las dos valorizaciones.
         </p>
@@ -159,9 +159,9 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
         />
       </section>
 
-      <section className="mt-6 border-t border-[var(--linea)] pt-4">
-        <h2 className="titulo text-xl">Precios y stock</h2>
-        <p className="mt-2 text-sm text-[var(--tinta-suave)]">
+      <section className="mt-6 border-t border-[var(--border)] pt-4">
+        <h2 className="text-h3">Precios y stock</h2>
+        <p className="mt-2 text-sm text-[var(--ink-muted)]">
           La referencia para vender y el aviso para volver a comprar.
         </p>
 
@@ -199,7 +199,7 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
                 limpiarMensajes()
               }}
             />
-            <p className="mt-1 text-xs text-[var(--tinta-suave)]">
+            <p className="mt-1 text-xs text-[var(--ink-muted)]">
               Es la referencia de las próximas ventas y de la valorización del
               stock. No cambia las ventas ya guardadas; en Vender puedes cobrar
               otro monto.
@@ -221,7 +221,7 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
               }}
               placeholder="0"
             />
-            <p className="mt-1 text-xs text-[var(--tinta-suave)]">
+            <p className="mt-1 text-xs text-[var(--ink-muted)]">
               Si el stock queda en este número o menos, el Home avisa que toca
               comprar. 0 significa sin aviso.
             </p>
@@ -232,7 +232,7 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
               </p>
             )}
             {ok && (
-              <p className="mt-3 text-sm font-semibold text-[var(--verde)]" role="status">
+              <p className="mt-3 text-sm font-semibold text-[var(--signal)]" role="status">
                 {ok}
               </p>
             )}
@@ -249,9 +249,9 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
         )}
       </section>
 
-      <section className="mt-6 border-t border-[var(--linea)] pt-4">
-        <h2 className="titulo text-xl">El negocio</h2>
-        <p className="mt-2 text-sm text-[var(--tinta-suave)]">
+      <section className="mt-6 border-t border-[var(--border)] pt-4">
+        <h2 className="text-h3">El negocio</h2>
+        <p className="mt-2 text-sm text-[var(--ink-muted)]">
           Los datos con los que Vértice calcula el stock y el margen.
         </p>
         <Link
@@ -263,8 +263,8 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
         </Link>
       </section>
 
-      <section className="mt-6 border-t border-[var(--linea)] pt-4">
-        <h2 className="titulo text-xl">Sesión</h2>
+      <section className="mt-6 border-t border-[var(--border)] pt-4">
+        <h2 className="text-h3">Sesión</h2>
         <button
           type="button"
           className="fila-libro mt-2 flex w-full items-center justify-between py-3 text-left text-sm"

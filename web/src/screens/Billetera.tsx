@@ -47,11 +47,11 @@ function Metrica({
       <p className="etiqueta text-[0.66rem]">{etiqueta}</p>
       <p className="num mt-1 text-lg leading-tight">{valor}</p>
       {detalle && (
-        <p className="mt-0.5 text-[0.68rem] text-[var(--tinta-suave)]">
+        <p className="mt-0.5 text-[0.68rem] text-[var(--ink-muted)]">
           {detalle}
         </p>
       )}
-      {accionable && <Icono nombre="flecha" tamano={14} className="mt-2 text-[var(--tinta-suave)]" />}
+      {accionable && <Icono nombre="flecha" tamano={14} className="mt-2 text-[var(--ink-muted)]" />}
     </div>
   )
 }
@@ -193,7 +193,7 @@ export function Billetera() {
   return (
     <div className="aparece pb-10">
       <header className="fila">
-        <Link to="/" className="boton flex items-center gap-2 px-3">
+        <Link to="/" className="btn btn-md btn-outline">
           <Icono nombre="atras" tamano={18} />
           Inicio
         </Link>
@@ -203,14 +203,14 @@ export function Billetera() {
         <p className="etiqueta">
           {datos.cuenta === 'empresa' ? 'Caja del negocio' : 'Saldo'}
         </p>
-        <h1 className="titulo mt-1 text-3xl">{datos.nombre}</h1>
+        <h1 className="text-h2 mt-1">{datos.nombre}</h1>
         <p className="num mt-2 text-[2.4rem] leading-none">
           {clp(datos.saldo_clp)}
         </p>
         {datos.cuenta !== 'empresa' && (
           <p
             className={`mt-2 text-sm ${
-              neto < 0 ? 'text-[var(--oxido)]' : 'text-[var(--tinta-suave)]'
+              neto < 0 ? 'text-[var(--destructive)]' : 'text-[var(--ink-muted)]'
             }`}
           >
             {neto === 0
@@ -235,7 +235,7 @@ export function Billetera() {
           <GraficoBarras serie={datos.serie} />
         )}
         {datos.cuenta === 'empresa' && actual && (
-          <p className="mt-2 text-xs text-[var(--tinta-suave)]">
+          <p className="mt-2 text-xs text-[var(--ink-muted)]">
             {mesCorto(actual.periodo)}:{' '}
             <span className="num">{clp(actual.monto)}</span> vendidos ·{' '}
             <span className="num">{clp(actual.ganancia)}</span> de ganancia ·{' '}
@@ -247,7 +247,7 @@ export function Billetera() {
       {datos.cuenta === 'empresa' && empresa && (
         <>
           <section className="mt-5">
-            <h2 className="titulo text-xl">Operar</h2>
+            <h2 className="text-h3">Operar</h2>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <Link
                 to="/comprar"
@@ -290,7 +290,7 @@ export function Billetera() {
           </section>
 
           <section className="mt-6">
-            <h2 className="titulo text-xl">Este mes</h2>
+            <h2 className="text-h3">Este mes</h2>
             <div className="metrica-grid mt-3">
               <Metrica
                 etiqueta="Ventas"
@@ -321,7 +321,7 @@ export function Billetera() {
 
           {caja && (
             <section className="mt-5">
-              <h2 className="titulo text-xl">Flujo del mes</h2>
+              <h2 className="text-h3">Flujo del mes</h2>
               <div className="flujo mt-2">
                 <div>
                   <p className="etiqueta text-[0.62rem]">Entró</p>
@@ -340,7 +340,7 @@ export function Billetera() {
                   <p className="num mt-1 text-[0.78rem]">{clp(caja.caja)}</p>
                 </div>
               </div>
-              <p className="mt-1 text-xs text-[var(--tinta-suave)]">
+              <p className="mt-1 text-xs text-[var(--ink-muted)]">
                 Movimiento de la billetera, no el saldo.
               </p>
             </section>
@@ -352,17 +352,22 @@ export function Billetera() {
                 <p className="etiqueta">Stock</p>
                 <p className="num text-lg">{gramos(stockGramos)}</p>
               </div>
-              <p className="mt-1 text-xs text-[var(--tinta-suave)]">
+              <p className="mt-1 text-xs text-[var(--ink-muted)]">
                 {textoDiasStock(empresa.dias_stock)}
               </p>
               {stockMinimo > 0 ? (
                 <>
-                  <div
-                    className={`barra mt-3 ${bajoMinimo ? 'barra-baja' : ''}`}
-                  >
-                    <span style={{ width: `${porcentajeStock}%` }} />
+                  <div className="progress-bar mt-3">
+                    <span
+                      className={`progress-fill ${
+                        bajoMinimo
+                          ? 'progress-fill-danger'
+                          : 'progress-fill-primary'
+                      }`}
+                      style={{ width: `${porcentajeStock}%` }}
+                    />
                     <i
-                      className="barra-marca"
+                      className="progress-mark"
                       style={{ left: `${porcentajeMinimo}%` }}
                       aria-hidden="true"
                     />
@@ -370,8 +375,8 @@ export function Billetera() {
                   <p
                     className={`mt-1 text-xs ${
                       bajoMinimo
-                        ? 'text-[var(--oxido)]'
-                        : 'text-[var(--tinta-suave)]'
+                        ? 'text-[var(--destructive)]'
+                        : 'text-[var(--ink-muted)]'
                     }`}
                   >
                     {bajoMinimo ? 'Bajo el mínimo' : 'Sobre el mínimo'} de{' '}
@@ -379,7 +384,7 @@ export function Billetera() {
                   </p>
                 </>
               ) : (
-                <p className="mt-1 text-xs text-[var(--tinta-suave)]">
+                <p className="mt-1 text-xs text-[var(--ink-muted)]">
                   Sin mínimo configurado.
                 </p>
               )}
@@ -409,14 +414,14 @@ export function Billetera() {
                 <p className="num mt-1 text-lg">
                   {clp(empresa.por_cobrar_clp)}
                 </p>
-                <p className="mt-1 text-xs text-[var(--tinta-suave)]">
+                <p className="mt-1 text-xs text-[var(--ink-muted)]">
                   {empresa.clientes_con_deuda}{' '}
                   {empresa.clientes_con_deuda === 1
                     ? 'cliente'
                     : 'clientes'}
                 </p>
                 {(empresa.por_cobrar_pedidos_clp ?? 0) > 0 && (
-                  <p className="mt-1 text-xs text-[var(--tinta-suave)]">
+                  <p className="mt-1 text-xs text-[var(--ink-muted)]">
                     De pedidos {clp(empresa.por_cobrar_pedidos_clp)}
                   </p>
                 )}
@@ -430,11 +435,11 @@ export function Billetera() {
                 <p className="num mt-1 text-lg">
                   {empresa.pedidos_pendientes}
                 </p>
-                <p className="mt-1 text-xs text-[var(--tinta-suave)]">
+                <p className="mt-1 text-xs text-[var(--ink-muted)]">
                   {clp(empresa.pedidos_pendientes_clp ?? 0)} por entregar
                 </p>
                 {(empresa.pedidos_hoy ?? 0) > 0 && (
-                  <p className="mt-1 text-xs font-semibold text-[var(--ocre)]">
+                  <p className="mt-1 text-xs font-semibold text-[var(--pending)]">
                     {empresa.pedidos_hoy} para hoy
                   </p>
                 )}
@@ -444,7 +449,7 @@ export function Billetera() {
 
           {gastos.length > 0 && (
             <section className="mt-6">
-              <h2 className="titulo text-xl">Gastos del mes</h2>
+              <h2 className="text-h3">Gastos del mes</h2>
               <div className="mt-2">
                 {gastos.map((g) => (
                   <div key={g.categoria} className="fila-libro py-3">
@@ -454,14 +459,14 @@ export function Billetera() {
                       </span>
                       <span className="num text-sm">{clp(g.monto_clp)}</span>
                     </div>
-                    <div className="barra mt-1">
+                    <div className="progress-bar mt-1">
                       <span
+                        className="progress-fill progress-fill-danger"
                         style={{
                           width: `${Math.max(
                             4,
                             Math.round((100 * g.monto_clp) / maxGasto),
                           )}%`,
-                          background: 'var(--oxido)',
                         }}
                       />
                     </div>
@@ -506,7 +511,7 @@ export function Billetera() {
       {datos.cuenta === 'ahorro' && datos.movimientos.length > 0 && (
         <section className="mt-6">
           <div className="fila mb-2">
-            <h2 className="titulo text-xl">Historial</h2>
+            <h2 className="text-h3">Historial</h2>
             <Link
               to="/movimientos"
               className="inline-flex min-h-11 items-center px-2 text-sm font-semibold underline underline-offset-4"
@@ -514,7 +519,7 @@ export function Billetera() {
               Ver todo
             </Link>
           </div>
-          <ul className="border-y border-[var(--linea)]">
+          <ul className="border-y border-[var(--border)]">
             {datos.movimientos.slice(0, 6).map((m) => (
               <li
                 key={`${m.tipo}-${m.origen_id}`}
@@ -522,7 +527,7 @@ export function Billetera() {
               >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold">{m.detalle}</p>
-                  <p className="text-xs text-[var(--tinta-suave)]">
+                  <p className="text-xs text-[var(--ink-muted)]">
                     {fechaCorta(m.fecha)}
                   </p>
                 </div>
@@ -542,7 +547,7 @@ export function Billetera() {
       {datos.cuenta === 'bolsillo' && (
         <section className="mt-6">
           <div className="fila mb-2">
-            <h2 className="titulo text-xl">Movimientos</h2>
+            <h2 className="text-h3">Movimientos</h2>
             <Link
               to="/movimientos"
               className="inline-flex min-h-11 items-center px-2 text-sm font-semibold underline underline-offset-4"
@@ -553,7 +558,7 @@ export function Billetera() {
           {datos.movimientos.length === 0 ? (
             <p className="vacio">Todavía no hay movimientos en esta billetera.</p>
           ) : (
-            <ul className="border-y border-[var(--linea)]">
+            <ul className="border-y border-[var(--border)]">
               {datos.movimientos.slice(0, 4).map((m) => (
                 <li
                   key={`${m.tipo}-${m.origen_id}`}
@@ -561,13 +566,13 @@ export function Billetera() {
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold">{m.detalle}</p>
-                    <p className="text-xs text-[var(--tinta-suave)]">
+                    <p className="text-xs text-[var(--ink-muted)]">
                       {fechaCorta(m.fecha)}
                     </p>
                   </div>
                   <p
                     className={`num shrink-0 text-sm ${
-                      m.signo > 0 ? 'text-[var(--verde)]' : 'text-[var(--oxido)]'
+                      m.signo > 0 ? 'text-[var(--signal)]' : 'text-[var(--destructive)]'
                     }`}
                   >
                     {m.signo > 0 ? '+' : '−'}{clp(m.monto_clp)}

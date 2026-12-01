@@ -105,7 +105,7 @@ export function OnboardingApertura({ onCompletar }: OnboardingAperturaProps) {
             <div className="mt-4">
               <Icono nombre="billetera" tamano={64} className="mx-auto text-[var(--signal)]" />
             </div>
-            <h2 className="titulo text-2xl">Bienvenido a Vértice</h2>
+            <h2 className="text-h2">Bienvenido a Vértice</h2>
             <p className="text-[var(--ink-muted)] max-w-prose mx-auto">
               Vamos a cargar la primera carga de datos con la que vas a empezar a trabajar.
               Solo 4 pasos rápidos.
@@ -124,7 +124,7 @@ export function OnboardingApertura({ onCompletar }: OnboardingAperturaProps) {
       case 'bolsillo':
         return (
           <div className="space-y-rhythm max-w-prose mx-auto">
-            <h2 className="titulo text-2xl text-center">¿Cuánto tienes en tu bolsillo?</h2>
+            <h2 className="text-h2 text-center">¿Cuánto tienes en tu bolsillo?</h2>
             <p className="text-[var(--ink-muted)] text-center">
               Esto es tu plat: efectivo, tarjetas, billeteras digitales. Es el dinero que utilizas a diario.
             </p>
@@ -150,7 +150,7 @@ export function OnboardingApertura({ onCompletar }: OnboardingAperturaProps) {
       case 'ahorro':
         return (
           <div className="space-y-rhythm max-w-prose mx-auto">
-            <h2 className="titulo text-2xl text-center">¿Cuánto tienes en el ahorro?</h2>
+            <h2 className="text-h2 text-center">¿Cuánto tienes en el ahorro?</h2>
             <p className="text-[var(--ink-muted)] text-center">
               La plata que tienes guardada, quieta, para imprevistos o metas.
             </p>
@@ -176,7 +176,7 @@ export function OnboardingApertura({ onCompletar }: OnboardingAperturaProps) {
       case 'stock':
         return (
           <div className="space-y-rhythm max-w-prose mx-auto">
-            <h2 className="titulo text-2xl text-center">Stock y su costo</h2>
+            <h2 className="text-h2 text-center">Stock y su costo</h2>
             <p className="text-[var(--ink-muted)] text-center">
               <strong>Advertencia: para poder vender necesitas este dato.</strong> Gramos que tienes y lo que pagaste por ellos (no el precio de venta).
             </p>
@@ -220,7 +220,7 @@ export function OnboardingApertura({ onCompletar }: OnboardingAperturaProps) {
         const completa = bolsilloVal !== null && ahorroVal !== null && stockVal !== null && costoVal !== null
         return (
           <div className="space-y-rhythm max-w-prose mx-auto">
-            <h2 className="titulo text-2xl text-center">Resumen de la apertura</h2>
+            <h2 className="text-h2 text-center">Resumen de la apertura</h2>
             <dl className="space-y-2 text-sm">
               <div className="fila">
                 <dt>Bolsillo</dt>
@@ -275,7 +275,7 @@ export function OnboardingApertura({ onCompletar }: OnboardingAperturaProps) {
         )}
       </main>
 
-      <footer className="sticky bottom-0 mt-6 border-t border-[var(--linea)] bg-[var(--paper)] py-3 px-4">
+      <footer className="sticky bottom-0 mt-6 border-t border-[var(--border)] bg-[var(--surface-raised)] py-3 px-4">
         {paso === 'bienvenida' ? (
           <button
             className="btn btn-primary btn-lg w-full"

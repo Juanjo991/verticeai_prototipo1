@@ -66,15 +66,6 @@
   --tab-ahorro: #2c5a68;
 
   /* ── TOKENS LEGACY (mapeo a oficiales) — para compatibilidad TSX ── */
-  --tinta: var(--ink);
-  --tinta-suave: var(--ink-muted);
-  --verde: var(--signal);
-  --oxido: var(--destructive);
-  --tabaco: var(--action-secondary);
-  --sello: var(--accent-neutral);
-  --ocre: var(--pending);
-  --paper: var(--surface-raised);
-  --linea: var(--border);
 
   /* Spacing rhythm */
   --space-0: 0;
@@ -158,15 +149,6 @@ html[data-tema="oscuro"] {
   --tab-ahorro: #7fd0e8;
 
   /* ── TOKENS LEGACY (mapeo a oficiales) — para compatibilidad TSX ── */
-  --tinta: var(--ink);
-  --tinta-suave: var(--ink-muted);
-  --verde: var(--signal);
-  --oxido: var(--destructive);
-  --tabaco: var(--action-secondary);
-  --sello: var(--accent-neutral);
-  --ocre: var(--pending);
-  --paper: var(--surface-raised);
-  --linea: var(--border);
 
   --shadow-lifted: 0 4px 16px rgba(0, 0, 0, 0.3);
   --shadow-pressed: inset 0 2px 6px rgba(0, 0, 0, 0.2);

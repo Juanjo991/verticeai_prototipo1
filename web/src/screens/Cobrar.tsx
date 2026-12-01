@@ -229,34 +229,34 @@ export function Cobrar() {
         <p className="etiqueta">Cobrar</p>
       </header>
 
-      <h1 className="titulo mt-6 text-3xl">Lo que te deben.</h1>
+      <h1 className="text-h2 mt-6">Lo que te deben.</h1>
       <p className="num mt-2 text-[2.2rem] leading-none">{clp(totalDeuda)}</p>
-      <p className="mt-1 text-sm text-[var(--tinta-suave)]">
+      <p className="mt-1 text-sm text-[var(--ink-muted)]">
         {grupos.length} {grupos.length === 1 ? 'cliente' : 'clientes'} ·{' '}
         {total} {total === 1 ? 'venta fiada' : 'ventas fiadas'}.
       </p>
-      <p className="mt-1 text-xs text-[var(--tinta-suave)]">
+      <p className="mt-1 text-xs text-[var(--ink-muted)]">
         Ventas fiadas que no se han cobrado.
       </p>
       {personaFiltro && deudas[0] && (
-        <p className="mt-2 text-xs font-semibold text-[var(--tinta-suave)]">
+        <p className="mt-2 text-xs font-semibold text-[var(--ink-muted)]">
           Solo las ventas de {deudas[0].alias || 'este cliente'}.
         </p>
       )}
 
       {ultimoPago && (
-        <section className="tarjeta mt-4 p-4">
+        <section className="card mt-4 p-4">
           <div className="fila">
             <p className="etiqueta">Último pago</p>
             <p className="num text-lg">{clp(ultimoPago.monto)}</p>
           </div>
-          <p className="mt-1 text-sm text-[var(--tinta-suave)]">
+          <p className="mt-1 text-sm text-[var(--ink-muted)]">
             Cobraste a {ultimoPago.alias}. Si fue un error, puedes anularlo.
           </p>
 
           {!anulandoPago ? (
             <button
-              className="boton mt-3 w-full"
+              className="btn btn-md btn-outline mt-3 w-full"
               onClick={() => setAnulandoPago(true)}
             >
               Anular este pago
@@ -300,10 +300,10 @@ export function Cobrar() {
       )}
 
       {seleccionada ? (
-        <section className="tarjeta mt-6 p-4">
+        <section className="card mt-6 p-4">
           <p className="etiqueta">Cobrar a</p>
-          <p className="titulo mt-1 text-2xl">{seleccionada.alias || 'Anónimo'}</p>
-          <p className="mt-1 text-sm text-[var(--tinta-suave)]">
+          <p className="text-h2 mt-1">{seleccionada.alias || 'Anónimo'}</p>
+          <p className="mt-1 text-sm text-[var(--ink-muted)]">
             Venta del {fechaCorta(seleccionada.fecha)} · Total{' '}
             {clp(seleccionada.monto_clp)} · Pagado {clp(seleccionada.pagado)}
           </p>
@@ -374,7 +374,7 @@ export function Cobrar() {
                       <span className="flex items-start justify-between gap-3">
                         <span>
                           <span className="block font-semibold">{g.alias}</span>
-                          <span className="text-xs text-[var(--tinta-suave)]">
+                          <span className="text-xs text-[var(--ink-muted)]">
                             {g.ventas.length}{' '}
                             {g.ventas.length === 1
                               ? 'venta fiada'
@@ -398,14 +398,14 @@ export function Cobrar() {
                     {abierto && (
                       <div
                         id={`ventas-${g.clave}`}
-                        className="mt-3 border-t border-[var(--linea)]"
+                        className="mt-3 border-t border-[var(--border)]"
                       >
                         {g.ventas.map((d) => (
                           <div
                             key={d.venta_id}
-                            className="border-b border-[var(--linea)] py-2 last:border-b-0"
+                            className="border-b border-[var(--border)] py-2 last:border-b-0"
                           >
-                            <p className="text-xs text-[var(--tinta-suave)]">
+                            <p className="text-xs text-[var(--ink-muted)]">
                               Venta del {fechaCorta(d.fecha)}
                             </p>
                             <div className="mt-1 flex items-center justify-between gap-2">
@@ -414,7 +414,7 @@ export function Cobrar() {
                               </span>
                               <button
                                 type="button"
-                                className="boton px-3 text-sm"
+                                className="btn btn-sm btn-outline"
                                 onClick={() => elegir(d)}
                               >
                                 Cobrar
@@ -432,7 +432,7 @@ export function Cobrar() {
 
           {pagina < paginas && (
             <button
-              className="boton mt-4 w-full"
+              className="btn btn-md btn-outline mt-4 w-full"
               onClick={() => void cargar(pagina + 1, true)}
               disabled={cargando}
             >
@@ -447,9 +447,9 @@ export function Cobrar() {
           {error}
         </p>
       )}
-      {ok && <p className="mt-4 text-sm text-[var(--verde)]">{ok}</p>}
+      {ok && <p className="mt-4 text-sm text-[var(--signal)]">{ok}</p>}
 
-      <p className="mt-6 text-xs text-[var(--tinta-suave)]">
+      <p className="mt-6 text-xs text-[var(--ink-muted)]">
         Los pagos no se borran: si te equivocas, se anulan con motivo.
       </p>
     </div>

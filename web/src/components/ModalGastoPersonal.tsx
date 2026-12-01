@@ -99,13 +99,13 @@ export function ModalGastoPersonal({
       <div className="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="gasto-titulo">
         <div className="bottom-sheet-handle" />
         <header className="bottom-sheet-header">
-          <h2 id="gasto-titulo" className="titulo text-lg">
+          <h2 id="gasto-titulo" className="text-h3">
             Gasto personal
           </h2>
           <button
             type="button"
             onClick={onCerrar}
-            className="boton-ghost btn-icon"
+            className="btn btn-icon btn-ghost"
             aria-label="Cerrar"
           >
             <Icono nombre="cerrar" tamano={20} />
@@ -119,7 +119,7 @@ export function ModalGastoPersonal({
               selected={categoria}
               onSelect={setCategoria}
               className="gap-2"
-              chipClassName="text-sm px-3 py-2 border-2 border-[var(--linea)] bg-transparent"
+              chipClassName="text-sm px-3 py-2 border-2 border-[var(--border)] bg-transparent"
               activeClassName="chip-activo bg-[var(--destructive)] text-white border-[var(--destructive)]"
               ariaLabel="Categoría de gasto"
             />

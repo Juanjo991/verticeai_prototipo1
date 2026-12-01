@@ -133,13 +133,13 @@ export function Comprar() {
 
         <div className="mt-10">
           <p className="etiqueta">Entró stock</p>
-          <h1 className="titulo mt-2 text-[3rem]">{gramos(gramosNumero)}</h1>
-          <p className="mt-2 text-[var(--tinta-suave)]">
+          <h1 className="num font-bold mt-2 text-[3rem]">{gramos(gramosNumero)}</h1>
+          <p className="mt-2 text-[var(--ink-muted)]">
             {clp(montoNumero)} · {proveedor.trim() || 'sin proveedor'}
           </p>
         </div>
 
-        <div className="tarjeta mt-6 p-4">
+        <div className="card mt-6 p-4">
           <div className="fila">
             <span className="etiqueta">Costo por gramo</span>
             <span className="num">{clp(costoGramo)}</span>
@@ -156,14 +156,14 @@ export function Comprar() {
 
         <div className="mt-6 grid grid-cols-2 gap-2">
           <button
-            className="boton flex items-center justify-center"
+            className="btn btn-md btn-outline"
             onClick={otraCompra}
           >
             Otra compra
           </button>
           <button
             type="button"
-            className="boton flex items-center justify-center"
+            className="btn btn-md btn-outline"
             onClick={volver.irAtras}
           >
             {volver.etiqueta}
@@ -180,8 +180,8 @@ export function Comprar() {
         <p className="etiqueta">Negocio</p>
       </header>
 
-      <h1 className="titulo mt-6 text-3xl">Entró stock.</h1>
-      <p className="mt-2 max-w-[34ch] text-sm text-[var(--tinta-suave)]">
+      <h1 className="text-h2 mt-6">Entró stock.</h1>
+      <p className="mt-2 max-w-[34ch] text-sm text-[var(--ink-muted)]">
         Anota los gramos y lo que pagaste. El costo por gramo se calcula solo.
       </p>
 
@@ -211,7 +211,7 @@ export function Comprar() {
       />
 
       {costoGramo > 0 && (
-        <div className="tarjeta mt-3 flex items-center justify-between p-3">
+        <div className="card mt-3 flex items-center justify-between p-3">
           <span className="etiqueta">Costo por gramo</span>
           <span className="num text-lg">{clp(costoGramo)}</span>
         </div>
@@ -269,7 +269,7 @@ export function Comprar() {
         </p>
       )}
 
-      <div className="mt-6 border-t border-[var(--linea)] pb-2 pt-3">
+      <div className="mt-6 border-t border-[var(--border)] pb-2 pt-3">
         <button
           className="btn btn-primary btn-lg w-full"
           onClick={() => void guardar()}
@@ -277,7 +277,7 @@ export function Comprar() {
         >
           {guardando ? 'Guardando…' : `Guardar compra · ${clp(montoNumero)}`}
         </button>
-        <p className="mt-1 text-center text-xs text-[var(--tinta-suave)]">
+        <p className="mt-1 text-center text-xs text-[var(--ink-muted)]">
           Sale de la caja del Negocio; entra al inventario y no es un gasto.
         </p>
       </div>

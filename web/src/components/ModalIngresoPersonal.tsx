@@ -95,13 +95,13 @@ export function ModalIngresoPersonal({
       <div className="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="ingreso-titulo">
         <div className="bottom-sheet-handle" />
         <header className="bottom-sheet-header">
-          <h2 id="ingreso-titulo" className="titulo text-lg">
+          <h2 id="ingreso-titulo" className="text-h3">
             Ingreso personal
           </h2>
           <button
             type="button"
             onClick={onCerrar}
-            className="boton-ghost btn-icon"
+            className="btn btn-icon btn-ghost"
             aria-label="Cerrar"
           >
             <Icono nombre="cerrar" tamano={20} />
@@ -115,7 +115,7 @@ export function ModalIngresoPersonal({
               selected={categoria}
               onSelect={setCategoria}
               className="gap-2"
-              chipClassName="text-sm px-3 py-2 border-2 border-[var(--linea)] bg-transparent"
+              chipClassName="text-sm px-3 py-2 border-2 border-[var(--border)] bg-transparent"
               activeClassName="chip-activo bg-[var(--positive)] text-white border-[var(--positive)]"
               ariaLabel="Categoría de ingreso"
             />

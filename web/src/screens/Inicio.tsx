@@ -90,8 +90,8 @@ export function Inicio() {
     <div className="aparece">
       <header>
         <p className="etiqueta">Hola {panel.duenio_nombre || ''}</p>
-        <h1 className="titulo text-3xl">Tu plata, hoy.</h1>
-        <p className="mt-1 text-sm text-[var(--tinta-suave)]">
+        <h1 className="text-h2">Tu plata, hoy.</h1>
+        <p className="mt-1 text-sm text-[var(--ink-muted)]">
           {fechaLarga(panel.hoy)}
         </p>
       </header>
@@ -104,7 +104,7 @@ export function Inicio() {
           <p className="num mt-1 text-[2.8rem] leading-none sm:text-[3.5rem] font-bold">
             {clp(total)}
           </p>
-          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[var(--tinta-suave)]">
+          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[var(--ink-muted)]">
             <span>por cobrar {clp(panel.deuda_total_clp)}</span>
             <span>en inventario {clp(inventario)}</span>
           </p>
@@ -181,7 +181,7 @@ export function Inicio() {
       )}
 
       <section className="mt-6">
-        <h2 className="titulo text-xl">Resumen</h2>
+        <h2 className="text-h3">Resumen</h2>
         <div className="metrica-grid mt-3">
           <Link to="/cobrar" className="metrica block">
             <p className="etiqueta">Por cobrar</p>
@@ -193,7 +193,7 @@ export function Inicio() {
                   }`}
             </p>
             {(panel.por_cobrar_pedidos_clp ?? 0) > 0 && (
-              <p className="mt-1 text-[0.68rem] text-[var(--tinta-suave)]">
+              <p className="mt-1 text-[0.68rem] text-[var(--ink-muted)]">
                 De pedidos {clp(panel.por_cobrar_pedidos_clp)}
               </p>
             )}
@@ -204,7 +204,7 @@ export function Inicio() {
             <p className="num mt-1 text-lg">
               {panel.pedidos_pendientes}
             </p>
-            <p className="mt-1 text-[0.68rem] text-[var(--tinta-suave)]">
+            <p className="mt-1 text-[0.68rem] text-[var(--ink-muted)]">
               {clp(panel.pedidos_pendientes_clp ?? 0)}
               {(panel.pedidos_hoy ?? 0) > 0
                 ? ` · ${panel.pedidos_hoy} para hoy`
@@ -218,8 +218,8 @@ export function Inicio() {
             <p
               className={`mt-1 text-[0.68rem] ${
                 panel.alerta_stock?.bajo
-                  ? 'text-[var(--oxido)]'
-                  : 'text-[var(--tinta-suave)]'
+                  ? 'text-[var(--destructive)]'
+                  : 'text-[var(--ink-muted)]'
               }`}
             >
               {panel.alerta_stock?.bajo
@@ -233,7 +233,7 @@ export function Inicio() {
             <p className="num mt-1 text-lg">
               {gramos(panel.consumo_propio_mes ?? 0)}
             </p>
-            <p className="mt-1 text-[0.68rem] text-[var(--tinta-suave)]">
+            <p className="mt-1 text-[0.68rem] text-[var(--ink-muted)]">
               Este mes
             </p>
           </div>
@@ -246,7 +246,7 @@ export function Inicio() {
         </Link>
       </div>
 
-      <footer className="mt-6 flex flex-wrap gap-x-3 gap-y-1 border-t border-[var(--linea)] pt-3 text-xs text-[var(--tinta-suave)]">
+      <footer className="mt-6 flex flex-wrap gap-x-3 gap-y-1 border-t border-[var(--border)] pt-3 text-xs text-[var(--ink-muted)]">
         <span>Vendido hoy {clp(panel.ventas_hoy.monto)}</span>
         <span>Cobrado hoy {clp(panel.pagos_hoy.monto)}</span>
       </footer>

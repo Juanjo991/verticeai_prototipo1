@@ -192,7 +192,7 @@ export function PedidoForm() {
     return (
       <div className="py-10">
         <p className="aviso">{errorCarga}</p>
-        <Link to="/pedidos" className="boton mt-4 block text-center">
+        <Link to="/pedidos" className="btn btn-md btn-outline mt-4 w-full">
           Volver a Pedidos
         </Link>
       </div>
@@ -211,8 +211,8 @@ export function PedidoForm() {
 
         <div className="mt-10">
           <p className="etiqueta">{aliasCliente || 'Pedido'}</p>
-          <h1 className="titulo mt-2 text-[3rem]">{clp(resultado.monto_clp)}</h1>
-          <p className="mt-2 text-[var(--tinta-suave)]">
+          <h1 className="num font-bold mt-2 text-[3rem]">{clp(resultado.monto_clp)}</h1>
+          <p className="mt-2 text-[var(--ink-muted)]">
             {gramos(resultado.gramos)} · entrega{' '}
             {fechaEntrega ? fechaCorta(fechaEntrega) : 'sin fecha'}
           </p>
@@ -238,10 +238,10 @@ export function PedidoForm() {
         <p className="etiqueta">{editando ? 'Editar pedido' : 'Nuevo pedido'}</p>
       </header>
 
-      <h1 className="titulo mt-6 text-3xl">
+      <h1 className="text-h2 mt-6">
         {editando ? 'Editar pedido.' : '¿Qué te encargaron?'}
       </h1>
-      <p className="mt-2 max-w-[34ch] text-sm text-[var(--tinta-suave)]">
+      <p className="mt-2 max-w-[34ch] text-sm text-[var(--ink-muted)]">
         El pedido no mueve stock ni plata hasta que lo confirmas.
       </p>
 
@@ -291,7 +291,7 @@ export function PedidoForm() {
 
       {calculo && (
         <div className="mt-1 flex items-center justify-between gap-2 text-sm">
-          <span className="text-[var(--tinta-suave)]">
+          <span className="text-[var(--ink-muted)]">
             Referencia: {clp(calculo.monto_clp)}
           </span>
           {montoManual && (
@@ -344,7 +344,7 @@ export function PedidoForm() {
             Sin fecha
           </button>
         </div>
-        <p className="mt-1 text-xs text-[var(--tinta-suave)]">
+        <p className="mt-1 text-xs text-[var(--ink-muted)]">
           {textoEntrega(fechaEntrega)}
         </p>
       </div>
@@ -355,7 +355,7 @@ export function PedidoForm() {
         </p>
       )}
 
-      <div className="mt-6 border-t border-[var(--linea)] pb-2 pt-3">
+      <div className="mt-6 border-t border-[var(--border)] pb-2 pt-3">
         <button
           className="btn btn-primary btn-lg w-full"
           onClick={() => void guardar()}
@@ -367,7 +367,7 @@ export function PedidoForm() {
               ? 'Guardar cambios'
               : `Guardar pedido · ${clp(montoNumero)}`}
         </button>
-        <p className="mt-1 text-center text-xs text-[var(--tinta-suave)]">
+        <p className="mt-1 text-center text-xs text-[var(--ink-muted)]">
           Todavía no es una venta.
         </p>
       </div>

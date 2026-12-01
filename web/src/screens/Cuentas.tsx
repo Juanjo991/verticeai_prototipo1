@@ -149,11 +149,11 @@ export function Cuentas() {
       </header>
 
       <div className="mt-6">
-        <h1 className="titulo text-3xl">Mover plata</h1>
-        <p className="mt-2 text-sm text-[var(--tinta-suave)]">
+        <h1 className="text-h2">Mover plata</h1>
+        <p className="mt-2 text-sm text-[var(--ink-muted)]">
           Elige de dónde sale y a dónde va.
         </p>
-        <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm text-[var(--tinta-suave)]">
+        <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm text-[var(--ink-muted)]">
           {cuentas.map((c) => (
             <span key={c.codigo}>
               {c.nombre} <span className="num">{clp(c.saldo_clp)}</span>
@@ -188,13 +188,13 @@ export function Cuentas() {
               <span className="flex items-start justify-between gap-2">
                 <span>
                   <span className="block font-semibold">{m.etiqueta}</span>
-                  <span className="mt-1 block text-xs text-[var(--tinta-suave)]">
+                  <span className="mt-1 block text-xs text-[var(--ink-muted)]">
                     {m.ayuda}
                   </span>
                 </span>
                 {i === indice && (
                   <span
-                    className="font-semibold text-[var(--verde)]"
+                    className="font-semibold text-[var(--signal)]"
                     aria-hidden="true"
                   >
                     ✓
@@ -237,7 +237,7 @@ export function Cuentas() {
         />
 
         {error && <p className="aviso mt-3 text-sm">{error}</p>}
-        {ok && <p className="mt-3 text-sm text-[var(--verde)]">{ok}</p>}
+        {ok && <p className="mt-3 text-sm text-[var(--signal)]">{ok}</p>}
 
         <button
           className="btn btn-primary btn-lg mt-4 w-full"

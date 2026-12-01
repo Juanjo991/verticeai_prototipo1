@@ -213,7 +213,7 @@ export function MovimientoDetalle() {
     return (
       <div className="py-10">
         <p className="aviso">{error || 'No encontré ese movimiento.'}</p>
-        <Link to="/movimientos" className="boton mt-4 block text-center">
+        <Link to="/movimientos" className="btn btn-md btn-outline mt-4 w-full">
           Volver a Movimientos
         </Link>
       </div>
@@ -311,7 +311,7 @@ export function MovimientoDetalle() {
   return (
     <div className="aparece pb-10">
       <header className="fila">
-        <Link to="/movimientos" className="boton flex items-center gap-2 px-3">
+        <Link to="/movimientos" className="btn btn-md btn-outline">
           <Icono nombre="atras" tamano={18} />
           Movimientos
         </Link>
@@ -322,9 +322,9 @@ export function MovimientoDetalle() {
         <p className="etiqueta">
           {nombreTipo(tipo)} · {fechaCorta(movimiento.fecha)}
         </p>
-        <h1 className="titulo mt-2 text-[2.8rem]">{detalle}</h1>
+        <h1 className="num font-bold mt-2 text-[2.8rem]">{detalle}</h1>
         {movimiento.detalle && (
-          <p className="mt-1 text-sm text-[var(--tinta-suave)]">
+          <p className="mt-1 text-sm text-[var(--ink-muted)]">
             {movimiento.detalle}
           </p>
         )}
@@ -337,11 +337,11 @@ export function MovimientoDetalle() {
         </div>
       )}
 
-      <dl className="mt-6 border-y border-[var(--linea)]">
+      <dl className="mt-6 border-y border-[var(--border)]">
         {filas(movimiento, tipo).map(([etiqueta, valor]) => (
           <div
             key={etiqueta}
-            className="fila border-b border-[var(--linea)] py-3 last:border-b-0"
+            className="fila border-b border-[var(--border)] py-3 last:border-b-0"
           >
             <dt className="etiqueta">{etiqueta}</dt>
             <dd className="text-right text-sm font-semibold">{valor}</dd>
@@ -352,9 +352,9 @@ export function MovimientoDetalle() {
       <Advertencias items={advertencias} />
 
       {tipo === 'venta' && (cargandoPagos || pagos.length > 0 || errorPagos) && (
-        <section className="mt-6 border-t border-[var(--linea)] pt-4">
+        <section className="mt-6 border-t border-[var(--border)] pt-4">
           <div className="fila">
-            <h2 className="titulo text-xl">Pagos</h2>
+            <h2 className="text-h3">Pagos</h2>
             {pagos.length > 0 && (
               <span className="etiqueta">
                 {pagos.length} {pagos.length === 1 ? 'pago' : 'pagos'}
@@ -384,7 +384,7 @@ export function MovimientoDetalle() {
                 return (
                   <div
                     key={p.id}
-                    className="border-b border-[var(--linea)] py-3 last:border-b-0"
+                    className="border-b border-[var(--border)] py-3 last:border-b-0"
                   >
                     <div className="fila">
                       <div>
@@ -392,12 +392,12 @@ export function MovimientoDetalle() {
                           {clp(p.monto_clp)} ·{' '}
                           {traducir(FORMAS_PAGO, p.medio)}
                         </p>
-                        <p className="text-xs text-[var(--tinta-suave)]">
+                        <p className="text-xs text-[var(--ink-muted)]">
                           {fechaCorta(p.fecha)}
                         </p>
                       </div>
                       {pagoAnulado ? (
-                        <span className="text-xs font-semibold text-[var(--oxido)]">
+                        <span className="text-xs font-semibold text-[var(--destructive)]">
                           anulado
                         </span>
                       ) : (
@@ -418,7 +418,7 @@ export function MovimientoDetalle() {
                     </div>
 
                     {pagoAnulado && p.motivo_anulacion && (
-                      <p className="mt-1 text-xs text-[var(--tinta-suave)]">
+                      <p className="mt-1 text-xs text-[var(--ink-muted)]">
                         Motivo: {p.motivo_anulacion}
                       </p>
                     )}
@@ -467,15 +467,15 @@ export function MovimientoDetalle() {
           )}
 
           {okPago && (
-            <p className="mt-3 text-sm text-[var(--verde)]">{okPago}</p>
+            <p className="mt-3 text-sm text-[var(--signal)]">{okPago}</p>
           )}
         </section>
       )}
 
       {!anulado && (
-        <section className="mt-6 border-t border-[var(--linea)] pt-4">
-          <h2 className="titulo text-xl">Anular movimiento</h2>
-          <p className="mt-2 text-sm text-[var(--tinta-suave)]">
+        <section className="mt-6 border-t border-[var(--border)] pt-4">
+          <h2 className="text-h3">Anular movimiento</h2>
+          <p className="mt-2 text-sm text-[var(--ink-muted)]">
             No se borra: deja de contar y queda con el motivo.
           </p>
 

@@ -70,7 +70,7 @@ export function PedidoDetalle() {
     return (
       <div className="py-10">
         <p className="aviso">{error || 'No encontré ese pedido.'}</p>
-        <Link to="/pedidos" className="boton mt-4 block text-center">
+        <Link to="/pedidos" className="btn btn-md btn-outline mt-4 w-full">
           Volver a Pedidos
         </Link>
       </div>
@@ -81,7 +81,7 @@ export function PedidoDetalle() {
     return (
       <div className="aparece pb-10">
         <header className="fila">
-          <Link to="/pedidos" className="boton flex items-center gap-2 px-3">
+          <Link to="/pedidos" className="btn btn-md btn-outline">
             <Icono nombre="atras" tamano={18} />
             Pedidos
           </Link>
@@ -89,11 +89,11 @@ export function PedidoDetalle() {
         </header>
         <div className="mt-10">
           <p className="etiqueta">Quedó anulado</p>
-          <h1 className="titulo mt-2 text-3xl">Pedido descartado.</h1>
-          <p className="mt-2 text-sm text-[var(--tinta-suave)]">
+          <h1 className="text-h2 mt-2">Pedido descartado.</h1>
+          <p className="mt-2 text-sm text-[var(--ink-muted)]">
             No se borró: quedó anulado con el motivo.
           </p>
-          <Link to="/pedidos" className="boton mt-6 block text-center">
+          <Link to="/pedidos" className="btn btn-md btn-outline mt-6 w-full">
             Volver a Pedidos
           </Link>
         </div>
@@ -105,7 +105,7 @@ export function PedidoDetalle() {
     return (
       <div className="aparece pb-10">
         <header className="fila">
-          <Link to="/pedidos" className="boton flex items-center gap-2 px-3">
+          <Link to="/pedidos" className="btn btn-md btn-outline">
             <Icono nombre="atras" tamano={18} />
             Pedidos
           </Link>
@@ -114,13 +114,13 @@ export function PedidoDetalle() {
 
         <div className="mt-10">
           <p className="etiqueta">Venta {confirmada.numero_mes} del mes</p>
-          <h1 className="titulo mt-2 text-[3rem]">{clp(confirmada.monto_clp)}</h1>
-          <p className="mt-2 text-[var(--tinta-suave)]">
+          <h1 className="num font-bold mt-2 text-[3rem]">{clp(confirmada.monto_clp)}</h1>
+          <p className="mt-2 text-[var(--ink-muted)]">
             {gramos(confirmada.gramos)} · {pedido.alias || 'Sin cliente'}
           </p>
         </div>
 
-        <div className="tarjeta mt-6 p-4">
+        <div className="card mt-6 p-4">
           <div className="fila">
             <span className="etiqueta">Costo</span>
             <span className="num">{clp(confirmada.costo_total_clp)}</span>
@@ -175,12 +175,12 @@ export function PedidoDetalle() {
           <p className="etiqueta">
             {pedido.estado === 'anulada' ? 'Anulado' : 'Confirmado'}
           </p>
-          <h1 className="titulo mt-2 text-3xl">
+          <h1 className="text-h2 mt-2">
             {pedido.estado === 'anulada'
               ? 'Este pedido quedó anulado.'
               : 'Este pedido ya es una venta.'}
           </h1>
-          <p className="mt-2 text-sm text-[var(--tinta-suave)]">
+          <p className="mt-2 text-sm text-[var(--ink-muted)]">
             {clp(pedido.monto_clp)} · {gramos(pedido.gramos)}
           </p>
           {pedido.motivo_anulacion && (
@@ -271,7 +271,7 @@ export function PedidoDetalle() {
   return (
     <div className="aparece pb-10">
       <header className="fila">
-        <Link to="/pedidos" className="boton flex items-center gap-2 px-3">
+        <Link to="/pedidos" className="btn btn-md btn-outline">
           <Icono nombre="atras" tamano={18} />
           Pedidos
         </Link>
@@ -280,15 +280,15 @@ export function PedidoDetalle() {
 
       <div className="mt-8">
         <p className="etiqueta">{pedido.alias || 'Sin cliente'}</p>
-        <h1 className="titulo mt-2 text-[2.8rem]">{clp(pedido.monto_clp)}</h1>
-        <p className="mt-2 text-sm text-[var(--tinta-suave)]">
+        <h1 className="num font-bold mt-2 text-[2.8rem]">{clp(pedido.monto_clp)}</h1>
+        <p className="mt-2 text-sm text-[var(--ink-muted)]">
           {gramos(pedido.gramos)} · entrega{' '}
           {pedido.fecha_entrega ? fechaCorta(pedido.fecha_entrega) : 'sin fecha'}{' '}
           · {textoEntrega(pedido.fecha_entrega)}
         </p>
       </div>
 
-      <dl className="mt-6 border-y border-[var(--linea)]">
+      <dl className="mt-6 border-y border-[var(--border)]">
         {[
           ['Cliente', pedido.alias || 'Sin cliente'],
           ['Gramos', gramos(pedido.gramos)],
@@ -298,7 +298,7 @@ export function PedidoDetalle() {
         ].map(([etiqueta, valor]) => (
           <div
             key={etiqueta}
-            className="fila border-b border-[var(--linea)] py-3 last:border-b-0"
+            className="fila border-b border-[var(--border)] py-3 last:border-b-0"
           >
             <dt className="etiqueta">{etiqueta}</dt>
             <dd className="text-right text-sm font-semibold">{valor}</dd>
@@ -320,9 +320,9 @@ export function PedidoDetalle() {
       )}
 
       {puedeConfirmar && (
-        <section className="mt-6 border-t border-[var(--linea)] pt-4">
-          <h2 className="titulo text-xl">Confirmar venta</h2>
-          <p className="mt-2 text-sm text-[var(--tinta-suave)]">
+        <section className="mt-6 border-t border-[var(--border)] pt-4">
+          <h2 className="text-h3">Confirmar venta</h2>
+          <p className="mt-2 text-sm text-[var(--ink-muted)]">
             Al confirmar, el pedido mueve stock y pasa a ser una venta.
           </p>
 
@@ -375,9 +375,9 @@ export function PedidoDetalle() {
         </Link>
       </div>
 
-      <section className="mt-6 border-t border-[var(--linea)] pt-4">
-        <h2 className="titulo text-xl">Descartar pedido</h2>
-        <p className="mt-2 text-sm text-[var(--tinta-suave)]">
+      <section className="mt-6 border-t border-[var(--border)] pt-4">
+        <h2 className="text-h3">Descartar pedido</h2>
+        <p className="mt-2 text-sm text-[var(--ink-muted)]">
           Si ya no se va a entregar, queda anulado con un motivo.
         </p>
         <CampoTexto

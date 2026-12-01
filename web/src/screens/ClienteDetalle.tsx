@@ -95,8 +95,8 @@ export function ClienteDetalle() {
       </header>
 
       <div className="mt-6">
-        <h1 className="titulo text-3xl">{persona.alias}</h1>
-        <p className="mt-1 text-sm text-[var(--tinta-suave)]">
+        <h1 className="text-h2">{persona.alias}</h1>
+        <p className="mt-1 text-sm text-[var(--ink-muted)]">
           {[persona.origen, persona.contacto].filter(Boolean).join(', ') ||
             'Sin origen ni contacto'}
         </p>
@@ -117,7 +117,7 @@ export function ClienteDetalle() {
           <p className="etiqueta">Deuda</p>
           <p
             className={`num mt-1 text-lg ${
-              deuda > 0 ? 'text-[var(--oxido)]' : ''
+              deuda > 0 ? 'text-[var(--destructive)]' : ''
             }`}
           >
             {clp(deuda)}
@@ -175,7 +175,7 @@ export function ClienteDetalle() {
       </div>
 
       <section className="mt-6">
-        <h2 className="titulo text-xl">Historial</h2>
+        <h2 className="text-h3">Historial</h2>
         {historialFiltrado.length === 0 ? (
           <p className="vacio mt-2 text-sm">
             {historial.length === 0
@@ -183,7 +183,7 @@ export function ClienteDetalle() {
               : 'Sin movimientos en este período.'}
           </p>
         ) : (
-          <ul className="mt-2 border-y border-[var(--linea)]">
+          <ul className="mt-2 border-y border-[var(--border)]">
             {historialFiltrado.map((item) => {
               const esPedido = item.estado === 'borrador'
               const ruta = esPedido
@@ -200,7 +200,7 @@ export function ClienteDetalle() {
                         {esPedido ? 'Pedido' : 'Venta'}:{' '}
                         {fechaCorta(item.fecha)}
                       </p>
-                      <p className="text-xs text-[var(--tinta-suave)]">
+                      <p className="text-xs text-[var(--ink-muted)]">
                         {estadoVenta(item)}
                         {esPedido && item.fecha_entrega
                           ? `, entrega ${textoEntrega(item.fecha_entrega)}`
@@ -210,7 +210,7 @@ export function ClienteDetalle() {
                     <div className="shrink-0 text-right">
                       <p className="num text-sm">{clp(item.monto_clp)}</p>
                       {item.saldo > 0 && !esPedido && (
-                        <p className="text-xs text-[var(--oxido)]">
+                        <p className="text-xs text-[var(--destructive)]">
                           debe {clp(item.saldo)}
                         </p>
                       )}

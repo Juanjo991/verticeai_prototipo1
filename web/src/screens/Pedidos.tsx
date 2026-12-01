@@ -58,8 +58,8 @@ export function Pedidos() {
         <p className="etiqueta">Pedidos</p>
       </header>
 
-      <h1 className="titulo mt-6 text-3xl">Pedidos abiertos</h1>
-      <p className="mt-2 max-w-[34ch] text-sm text-[var(--tinta-suave)]">
+      <h1 className="text-h2 mt-6">Pedidos abiertos</h1>
+      <p className="mt-2 max-w-[34ch] text-sm text-[var(--ink-muted)]">
         Lo que te encargaron y todavía no entregas. Un pedido no mueve stock
         hasta que lo confirmas.
       </p>
@@ -102,24 +102,24 @@ export function Pedidos() {
           {items.map((p) => {
             const entrega = textoEntrega(p.fecha_entrega)
             const color = p.fecha_entrega === null
-              ? 'text-[var(--tinta-suave)]'
+              ? 'text-[var(--ink-muted)]'
               : p.atrasado
-                ? 'text-[var(--oxido)]'
+                ? 'text-[var(--destructive)]'
                 : entrega === 'Para hoy'
-                  ? 'text-[var(--tabaco)]'
-                  : 'text-[var(--tinta-suave)]'
+                  ? 'text-[var(--action-secondary)]'
+                  : 'text-[var(--ink-muted)]'
             return (
               <Link
                 key={p.id}
                 to={`/pedidos/${p.id}`}
-                className="tarjeta mt-3 block p-4 transition active:translate-y-px"
+                className="card mt-3 block p-4 transition active:translate-y-px"
               >
                 <div className="fila items-start">
                   <div className="min-w-0">
                     <p className="truncate font-semibold">
                       {p.alias || 'Sin cliente'}
                     </p>
-                    <p className="mt-1 text-xs text-[var(--tinta-suave)]">
+                    <p className="mt-1 text-xs text-[var(--ink-muted)]">
                       {gramos(p.gramos)} · entrega {fechaCorta(p.fecha_entrega)}
                     </p>
                   </div>

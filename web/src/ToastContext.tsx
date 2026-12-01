@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
+import { Icono } from './components/Icono'
 
 interface Toast {
   id: string
@@ -13,6 +14,12 @@ interface ToastContextType {
 }
 
 const ToastContext = createContext<ToastContextType | null>(null)
+
+const ICONOS: Record<Toast['tipo'], 'listo' | 'cerrar' | 'reloj'> = {
+  exito: 'listo',
+  error: 'cerrar',
+  info: 'reloj',
+}
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([])
@@ -33,21 +40,20 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ mostrarToast, toasts, removerToast }}>
       {children}
-      <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none">
+      <div className="toast-container">
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`pointer-events-auto px-4 py-3 rounded-lg shadow-lg text-sm max-w-xs animate-slide-in ${
-              toast.tipo === 'exito'
-                ? 'bg-green-700 text-white'
-                : toast.tipo === 'error'
-                ? 'bg-red-700 text-white'
-                : 'bg-blue-700 text-white'
-            }`}
-            role="alert"
+            className={`toast toast-${toast.tipo}`}
+            role={toast.tipo === 'error' ? 'alert' : 'status'}
             onClick={() => removerToast(toast.id)}
           >
-            {toast.mensaje}
+            <Icono
+              nombre={ICONOS[toast.tipo]}
+              tamano={18}
+              className="toast-icon"
+            />
+            <p className="toast-message">{toast.mensaje}</p>
           </div>
         ))}
       </div>

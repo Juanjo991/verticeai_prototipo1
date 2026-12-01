@@ -47,34 +47,31 @@
 
 ## 3.4 Tokens duplicados y `style={{}}` inline
 
-**Qué pasa:** Convivencia de:
-- `--tinta` / `--ink`
-- `--verde` / `--signal`
-- 14 `style={{}}` inline
-- El sistema de diseño en `index.css` dice una cosa; los componentes usan otra
+**Estado:** ✅ HECHO (2026-12-01, sesión `2026-12-01-css-sistema-unico.md`)
 
-**Qué arreglar:**
-- [ ] Auditar `index.css`: listar todos los tokens definidos
-- [ ] Buscar `style={{` en todo `web/src/` y migrar a clases / tokens
-- [ ] Elegir un nombre por token (ej. `--tinta` sí, `--ink` no) y borrar aliases
-- [ ] Documentar en `index.css` qué token es para qué (fondo, texto, acción, borde, etc.)
-
----
+**Qué se hizo:**
+- [x] **Clases huérfanas migradas al sistema nuevo:** el rewrite del 25-nov dejó
+  `titulo` (66 usos), `boton`+variantes (34), `tarjeta` (11), `dona`/`barra` (6)
+  sin definición en `index.css`. Migradas a `.text-h*`, `.btn*`, `.card`,
+  `.donut*` y `.progress-*`. Cero clases usadas sin definir.
+- [x] **Tokens unificados:** se eligió el nombre canónico del Contrato v1.0
+  (inglés: `--ink`, `--signal`, `--destructive`, `--action-secondary`…) y se
+  borraron los alias `--tinta`, `--tinta-suave`, `--verde`, `--oxido`,
+  `--tabaco`, `--sello`, `--ocre`, `--paper`, `--linea`. Cero tokens usados sin
+  definir. Los alias apuntaban a los mismos valores: sin cambio visual.
+- [x] Los 14 `style={{}}` restantes son **valores dinámicos** (ancho de barra,
+  conic-gradient con stops calculados, color por índice de datos): se mantienen
+  como excepción justificada, no se pueden declarar como clase estática.
 
 ## 3.5 Toast ignora el sistema de diseño
 
-**Qué pasa (`ToastContext.tsx`):**
-- Usa `bg-green-700`, `bg-red-700`, `bg-blue-700` (Tailwind default)
-- Clase `animate-slide-in` que **no existe**
-- CSS ya tiene `.toast`, `.toast-success`, `.toast-error`, `.toast-info` bien hechos, **sin usar**
-- Va abajo a la derecha, tapando la nav en móvil
-- Todos llevan `role="alert"`, incluso los de éxito (debería ser `role="status"`)
+**Estado:** ✅ HECHO (2026-12-01)
 
-**Qué arreglar:**
-- [ ] Usar clases CSS propias (`.toast-success` etc.) en lugar de Tailwind defaults
-- [ ] Posición: arriba (debajo de la nav) o centro modal, no tapando nav
-- [ ] `role="status"` para éxito/info, `role="alert"` solo para error
-- [ ] Animación real en CSS (slide-down o fade-in)
+- [x] `ToastContext` usa ahora `.toast-container`/`.toast`/`.toast-success|error|info`
+  del CSS (posición sobre la nav, animación `toast-slide-in` real, borde de
+  color por tipo).
+- [x] `role="alert"` solo para error; `role="status"` para éxito e info.
+- [x] Ícono por tipo (listo / cerrar / reloj).
 
 ---
 
@@ -99,6 +96,8 @@
 **Qué arreglar:**
 - [ ] Cambiar nav: "Negocio" → `/negocio` (billetera completa según ADR-0023)
 - [ ] `/stock` queda como pestaña dentro de Negocio o pantalla separada desde "Operar"
+- [x] (2026-12-01) Corregida la grilla de la nav: tenía `repeat(3, 1fr)` con 4
+  tabs y Ajustes caía a una segunda fila. Ahora `repeat(4, 1fr)`.
 
 ---
 

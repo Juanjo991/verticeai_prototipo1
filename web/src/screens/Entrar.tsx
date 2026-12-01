@@ -35,21 +35,21 @@ export function Entrar({
       <div className="aparece">
         <div className="mb-8 flex items-center gap-3">
           <span
-            className="grid h-11 w-11 place-items-center border border-[var(--tinta)] text-xl font-bold"
+            className="grid h-11 w-11 place-items-center border border-[var(--ink)] text-xl font-bold"
             aria-hidden="true"
           >
             V
           </span>
           <div>
             <p className="etiqueta">Vértice</p>
-            <p className="text-sm text-[var(--tinta-suave)]">Tu negocio y tu bolsillo</p>
+            <p className="text-sm text-[var(--ink-muted)]">Tu negocio y tu bolsillo</p>
           </div>
         </div>
 
-        <h1 className="titulo max-w-[9ch] text-[3.6rem]">
+        <h1 className="text-hero max-w-[9ch]">
           Todo en orden, sin cuaderno.
         </h1>
-        <p className="mt-4 max-w-[34ch] text-[var(--tinta-suave)]">
+        <p className="mt-4 max-w-[34ch] text-[var(--ink-muted)]">
           Ventas, stock, deudas y la plata que tienes disponible. Todo en un solo lugar.
         </p>
 
@@ -95,7 +95,7 @@ export function Entrar({
           </button>
         </form>
 
-        <p className="mt-8 border-t border-[var(--linea)] pt-4 text-xs text-[var(--tinta-suave)]">
+        <p className="mt-8 border-t border-[var(--border)] pt-4 text-xs text-[var(--ink-muted)]">
           Acceso privado por Tailscale. Si no eres tú, cierra esta pestaña.
         </p>
       </div>

@@ -153,13 +153,13 @@ export function ModalMover({
       <div className="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="mover-titulo">
         <div className="bottom-sheet-handle" />
         <header className="bottom-sheet-header">
-          <h2 id="mover-titulo" className="titulo text-lg">
+          <h2 id="mover-titulo" className="text-h3">
             Mover plata
           </h2>
           <button
             type="button"
             onClick={onCerrar}
-            className="boton-ghost btn-icon"
+            className="btn btn-icon btn-ghost"
             aria-label="Cerrar"
           >
             <Icono nombre="cerrar" tamano={20} />
