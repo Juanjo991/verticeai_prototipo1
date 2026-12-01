@@ -1,6 +1,6 @@
 # 05 — Backend y operaciones: auditoría y deuda técnica
 
-**Estado:** ☐ pendiente | **Prioridad:** 🔴 confiabilidad / 🟡 mantenibilidad  
+**Estado:** 🟡 parcial (Bloque 1: WAL, httpx/lock y CSP hechos; respaldos pendientes de decidir cron vs Litestream) | **Prioridad:** 🔴 confiabilidad / 🟡 mantenibilidad  
 **Fuente:** Auditoría de Claude (lectura de nucleo.py, api/, requirements.txt, esquemas, migraciones, tests)
 
 ---
@@ -35,10 +35,10 @@
 **Qué pasa:** `tests/test_concurrencia.py` importa `httpx` pero no está en `requirements.txt`. No hay `requirements.lock` ni `pip-tools` / `uv lock` / `poetry.lock`. Cada `pip install` puede traer versiones distintas.
 
 **Qué arreglar:**
-- [ ] Añadir `httpx` a `requirements.txt` (versión compatible con tests)
-- [ ] Generar `requirements.lock` con `pip-compile` (pip-tools) o `uv lock`
-- [ ] CI: `pip install -r requirements.lock` (hash-checked)
-- [ ] `dependabot.yml` o `renovate.json` para actualizaciones automáticas con PR
+- [x] Añadir `httpx` a `requirements.txt` (0.28.1, la versión con la que pasan los tests).
+- [x] Generar `requirements.lock` (con `./.venv/bin/pip freeze`; sin hashes, pip-tools/uv no están instalados).
+- [ ] CI: `pip install -r requirements.lock` (hash-checked) — cuando exista CI.
+- [ ] `dependabot.yml` o `renovate.json` para actualizaciones automáticas con PR.
 
 ---
 
@@ -47,9 +47,9 @@
 **Qué pasa:** La API responde con `Cache-Control: no-store` y algunas cabeceras, pero falta `Content-Security-Policy`. Swagger UI en `/api/docs` y ReDoc en `/api/redoc` son accesibles sin autenticación (información de esquema, endpoints, modelos).
 
 **Qué arreglar:**
-- [ ] CSP restrictiva: `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`
-- [ ] Proteger `/api/docs` y `/api/redoc` detrás de autenticación (middleware) o deshabilitarlas en producción (`openapi_url=None` en `FastAPI()`)
-- [ ] HSTS (`Strict-Transport-Security: max-age=31536000; includeSubDomains`) ya que corre tras Tailscale/HTTPS
+- [x] CSP restrictiva: `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`. *'unsafe-inline' es una concesión v1 por el script de tema inline y los `style={{}}`; follow-up: nonce/hash.*
+- [x] Proteger `/api/docs`, `/api/redoc` y `/api/openapi.json`: middleware exige sesión válida cuando `VERTICE_COOKIE_SECURE=1` (se evalúa por request).
+- [x] HSTS (`Strict-Transport-Security: max-age=31536000; includeSubDomains`) cuando `VERTICE_COOKIE_SECURE=1`.
 
 ---
 
@@ -94,9 +94,9 @@
 **Qué pasa:** En `nucleo.py` solo se ven `PRAGMA foreign_keys=ON` y `busy_timeout`. WAL mejora concurrencia lectores/escritores y es crítico si la API escala a >1 worker. Vale revisarlo y activarlo.
 
 **Qué arreglar:**
-- [ ] Añadir `PRAGMA journal_mode=WAL` en `Nucleo.__init__` tras abrir conexión
-- [ ] Verificar que no rompe migraciones ni tests de concurrencia
-- [ ] Documentar: "WAL activado por defecto; `busy_timeout=5000` cubre contención"
+- [x] Añadir `PRAGMA journal_mode=WAL` en `Nucleo.__init__` tras abrir conexión (verificado: `journal_mode = wal`).
+- [x] Verificar que no rompe migraciones ni tests de concurrencia (251 tests OK).
+- [x] Documentar: "WAL activado por defecto; `busy_timeout=5000` cubre contención".
 
 ---
 

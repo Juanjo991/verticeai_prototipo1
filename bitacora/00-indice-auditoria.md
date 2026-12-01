@@ -25,7 +25,7 @@ Orden de prioridad y fases sugeridas para el agente. Cada archivo es una decisi�
 
 | Archivo | Tema | Estado |
 |---|---|---|
-| [05-backend-y-ops.md](05-backend-y-ops.md) | Respaldos automáticos, CI/Docker/migraciones, dependencias sin lock, CSP, sesión sin revocación, nucleo.py monolítico, validación en Pydantic, WAL, código legado, README desactualizado | ☐ pendiente |
+| [05-backend-y-ops.md](05-backend-y-ops.md) | Respaldos automáticos, CI/Docker/migraciones, dependencias sin lock, CSP, sesión sin revocación, nucleo.py monolítico, validación en Pydantic, WAL, código legado, README desactualizado | 🟡 Parcial (WAL, httpx/lock y CSP/docs/HSTS hechos; falta respaldos, CI/Docker, revocación, Pydantic, legacy y README) |
 
 ---
 

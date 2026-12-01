@@ -43,7 +43,7 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [02](02-cola-offline.md) | 2026-11-24 | Cola offline y sincronización | parcial (falta centralizar rutas y ADR offline) |
 | [03](03-ux-y-diseno.md) | 2026-11-24 | UX y diseño | parcial (clases, tokens, toasts, nav, Home y piso 12px hechos) |
 | [04](04-arquitectura-frontend.md) | 2026-11-24 | Arquitectura frontend: deuda técnica | pendiente |
-| [05](05-backend-y-ops.md) | 2026-11-30 | Backend y operaciones: auditoría y deuda técnica | pendiente |
+| [05](05-backend-y-ops.md) | 2026-11-30 | Backend y operaciones: auditoría y deuda técnica | parcial (WAL, httpx/lock y CSP hechos; falta respaldos, CI y más) |
 
 ## Sesiones
 
@@ -93,3 +93,4 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [2026-11-25](sesiones/2026-11-25-pedidos-stock-nav.md) | Botón Pedidos corregido y pestaña Stock/Negocio con serie histórica |
 | [2026-12-01](sesiones/2026-12-01-cola-offline.md) | Cierre de cola offline: indicador de pendientes, pantalla de revisión y reenvío por api.ts |
 | [2026-12-01](sesiones/2026-12-01-css-sistema-unico.md) | Un solo sistema de diseño: migración de clases huérfanas y tokens unificados |
+| [2026-12-01](sesiones/2026-12-01-backend-bloque1.md) | Backend Bloque 1: WAL, httpx + lockfile y CSP/HSTS/docs protegidas |
