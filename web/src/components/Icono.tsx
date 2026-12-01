@@ -18,6 +18,7 @@ type Icono =
   | 'anular'
   | 'calendario'
   | 'stock'
+  | 'nube'
 
 const trazos: Record<Icono, string> = {
   casa: 'M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z',
@@ -41,6 +42,7 @@ const trazos: Record<Icono, string> = {
   anular: 'M4 7h16M9 7V4h6v3M7 7l1 14h8l1-14M10 11v6M14 11v6',
   calendario: 'M4 6h16v14H4zM8 3v4M16 3v4M4 10h16',
   stock: 'M4 7h16M4 12h16M4 17h16M8 5v4M16 10v4M10 15v4',
+  nube: 'M17.5 19a4.5 4.5 0 1 0 .45-8.97A7 7 0 1 0 6 18.5h11.5z',
 }
 
 export function Icono({

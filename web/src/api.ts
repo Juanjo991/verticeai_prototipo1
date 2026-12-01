@@ -370,3 +370,20 @@ export const api = {
   proveedores: () => pedir<{ proveedores: string[] }>('/proveedores'),
   ventasHistorial: (periodo?: 'mes' | '6m') => pedir<VentasHistorialPagina>(`/ventas/historial${periodo ? `?periodo=${periodo}` : ''}`),
 }
+
+// Reenvío de una operación guardada en la cola offline. Usa la misma pila
+// que pedir (timeout, errores legibles, evento 401, invalidación de caché).
+// Acepta la ruta con el prefijo completo (/api/v1/...) de colas anteriores.
+export async function reenviarPendiente(
+  metodo: 'POST' | 'PATCH' | 'DELETE',
+  ruta: string,
+  cuerpo: unknown,
+  claveIdempotencia: string,
+): Promise<unknown> {
+  const relativa = ruta.startsWith(BASE) ? ruta.slice(BASE.length) : ruta
+  return pedir(relativa, {
+    method: metodo,
+    headers: { 'Idempotency-Key': claveIdempotencia },
+    body: JSON.stringify(cuerpo),
+  })
+}

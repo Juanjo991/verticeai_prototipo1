@@ -10,6 +10,7 @@ import { Billetera } from './screens/Billetera'
 import { ClienteDetalle } from './screens/ClienteDetalle'
 import { Clientes } from './screens/Clientes'
 import { Cobrar } from './screens/Cobrar'
+import { ColaPendientes } from './screens/ColaPendientes'
 import { Comprar } from './screens/Comprar'
 import { Entrar } from './screens/Entrar'
 import { Gasto } from './screens/Gasto'
@@ -131,6 +132,8 @@ function AppConToast() {
           if (hoy) setHoyNegocio(hoy)
           setAviso('')
           setEstado('dentro')
+          // Si quedaron pendientes por sesión vencida, se reenvían al entrar.
+          void procesarCola()
         }}
       />
     )
@@ -165,6 +168,7 @@ function AppConToast() {
           <Route path="/ventas/historial" element={<VentasHistorial />} />
           <Route path="/apertura" element={<Apertura />} />
           <Route path="/ajustes" element={<Ajustes onSalir={salir} />} />
+          <Route path="/pendientes" element={<ColaPendientes />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Marco>

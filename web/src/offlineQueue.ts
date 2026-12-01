@@ -1,7 +1,7 @@
-import { HttpError } from './api'
+import { HttpError, reenviarPendiente } from './api'
 
 // Tipos para la cola offline
-interface PeticionCola {
+export interface PeticionCola {
   id: string
   metodo: 'POST' | 'PATCH' | 'DELETE'
   ruta: string
@@ -31,6 +31,55 @@ function abrirDB(): Promise<IDBDatabase> {
   })
 }
 
+// Suscripción de la interfaz al tamaño de la cola: la nav muestra
+// cuántos pendientes hay y la pantalla de pendientes se refresca sola.
+const suscriptoresCola = new Set<(n: number) => void>()
+
+function notificarCola(): void {
+  obtenerCola()
+    .then((cola) => {
+      suscriptoresCola.forEach((cb) => cb(cola.length))
+    })
+    .catch(() => {})
+}
+
+export function suscribirCola(cb: (n: number) => void): () => void {
+  suscriptoresCola.add(cb)
+  obtenerCola()
+    .then((cola) => cb(cola.length))
+    .catch(() => cb(0))
+  return () => {
+    suscriptoresCola.delete(cb)
+  }
+}
+
+// Etiquetas legibles para la pantalla de pendientes. Van de la más
+// específica a la más general: las rutas dinámicas primero.
+const ETIQUETAS_PENDIENTE: Array<{ prefijo: string; etiqueta: string }> = [
+  { prefijo: '/api/v1/movimientos/pago/', etiqueta: 'Anular pago' },
+  { prefijo: '/api/v1/movimientos/venta/', etiqueta: 'Anular venta' },
+  { prefijo: '/api/v1/movimientos/', etiqueta: 'Anulación' },
+  { prefijo: '/api/v1/ventas/', etiqueta: 'Cobrar' },
+  { prefijo: '/api/v1/pedidos/', etiqueta: 'Pedido' },
+  { prefijo: '/api/v1/apertura/reabrir', etiqueta: 'Reabrir apertura' },
+  { prefijo: '/api/v1/apertura', etiqueta: 'Apertura' },
+  { prefijo: '/api/v1/gastos', etiqueta: 'Gasto' },
+  { prefijo: '/api/v1/ajustes', etiqueta: 'Ajuste de stock' },
+  { prefijo: '/api/v1/compras', etiqueta: 'Compra de stock' },
+  { prefijo: '/api/v1/transferencias', etiqueta: 'Mover plata' },
+  { prefijo: '/api/v1/clientes', etiqueta: 'Cliente' },
+  { prefijo: '/api/v1/config', etiqueta: 'Configuración' },
+  { prefijo: '/api/v1/ventas', etiqueta: 'Venta' },
+  { prefijo: '/api/v1/pedidos', etiqueta: 'Pedido' },
+]
+
+export function etiquetaPendiente(ruta: string): string {
+  for (const { prefijo, etiqueta } of ETIQUETAS_PENDIENTE) {
+    if (ruta.startsWith(prefijo)) return etiqueta
+  }
+  return 'Operación'
+}
+
 // Guardar una petición en la cola
 export async function guardarEnCola(peticion: PeticionCola): Promise<void> {
   const db = await abrirDB()
@@ -38,7 +87,10 @@ export async function guardarEnCola(peticion: PeticionCola): Promise<void> {
     const tx = db.transaction(STORE_NAME, 'readwrite')
     const store = tx.objectStore(STORE_NAME)
     const request = store.put(peticion)
-    request.onsuccess = () => resolve()
+    request.onsuccess = () => {
+      resolve()
+      notificarCola()
+    }
     request.onerror = () => reject(request.error)
   })
 }
@@ -62,7 +114,10 @@ export async function eliminarDeCola(id: string): Promise<void> {
     const tx = db.transaction(STORE_NAME, 'readwrite')
     const store = tx.objectStore(STORE_NAME)
     const request = store.delete(id)
-    request.onsuccess = () => resolve()
+    request.onsuccess = () => {
+      resolve()
+      notificarCola()
+    }
     request.onerror = () => reject(request.error)
   })
 }
@@ -165,58 +220,55 @@ export async function ejecutarEscritura<T>(
 // Mutex para evitar procesar la cola en paralelo
 let procesandoCola = false
 
-// Procesar la cola cuando vuelve la conexión
-export async function procesarCola(): Promise<void> {
+// Procesar la cola cuando vuelve la conexión. Con soloId, procesa
+// únicamente ese pendiente (botón "Enviar" de la pantalla de pendientes).
+export async function procesarCola(soloId?: string): Promise<void> {
   if (!estaOnline() || procesandoCola) return
-  
+
   procesandoCola = true
   try {
     const cola = await obtenerCola()
-    for (const peticion of cola) {
+    const porProcesar = soloId ? cola.filter((p) => p.id === soloId) : cola
+    for (const peticion of porProcesar) {
       try {
-        // Reenviar la petición con la misma Idempotency-Key
-        const respuesta = await fetch(peticion.ruta, {
-          method: peticion.metodo,
-          headers: {
-            'Content-Type': 'application/json',
-            'Idempotency-Key': peticion.claveIdempotencia,
-          },
-          body: JSON.stringify(peticion.cuerpo),
-          credentials: 'include',
-          cache: 'no-store',
-        })
-        
-        if (respuesta.ok) {
-          // Éxito real: eliminar de la cola
-          await eliminarDeCola(peticion.id)
-          mostrarToast('Pendiente enviado: ' + peticion.ruta, 'exito')
-        } else if (respuesta.status === 409) {
-          // 409 = conflicto real (sin stock, saldo, etc.), NO es idempotencia
-          // El backend devuelve 200 en idempotencia, 409 es error de negocio
-          // NO eliminamos de la cola, mostramos error, el usuario decide reintentar
-          const datos = await respuesta.json().catch(() => ({}))
-          mostrarToast(`Error: ${datos.mensaje || 'Conflicto'}`, 'error')
-          // Dejamos en cola para que el usuario pueda ver qué falló y reintentar manualmente
-        } else if (respuesta.status === 401) {
-          // 401 = sesión vencida: NO eliminamos, marcamos para reintentar al loguear
-          await actualizarReintentos(peticion.id, peticion.reintentos + 1)
-          mostrarToast('Sesión vencida. Inicia sesión para reenviar pendientes.', 'error')
-        } else if (respuesta.status >= 500) {
-          // Error de servidor: reintentar luego
-          await actualizarReintentos(peticion.id, peticion.reintentos + 1)
+        // Reenviar con la misma Idempotency-Key: el backend devuelve el
+        // resultado original si ya la conoció, así no se duplica.
+        await reenviarPendiente(
+          peticion.metodo,
+          peticion.ruta,
+          peticion.cuerpo,
+          peticion.claveIdempotencia,
+        )
+        await eliminarDeCola(peticion.id)
+        mostrarToast(`Pendiente enviado: ${etiquetaPendiente(peticion.ruta)}`, 'exito')
+      } catch (ex) {
+        if (ex instanceof HttpError) {
+          if (ex.status === 0) {
+            // Error de red al reintentar: queda en cola para la próxima.
+            await actualizarReintentos(peticion.id, peticion.reintentos + 1)
+          } else if (ex.status === 401) {
+            // Sesión vencida: queda en cola; se reenvía al volver a entrar.
+            await actualizarReintentos(peticion.id, peticion.reintentos + 1)
+            mostrarToast('Sesión vencida. Vuelve a entrar para reenviar los pendientes.', 'error')
+          } else if (ex.status >= 500) {
+            // Error del servidor: reintentar más tarde.
+            await actualizarReintentos(peticion.id, peticion.reintentos + 1)
+          } else {
+            // 409 (sin stock, sin saldo) y otros 4xx: error de negocio.
+            // NO se elimina de la cola: el usuario revisa y decide.
+            mostrarToast(
+              `${etiquetaPendiente(peticion.ruta)} pendiente: ${ex.message}`,
+              'error',
+            )
+          }
         } else {
-          // Otros 4xx: error de validación, no reintentar automáticamente
-          // NO eliminamos, mostramos error para que el usuario lo vea
-          const datos = await respuesta.json().catch(() => ({}))
-          mostrarToast(`Error: ${datos.mensaje || 'Datos inválidos'}`, 'error')
+          await actualizarReintentos(peticion.id, peticion.reintentos + 1)
         }
-      } catch {
-        // Error de red al reintentar: dejar en cola para la próxima vez
-        await actualizarReintentos(peticion.id, peticion.reintentos + 1)
       }
     }
   } finally {
     procesandoCola = false
+    notificarCola()
   }
 }
 
