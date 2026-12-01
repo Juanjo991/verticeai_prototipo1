@@ -91,7 +91,7 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
       stock_minimo_g: minimo,
     }
 
-    await ejecutarEscritura<{ ok: boolean }>(
+    const resultado = await ejecutarEscritura<{ ok: boolean }>(
       () => api.guardarConfig(cuerpo, clave),
       {
         metodo: 'PATCH',
@@ -105,17 +105,17 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
           setOk('Guardado.')
         },
         onError: (ex) => {
-          setError(
-            ex instanceof HttpError
-              ? ex.message
-              : 'No pude guardar los precios y el stock mínimo.',
-          )
+          setError(ex.mensaje)
         },
       }
     )
 
     guardandoRef.current = false
     setGuardando(false)
+
+    if (!resultado.ok) {
+      return
+    }
   }
 
   return (

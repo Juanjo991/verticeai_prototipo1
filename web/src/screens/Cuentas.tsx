@@ -95,7 +95,7 @@ export function Cuentas() {
       nota: nota.trim() || undefined,
     }
 
-    await ejecutarEscritura<{ ok: boolean; saldos: Record<string, number> }>(
+    const resultado = await ejecutarEscritura<{ ok: boolean; saldos: Record<string, number> }>(
       () => api.transferir(cuerpo, clave),
       {
         metodo: 'POST',
@@ -110,12 +110,16 @@ export function Cuentas() {
           void cargar()
         },
         onError: (ex) => {
-          setError(ex instanceof HttpError ? ex.message : 'No se pudo mover la plata.')
+          setError(ex.mensaje)
         },
       }
     )
 
     setEnviando(false)
+
+    if (!resultado.ok) {
+      return
+    }
   }
 
   if (cargando && cuentas.length === 0) {

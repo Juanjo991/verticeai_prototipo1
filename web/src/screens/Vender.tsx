@@ -173,7 +173,7 @@ export function Vender() {
     const clave = claveOperacion.current ?? crypto.randomUUID()
     claveOperacion.current = clave
     
-    await ejecutarEscritura<VentaCreada>(
+    const resultado = await ejecutarEscritura<VentaCreada>(
       () => api.crearVenta(
         {
           gramos: gramosNumero,
@@ -200,13 +200,17 @@ export function Vender() {
           setResultado(r)
         },
         onError: (ex) => {
-          setError(ex instanceof HttpError ? ex.message : 'No se pudo guardar.')
+          setError(ex.mensaje)
         },
       }
     )
     
     guardandoRef.current = false
     setGuardando(false)
+    
+    if (!resultado.ok) {
+      return
+    }
   }
 
   function nuevaVenta() {

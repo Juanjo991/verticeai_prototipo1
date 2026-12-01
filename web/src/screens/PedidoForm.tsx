@@ -136,8 +136,9 @@ export function PedidoForm() {
       sin_fecha: !fechaEntrega,
     }
 
+    let resultado
     if (editando) {
-      await ejecutarEscritura<PedidoGuardado>(
+      resultado = await ejecutarEscritura<PedidoGuardado>(
         () => api.editarPedido(pedidoId, cuerpo, clave),
         {
           metodo: 'PATCH',
@@ -149,12 +150,12 @@ export function PedidoForm() {
             setResultado(r)
           },
           onError: (ex) => {
-            setError(ex instanceof HttpError ? ex.message : 'No pude guardar el pedido.')
+            setError(ex.mensaje)
           },
         }
       )
     } else {
-      await ejecutarEscritura<PedidoGuardado>(
+      resultado = await ejecutarEscritura<PedidoGuardado>(
         () => api.crearPedido(cuerpo, clave),
         {
           metodo: 'POST',
@@ -166,13 +167,17 @@ export function PedidoForm() {
             setResultado(r)
           },
           onError: (ex) => {
-            setError(ex instanceof HttpError ? ex.message : 'No pude guardar el pedido.')
+            setError(ex.mensaje)
           },
         }
       )
     }
 
     setGuardando(false)
+
+    if (!resultado.ok) {
+      return
+    }
   }
 
   if (cargando) {

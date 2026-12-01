@@ -222,7 +222,7 @@ export function Apertura() {
       cerrar,
     }
 
-    await ejecutarEscritura<DatosApertura>(
+    const resultado = await ejecutarEscritura<DatosApertura>(
       () => api.guardarApertura(cuerpo, clave),
       {
         metodo: 'POST',
@@ -236,12 +236,16 @@ export function Apertura() {
           setOk(cerrar ? 'Apertura cerrada.' : 'Guardado. Puedes completar el resto después.')
         },
         onError: (ex) => {
-          setError(ex instanceof HttpError ? ex.message : 'No pude guardar la apertura.')
+          setError(ex.mensaje)
         },
       }
     )
 
     setGuardando(false)
+
+    if (!resultado.ok) {
+      return
+    }
   }
 
   async function reabrir() {
@@ -253,7 +257,7 @@ export function Apertura() {
 
     const cuerpoReabrir = { frase: frase.trim(), clave }
 
-    await ejecutarEscritura<DatosApertura>(
+    const resultadoReabrir = await ejecutarEscritura<DatosApertura>(
       () => api.reabrirApertura(frase.trim(), clave, claveReabrirOperacion),
       {
         metodo: 'POST',
@@ -268,12 +272,16 @@ export function Apertura() {
           setOk('Apertura reabierta. Puedes corregirla.')
         },
         onError: (ex) => {
-          setError(ex instanceof HttpError ? ex.message : 'No pude reabrir la apertura.')
+          setError(ex.mensaje)
         },
       }
     )
 
     setReabriendo(false)
+
+    if (!resultadoReabrir.ok) {
+      return
+    }
   }
 
   return (

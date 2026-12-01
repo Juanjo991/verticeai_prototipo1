@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, HttpError } from '../api'
+import { api } from '../api'
 import {
   Advertencias,
   CampoNumero,
@@ -71,7 +71,7 @@ export function Comprar() {
     const clave = claveOperacion ?? crypto.randomUUID()
     setClaveOperacion(clave)
 
-    await ejecutarEscritura<CompraCreada>(
+    const resultado = await ejecutarEscritura<CompraCreada>(
       () => api.crearCompra({
         gramos: gramosNumero,
         monto_clp: montoNumero,
@@ -99,12 +99,16 @@ export function Comprar() {
             .catch(() => undefined)
         },
         onError: (ex) => {
-          setError(ex instanceof HttpError ? ex.message : 'No pude guardar la compra.')
+          setError(ex.mensaje)
         },
       }
     )
 
     setGuardando(false)
+    
+    if (!resultado.ok) {
+      return
+    }
   }
 
   function otraCompra() {

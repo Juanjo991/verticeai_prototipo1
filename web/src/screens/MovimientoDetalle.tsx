@@ -239,7 +239,7 @@ export function MovimientoDetalle() {
     const clave = claveOperacion ?? crypto.randomUUID()
     setClaveOperacion(clave)
 
-    await ejecutarEscritura<MovimientoCreado>(
+    const resultado = await ejecutarEscritura<MovimientoCreado>(
       () => api.anular(tipo, registroId, motivo.trim(), clave),
       {
         metodo: 'POST',
@@ -256,12 +256,16 @@ export function MovimientoDetalle() {
           recargarPagos()
         },
         onError: (ex) => {
-          setErrorAnular(ex instanceof HttpError ? ex.message : 'No pude anular el movimiento.')
+          setErrorAnular(ex.mensaje)
         },
       }
     )
 
     setAnulando(false)
+
+    if (!resultado.ok) {
+      return
+    }
   }
 
   async function anularPago(pagoId: number) {
@@ -275,7 +279,7 @@ export function MovimientoDetalle() {
     const clave = clavePago ?? crypto.randomUUID()
     setClavePago(clave)
 
-    await ejecutarEscritura<MovimientoCreado>(
+    const resultadoPago = await ejecutarEscritura<MovimientoCreado>(
       () => api.anular('pago', pagoId, motivoPago.trim(), clave),
       {
         metodo: 'POST',
@@ -292,12 +296,16 @@ export function MovimientoDetalle() {
           recargarMovimiento()
         },
         onError: (ex) => {
-          setErrorPago(ex instanceof HttpError ? ex.message : 'No pude anular el pago.')
+          setErrorPago(ex.mensaje)
         },
       }
     )
 
     setAnulandoPago(false)
+
+    if (!resultadoPago.ok) {
+      return
+    }
   }
 
   return (

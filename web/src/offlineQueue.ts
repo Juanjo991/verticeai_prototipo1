@@ -108,7 +108,14 @@ function mostrarToast(mensaje: string, tipo: 'exito' | 'error' | 'info' = 'info'
   }
 }
 
+// Resultado de una escritura
+export type ResultadoEscritura<T> =
+  | { ok: true; data: T }
+  | { ok: false; error: { mensaje: string; codigo: string }; status: number }
+
 // Función principal para ejecutar una escritura con soporte offline
+// NO lanza excepción en 4xx/5xx: devuelve { ok: false, error, status }
+// Solo lanza en errores de red (para que vayan a la cola offline)
 export async function ejecutarEscritura<T>(
   fn: () => Promise<T>,
   opciones: {
@@ -117,15 +124,14 @@ export async function ejecutarEscritura<T>(
     cuerpo: unknown
     claveIdempotencia: string
     onExito?: (resultado: T) => void
-    onError?: (error: Error) => void
+    onError?: (error: { mensaje: string; codigo: string }) => void
   }
-): Promise<T | null> {
-  // Primero intentamos la petición normal
+): Promise<ResultadoEscritura<T>> {
   try {
     const resultado = await fn()
     mostrarToast('Guardado correctamente', 'exito')
     opciones.onExito?.(resultado)
-    return resultado
+    return { ok: true, data: resultado }
   } catch (error) {
     // Si es error de red (HttpError con status 0 o network error)
     const esErrorRed = error instanceof HttpError && error.status === 0
@@ -144,50 +150,73 @@ export async function ejecutarEscritura<T>(
       }
       await guardarEnCola(peticion)
       mostrarToast('Sin conexión. Se guardó y se enviará cuando vuelva la red.', 'info')
-      opciones.onError?.(error)
-      return null
+      opciones.onError?.({ mensaje: 'Sin conexión', codigo: 'red' })
+      return { ok: false, error: { mensaje: 'Sin conexión. Se enviará cuando vuelva la red.', codigo: 'red' }, status: 0 }
     }
-    // Otros errores (4xx, 5xx) los lanzamos para que los maneje el componente
-    throw error
+    // Errores 4xx/5xx del servidor: NO lanzamos, devolvemos objeto con error
+    if (error instanceof HttpError) {
+      return { ok: false, error: { mensaje: error.message, codigo: error.codigo }, status: error.status }
+    }
+    // Error desconocido
+    return { ok: false, error: { mensaje: 'Error inesperado', codigo: 'desconocido' }, status: -1 }
   }
 }
 
+// Mutex para evitar procesar la cola en paralelo
+let procesandoCola = false
+
 // Procesar la cola cuando vuelve la conexión
 export async function procesarCola(): Promise<void> {
-  if (!estaOnline()) return
+  if (!estaOnline() || procesandoCola) return
   
-  const cola = await obtenerCola()
-  for (const peticion of cola) {
-    try {
-      // Reenviar la petición con la misma Idempotency-Key
-      const respuesta = await fetch(peticion.ruta, {
-        method: peticion.metodo,
-        headers: {
-          'Content-Type': 'application/json',
-          'Idempotency-Key': peticion.claveIdempotencia,
-        },
-        body: JSON.stringify(peticion.cuerpo),
-        credentials: 'include',
-        cache: 'no-store',
-      })
-      
-      if (respuesta.ok || respuesta.status === 409) {
-        // 409 con Idempotency-Key significa que ya se procesó (conflicto de idempotencia)
-        // En ambos casos, eliminamos de la cola
-        await eliminarDeCola(peticion.id)
-        mostrarToast('Pendiente enviado: ' + peticion.ruta, 'exito')
-      } else if (respuesta.status >= 500) {
-        // Error de servidor: reintentar luego
+  procesandoCola = true
+  try {
+    const cola = await obtenerCola()
+    for (const peticion of cola) {
+      try {
+        // Reenviar la petición con la misma Idempotency-Key
+        const respuesta = await fetch(peticion.ruta, {
+          method: peticion.metodo,
+          headers: {
+            'Content-Type': 'application/json',
+            'Idempotency-Key': peticion.claveIdempotencia,
+          },
+          body: JSON.stringify(peticion.cuerpo),
+          credentials: 'include',
+          cache: 'no-store',
+        })
+        
+        if (respuesta.ok) {
+          // Éxito real: eliminar de la cola
+          await eliminarDeCola(peticion.id)
+          mostrarToast('Pendiente enviado: ' + peticion.ruta, 'exito')
+        } else if (respuesta.status === 409) {
+          // 409 = conflicto real (sin stock, saldo, etc.), NO es idempotencia
+          // El backend devuelve 200 en idempotencia, 409 es error de negocio
+          // NO eliminamos de la cola, mostramos error, el usuario decide reintentar
+          const datos = await respuesta.json().catch(() => ({}))
+          mostrarToast(`Error: ${datos.mensaje || 'Conflicto'}`, 'error')
+          // Dejamos en cola para que el usuario pueda ver qué falló y reintentar manualmente
+        } else if (respuesta.status === 401) {
+          // 401 = sesión vencida: NO eliminamos, marcamos para reintentar al loguear
+          await actualizarReintentos(peticion.id, peticion.reintentos + 1)
+          mostrarToast('Sesión vencida. Inicia sesión para reenviar pendientes.', 'error')
+        } else if (respuesta.status >= 500) {
+          // Error de servidor: reintentar luego
+          await actualizarReintentos(peticion.id, peticion.reintentos + 1)
+        } else {
+          // Otros 4xx: error de validación, no reintentar automáticamente
+          // NO eliminamos, mostramos error para que el usuario lo vea
+          const datos = await respuesta.json().catch(() => ({}))
+          mostrarToast(`Error: ${datos.mensaje || 'Datos inválidos'}`, 'error')
+        }
+      } catch {
+        // Error de red al reintentar: dejar en cola para la próxima vez
         await actualizarReintentos(peticion.id, peticion.reintentos + 1)
-      } else {
-        // Error 4xx (excepto 409): no reintentar, eliminar de cola
-        await eliminarDeCola(peticion.id)
-        mostrarToast('Error en: ' + peticion.ruta, 'error')
       }
-    } catch {
-      // Error de red al reintentar: dejar en cola para la próxima vez
-      await actualizarReintentos(peticion.id, peticion.reintentos + 1)
     }
+  } finally {
+    procesandoCola = false
   }
 }
 

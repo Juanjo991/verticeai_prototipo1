@@ -207,7 +207,7 @@ export function PedidoDetalle() {
     const clave = claveOperacion ?? crypto.randomUUID()
     setClaveOperacion(clave)
 
-    await ejecutarEscritura<VentaCreada>(
+    const resultado = await ejecutarEscritura<VentaCreada>(
       () => api.confirmarPedido(pedidoId, { forma_pago: pago }, clave),
       {
         metodo: 'POST',
@@ -219,12 +219,16 @@ export function PedidoDetalle() {
           setConfirmada(r)
         },
         onError: (ex) => {
-          setErrorConfirmar(ex instanceof HttpError ? ex.message : 'No pude confirmar el pedido.')
+          setErrorConfirmar(ex.mensaje)
         },
       }
     )
 
     setConfirmando(false)
+
+    if (!resultado.ok) {
+      return
+    }
   }
 
   async function descartar() {
@@ -237,7 +241,7 @@ export function PedidoDetalle() {
     const clave = claveDescarte ?? crypto.randomUUID()
     setClaveDescarte(clave)
 
-    await ejecutarEscritura<unknown>(
+    const resultadoDescartar = await ejecutarEscritura<unknown>(
       () => api.anular('venta', pedidoId, motivoDescarte.trim(), clave),
       {
         metodo: 'POST',
@@ -249,12 +253,16 @@ export function PedidoDetalle() {
           setDescartado(true)
         },
         onError: (ex) => {
-          setErrorDescarte(ex instanceof HttpError ? ex.message : 'No pude descartar el pedido.')
+          setErrorDescarte(ex.mensaje)
         },
       }
     )
 
     setDescartando(false)
+
+    if (!resultadoDescartar.ok) {
+      return
+    }
   }
 
   const aperturaDesconocida = apertura === null

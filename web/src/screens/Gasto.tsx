@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { api, HttpError } from '../api'
+import { api } from '../api'
 import {
   Advertencias,
   CampoNumero,
@@ -56,7 +56,7 @@ export function Gasto() {
     const clave = claveOperacion ?? crypto.randomUUID()
     setClaveOperacion(clave)
 
-    await ejecutarEscritura<MovimientoCreado>(
+    const resultado = await ejecutarEscritura<MovimientoCreado>(
       () => api.crearGasto({
         categoria,
         categoria_detalle: categoria === 'otro'
@@ -82,12 +82,16 @@ export function Gasto() {
           setResultado(r)
         },
         onError: (ex) => {
-          setError(ex instanceof HttpError ? ex.message : 'No pude guardar el gasto.')
+          setError(ex.mensaje)
         },
       }
     )
 
     setGuardando(false)
+    
+    if (!resultado.ok) {
+      return
+    }
   }
 
   function otroGasto() {

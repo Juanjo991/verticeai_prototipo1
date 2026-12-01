@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { api, HttpError } from '../api'
+import { api } from '../api'
 import { CampoNumero, CampoTexto, SelectorFecha } from '../components/Campo'
 import { BotonVolver, useVolver } from '../navegacion'
 import { clp, gramos } from '../formato'
@@ -51,7 +51,7 @@ export function Ajuste() {
     const clave = claveOperacion ?? crypto.randomUUID()
     setClaveOperacion(clave)
 
-    await ejecutarEscritura<AjusteCreado>(
+    const resultado = await ejecutarEscritura<AjusteCreado>(
       () => api.crearAjuste({
         tipo,
         gramos: gramosNumero,
@@ -73,12 +73,16 @@ export function Ajuste() {
           setResultado(r)
         },
         onError: (ex) => {
-          setError(ex instanceof HttpError ? ex.message : 'No pude guardar el ajuste.')
+          setError(ex.mensaje)
         },
       }
     )
 
     setGuardando(false)
+    
+    if (!resultado.ok) {
+      return
+    }
   }
 
   function otroAjuste() {
