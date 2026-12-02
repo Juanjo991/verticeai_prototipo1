@@ -1,7 +1,7 @@
 // Preferencias locales de la app. No son datos del negocio: viven en el
 // dispositivo y no se envían al servidor.
 export type InventarioValor = 'costo' | 'venta'
-export type Tema = 'claro' | 'oscuro'
+export type Tema = 'claro' | 'oscuro' | 'mono'
 
 const CLAVE_INVENTARIO = 'vertice.inventario'
 const CLAVE_ULTIMA = 'vertice.ultima-cantidad'
@@ -44,13 +44,17 @@ export function aplicarTema(tema: Tema): void {
   document.documentElement.dataset.tema = tema
   const meta = document.querySelector('meta[name="theme-color"]')
   if (meta) {
-    meta.setAttribute('content', tema === 'oscuro' ? '#141A17' : '#E8EBE3')
+    const color =
+      tema === 'oscuro' ? '#1a1612' : tema === 'mono' ? '#fafaf8' : '#efece3'
+    meta.setAttribute('content', color)
   }
 }
 
 export function leerTema(): Tema {
   const guardado = leer(CLAVE_TEMA)
-  if (guardado === 'claro' || guardado === 'oscuro') return guardado
+  if (guardado === 'claro' || guardado === 'oscuro' || guardado === 'mono') {
+    return guardado
+  }
   try {
     return window.matchMedia('(prefers-color-scheme: dark)').matches
       ? 'oscuro'

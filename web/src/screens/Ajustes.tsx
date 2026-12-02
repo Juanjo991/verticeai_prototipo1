@@ -131,12 +131,13 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
       <section className="mt-6">
         <h2 className="text-h3">Apariencia</h2>
         <p className="mt-2 text-sm text-[var(--ink-muted)]">
-          Claro u oscuro. Se guarda en este teléfono.
+          Claro, oscuro o blanco y negro. Se guarda en este teléfono.
         </p>
-        <ChipSelector<'claro' | 'oscuro'>
+        <ChipSelector<Tema>
           items={[
             { value: 'claro', label: 'Claro' },
             { value: 'oscuro', label: 'Oscuro' },
+            { value: 'mono', label: 'Blanco y negro' },
           ]}
           selected={tema}
           onSelect={(valor) => cambiarTema(valor)}
@@ -146,8 +147,8 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
       <section className="mt-6 border-t border-[var(--border)] pt-4">
         <h2 className="text-h3">Inventario</h2>
         <p className="mt-2 text-sm text-[var(--ink-muted)]">
-          Elige cómo se muestra el valor del inventario en el Home. La página
-          del Negocio muestra las dos valorizaciones.
+          Elige cómo se muestra el valor del inventario en la pantalla del
+          Negocio. La página del Negocio muestra las dos valorizaciones.
         </p>
         <ChipSelector<'costo' | 'venta'>
           items={[

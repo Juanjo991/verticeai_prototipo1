@@ -23,10 +23,12 @@
   --ink-muted: #6b5e4d;
   --ink-faint: #a89b88;
 
-  /* Señal — UNA acción principal: VENDER, confirmar, positivo (10%) */
-  --signal: #1e6b3a;
-  --signal-hover: #18572f;
-  --signal-pressed: #134425;
+  /* Acción principal — VENDER, confirmar. Tinta, no color: el contraste
+     ordena la pantalla y el tema blanco y negro deja de ser una versión
+     desaturada. */
+  --signal: var(--ink);
+  --signal-hover: #2b2620;
+  --signal-pressed: #000000;
 
   /* Acción secundaria — FIAR, comprar stock, entrada */
   --action-secondary: #7a4f2e;
@@ -54,8 +56,22 @@
   /* Focus */
   --focus: #7a4f2e;
 
+  /* Alias del Contrato v1.1: un solo nombre para lo mismo. */
+  --primary: var(--signal);
+  --primary-hover: var(--signal-hover);
+  --primary-pressed: var(--signal-pressed);
+  --on-primary: var(--ground);
+  --rule: var(--border);
+  --rule-strong: var(--border-strong);
+  --control: var(--ink-muted);
+  --raised: var(--surface-raised);
+  --sunken: var(--ground-hover);
+  --debt: var(--destructive);
+  --warn: var(--warning);
+  --accent: var(--focus);
+
   /* Data viz */
-  --positive: #1e6b3a;
+  --positive: var(--signal);
   --negative: #9c382a;
   --neutral-viz: #2c5a68;
   --pending: #7a4f2e;
@@ -114,9 +130,9 @@ html[data-tema="oscuro"] {
   --ink-muted: #c4b8a3;
   --ink-faint: #8a7f6b;
 
-  --signal: #3db35a;
-  --signal-hover: #55c46f;
-  --signal-pressed: #2d9042;
+  --signal: var(--ink);
+  --signal-hover: #ffffff;
+  --signal-pressed: #e8e2d6;
 
   --action-secondary: #c9946b;
   --action-secondary-hover: #dab485;
@@ -139,7 +155,21 @@ html[data-tema="oscuro"] {
 
   --focus: #c9946b;
 
-  --positive: #3db35a;
+  /* Alias del Contrato v1.1 */
+  --primary: var(--signal);
+  --primary-hover: var(--signal-hover);
+  --primary-pressed: var(--signal-pressed);
+  --on-primary: var(--ground);
+  --rule: var(--border);
+  --rule-strong: var(--border-strong);
+  --control: var(--ink-muted);
+  --raised: var(--surface-raised);
+  --sunken: var(--ground-hover);
+  --debt: var(--destructive);
+  --warn: var(--warning);
+  --accent: var(--focus);
+
+  --positive: var(--signal);
   --negative: #e87d68;
   --neutral-viz: #7fd0e8;
   --pending: #c9946b;
@@ -154,6 +184,72 @@ html[data-tema="oscuro"] {
   --shadow-pressed: inset 0 2px 6px rgba(0, 0, 0, 0.2);
 
   color-scheme: dark;
+}
+
+/* ── MONO: fotocopia sobre papel blanco.
+   No es el tema claro en gris: la identidad se sostiene sin color, con
+   bloques invertidos, reglas y marcas. Es el tema canónico del sistema. */
+html[data-tema="mono"] {
+  --ground: #fafaf8;
+  --ground-hover: #f1f1ee;
+  --ground-pressed: #e6e6e2;
+
+  --ink: #0a0a0a;
+  --ink-muted: #4a4a48;
+  --ink-faint: #8a8a86;
+
+  --signal: #0a0a0a;
+  --signal-hover: #262626;
+  --signal-pressed: #000000;
+
+  --action-secondary: #0a0a0a;
+  --action-secondary-hover: #262626;
+
+  --warning: #0a0a0a;
+  --warning-hover: #262626;
+  --warning-pressed: #000000;
+
+  --destructive: #0a0a0a;
+  --destructive-hover: #262626;
+
+  --accent-neutral: #0a0a0a;
+  --accent-neutral-hover: #262626;
+
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --border: #c9c9c5;
+  --border-strong: #0a0a0a;
+
+  --focus: #0a0a0a;
+
+  --primary: #0a0a0a;
+  --primary-hover: #262626;
+  --primary-pressed: #000000;
+  --on-primary: #ffffff;
+  --rule: #c9c9c5;
+  --rule-strong: #0a0a0a;
+  --control: #0a0a0a;
+  --raised: #ffffff;
+  --sunken: #f1f1ee;
+  --debt: #0a0a0a;
+  --warn: #0a0a0a;
+  --accent: #0a0a0a;
+
+  --positive: #0a0a0a;
+  --negative: #0a0a0a;
+  --neutral-viz: #0a0a0a;
+  --pending: #0a0a0a;
+
+  --tab-negocio: #0a0a0a;
+  --tab-bolsillo: #0a0a0a;
+  --tab-ahorro: #0a0a0a;
+
+  --shadow-paper: none;
+  --shadow-lifted: 4px 4px 0 #0a0a0a;
+  --shadow-pressed: inset 2px 2px 0 #0a0a0a;
+  --shadow-focus: 0 0 0 3px #0a0a0a;
+
+  color-scheme: light;
 }
 
 /* ============================================================
@@ -256,7 +352,7 @@ textarea:focus-visible,
 .num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.01em;
 }
 
 /* Display / Hero — solo para número principal en éxito / Home total */
@@ -714,7 +810,7 @@ textarea:focus-visible,
   width: 100%;
   min-height: 48px;
   padding: 0 14px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control);
   border-radius: var(--radius-sharp);
   background: var(--ground);
   color: var(--ink);
@@ -725,7 +821,7 @@ textarea:focus-visible,
 
 .input::placeholder { color: var(--ink-faint); opacity: 1; }
 
-.input:hover:not(:disabled) { border-color: var(--border-strong); }
+.input:hover:not(:disabled) { border-color: var(--ink); }
 
 .input:focus {
   outline: none;
@@ -1286,3 +1382,111 @@ textarea:focus-visible,
 /* Max measure para lectura */
 .max-w-prose { max-width: 38ch; }
 .max-w-prose-wide { max-width: 52ch; }
+
+/* ============================================================
+   HOME — "libreta de mostrador"
+   La cifra es el material: montos monoespaciados, regla doble en vez de
+   etiquetas en mayúsculas, y la acción principal como bloque de tinta.
+   ============================================================ */
+
+.cifra {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 2.75rem;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.canto {
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--ink);
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+}
+
+.fila-cartera {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background var(--dur-fast) var(--ease-standard);
+}
+
+.fila-cartera:last-child { border-bottom: 0; }
+.fila-cartera:active { background: var(--ground-hover); }
+
+.marca-cuenta {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.marca-cuenta[data-tipo="empresa"] {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.marca-cuenta[data-tipo="bolsillo"] { border: 3px double var(--ink); }
+.marca-cuenta[data-tipo="ahorro"] { border-style: dotted; }
+
+.cinta-hoy {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--border);
+}
+
+.cinta-hoy > div { min-width: 0; padding: 10px 0; }
+.cinta-hoy > div + div {
+  border-left: 1px solid var(--border);
+  padding-left: 12px;
+}
+
+.fila-dato {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background var(--dur-fast) var(--ease-standard);
+}
+
+.fila-dato:last-child { border-bottom: 0; }
+.fila-dato:active { background: var(--ground-hover); }
+
+/* La acción principal vive sobre la nav, como el borde del mesón. */
+.barra-accion {
+  position: fixed;
+  z-index: 25;
+  left: 0;
+  right: 0;
+  bottom: calc(71px + env(safe-area-inset-bottom));
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 8px 18px;
+  background: var(--ground);
+  border-top: 1px solid var(--border);
+}
+
+@media (min-width: 760px) {
+  .barra-accion {
+    bottom: calc(79px + env(safe-area-inset-bottom));
+  }
+}

@@ -5,26 +5,34 @@ import { EstadoError } from '../components/EstadoError'
 import { EsqueletoHome } from '../components/Esqueleto'
 import { Icono } from '../components/Icono'
 import { useRefrescarAlVolver } from '../hooks/useRefrescarAlVolver'
-import { leerInventario } from '../preferencias'
-import {
-  clp,
-  clpCorto,
-  fechaLarga,
-  gramos,
-  textoDiasStock,
-} from '../formato'
+import { clp, fechaLarga, gramos, textoDiasStock } from '../formato'
 import type { Panel } from '../types'
+
+const CUENTAS = [
+  {
+    codigo: 'empresa',
+    nombre: 'Negocio',
+    inicial: 'N',
+    sub: 'caja del negocio',
+  },
+  {
+    codigo: 'bolsillo',
+    nombre: 'Bolsillo',
+    inicial: 'B',
+    sub: 'gastos personales',
+  },
+  {
+    codigo: 'ahorro',
+    nombre: 'Ahorro',
+    inicial: 'A',
+    sub: 'guardado',
+  },
+] as const
 
 const NOMBRES_CUENTA: Record<string, string> = {
   empresa: 'Negocio',
   bolsillo: 'Bolsillo',
   ahorro: 'Ahorro',
-}
-
-const CLASES_PESTANA: Record<string, string> = {
-  empresa: 'pestana-empresa',
-  bolsillo: 'pestana-bolsillo',
-  ahorro: 'pestana-ahorro',
 }
 
 export function Inicio() {
@@ -60,117 +68,189 @@ export function Inicio() {
   })
 
   if (error && !panel) {
-    return (
-      <EstadoError
-        mensaje={error}
-        onReintentar={() => cargar()}
-      />
-    )
+    return <EstadoError mensaje={error} onReintentar={() => cargar()} />
   }
 
   if (!panel) {
     return <EsqueletoHome />
   }
 
-  const total = panel.saldos.empresa + panel.saldos.bolsillo + panel.saldos.ahorro
-  const inventario = leerInventario() === 'venta'
-    ? panel.stock_venta_clp
-    : panel.stock.capital_clp
-  const cuentas = (['empresa', 'bolsillo', 'ahorro'] as const).map((codigo) => ({
-    codigo,
-    nombre: NOMBRES_CUENTA[codigo],
-    saldo: panel.saldos[codigo],
-    clase: CLASES_PESTANA[codigo],
-  }))
+  const total =
+    panel.saldos.empresa + panel.saldos.bolsillo + panel.saldos.ahorro
   const cuentasNegativas = Object.entries(panel.saldos).filter(
     ([, saldo]) => saldo < 0,
   )
 
   return (
-    <div className="aparece">
+    <>
+      <div className="aparece pb-32">
       <header>
-        <h1 className="text-h2">Tu plata, hoy.</h1>
-        <p className="mt-1 text-sm text-[var(--ink-muted)]">
-          {fechaLarga(panel.hoy)}
-        </p>
+        <p className="etiqueta">{fechaLarga(panel.hoy)}</p>
+        <h1 className="text-h2 mt-1">Hoy</h1>
       </header>
 
-      <section className="mt-6">
-        <div className="card-flat p-card rounded-xl border-l-4 border-[var(--signal)] bg-[var(--surface-raised)]">
-          <p className="etiqueta font-semibold tracking-wide uppercase text-[var(--signal)]">
-            Total disponible
-          </p>
-          <p className="num mt-1 text-[2.8rem] leading-none sm:text-[3.5rem] font-bold">
-            {clp(total)}
-          </p>
-          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[var(--ink-muted)]">
-            <span>por cobrar {clp(panel.deuda_total_clp)}</span>
-            <span>en inventario {clp(inventario)}</span>
-          </p>
-          {(panel.por_cobrar_pedidos_clp ?? 0) > 0 && (
-            <p className="mt-1 text-xs text-[var(--signal)] font-medium">
-              De pedidos: {clp(panel.por_cobrar_pedidos_clp)}
-            </p>
-          )}
-        </div>
+      <section className="canto mt-4 p-4" aria-label="Total en tus carteras">
+        <p className="etiqueta">Total en tus carteras</p>
+        <p className="cifra mt-1">{clp(total)}</p>
+        <p className="mt-1 text-micro text-[var(--ink-muted)]">
+          Plata disponible hoy
+        </p>
       </section>
 
-      <section className="mt-3 grid grid-cols-2 gap-2" aria-label="Hoy">
-        <div className="metrica">
-          <p className="etiqueta">Vendido hoy</p>
-          <p className="num mt-1 text-xl">{clp(panel.ventas_hoy.monto)}</p>
+      <section className="card mt-3 overflow-hidden" aria-label="Carteras">
+        {CUENTAS.map((cuenta) => {
+          const saldo = panel.saldos[cuenta.codigo]
+          return (
+            <Link
+              key={cuenta.codigo}
+              to={`/billeteras/${cuenta.codigo}`}
+              className="fila-cartera"
+            >
+              <span
+                className="marca-cuenta"
+                data-tipo={cuenta.codigo}
+                aria-hidden="true"
+              >
+                {cuenta.inicial}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">
+                  {cuenta.nombre}
+                </span>
+                <span className="block text-micro text-[var(--ink-muted)]">
+                  {cuenta.sub}
+                </span>
+              </span>
+              <span
+                className={`num text-mono text-right ${
+                  saldo < 0 ? 'text-[var(--destructive)]' : ''
+                }`}
+              >
+                {clp(saldo)}
+              </span>
+              <Icono
+                nombre="flecha"
+                tamano={18}
+                className="shrink-0 text-[var(--ink-faint)]"
+              />
+            </Link>
+          )
+        })}
+      </section>
+
+      <section className="cinta-hoy mt-5" aria-label="Hoy">
+        <div>
+          <p className="etiqueta">Vendido</p>
+          <p className="num text-mono mt-1">
+            {clp(panel.ventas_hoy.monto)}
+          </p>
           <p className="mt-1 text-micro text-[var(--ink-muted)]">
             {panel.ventas_hoy.ventas}{' '}
-            {panel.ventas_hoy.ventas === 1 ? 'venta' : 'ventas'} ·{' '}
-            {gramos(panel.ventas_hoy.gramos)}
+            {panel.ventas_hoy.ventas === 1 ? 'venta' : 'ventas'}
           </p>
         </div>
-        <div className="metrica">
-          <p className="etiqueta">Cobrado hoy</p>
-          <p className="num mt-1 text-xl">{clp(panel.pagos_hoy.monto)}</p>
+        <div>
+          <p className="etiqueta">Cobrado</p>
+          <p className="num text-mono mt-1">{clp(panel.pagos_hoy.monto)}</p>
           <p className="mt-1 text-micro text-[var(--ink-muted)]">
             {panel.pagos_hoy.pagos}{' '}
             {panel.pagos_hoy.pagos === 1 ? 'pago' : 'pagos'}
           </p>
         </div>
-      </section>
-
-      <section className="mt-6" aria-label="Billeteras">
-        <div className="fila mb-3 items-center justify-between">
-          <p className="etiqueta font-bold tracking-wide uppercase text-[var(--ink)]">
-            Tus carteras
+        <div>
+          <p className="etiqueta">Gramos</p>
+          <p className="num text-mono mt-1">
+            {gramos(panel.ventas_hoy.gramos)}
           </p>
-          <div className="fila gap-1">
-            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--tab-negocio)' }} />
-            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--tab-bolsillo)' }} />
-            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--tab-ahorro)' }} />
-          </div>
-        </div>
-        <div className="grid grid-cols-3 gap-2">
-          {cuentas.map((c) => (
-            <Link
-              key={c.codigo}
-              to={`/billeteras/${c.codigo}`}
-              className={`nav-tab ${c.clase} relative overflow-hidden`}
-            >
-              <div className="absolute inset-0 opacity-5" style={{ backgroundColor: `var(--${c.codigo === 'empresa' ? 'tab-negocio' : c.codigo === 'bolsillo' ? 'tab-bolsillo' : 'tab-ahorro'})` }} />
-              <p className="etiqueta relative z-10">{c.nombre}</p>
-              <p className="num mt-1 truncate text-sm font-semibold relative z-10">
-                {clpCorto(c.saldo)}
-              </p>
-            </Link>
-          ))}
+          <p className="mt-1 text-micro text-[var(--ink-muted)]">
+            vendidos hoy
+          </p>
         </div>
       </section>
 
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <Link to="/cobrar" className="btn btn-primary btn-md w-full">
-          Cobrar
-        </Link>
-        <Link to="/clientes" className="btn btn-ghost btn-md w-full">
-          Clientes
+      <div className="mt-2 flex justify-end">
+        <Link
+          to="/movimientos"
+          className="text-sm font-semibold underline"
+        >
+          Ver movimientos
         </Link>
       </div>
+
+      <section className="mt-5" aria-label="Pendientes">
+        <Link to="/cobrar" className="fila-dato">
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold">Te deben</span>
+            <span className="block text-micro text-[var(--ink-muted)]">
+              {panel.clientes_con_deuda === 0
+                ? 'Sin deudas'
+                : `${panel.clientes_con_deuda} ${
+                    panel.clientes_con_deuda === 1 ? 'cliente' : 'clientes'
+                  }`}
+              {panel.por_cobrar_pedidos_clp > 0
+                ? ` · de pedidos ${clp(panel.por_cobrar_pedidos_clp)}`
+                : ''}
+            </span>
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="num text-mono">
+              {clp(panel.deuda_total_clp)}
+            </span>
+            <Icono nombre="flecha" tamano={18} />
+          </span>
+        </Link>
+
+        <Link to="/pedidos/entregar" className="fila-dato">
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold">
+              Pedidos por entregar
+            </span>
+            <span className="block text-micro text-[var(--ink-muted)]">
+              {panel.pedidos_hoy > 0
+                ? `${panel.pedidos_hoy} para hoy`
+                : 'Sin entregas para hoy'}
+              {panel.pedidos_pendientes_clp > 0
+                ? ` · ${clp(panel.pedidos_pendientes_clp)}`
+                : ''}
+            </span>
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="num text-mono">{panel.pedidos_pendientes}</span>
+            <Icono nombre="flecha" tamano={18} />
+          </span>
+        </Link>
+
+        <Link to="/billeteras/empresa" className="fila-dato">
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold">Stock</span>
+            <span
+              className={`block text-micro ${
+                panel.alerta_stock?.bajo
+                  ? 'font-semibold text-[var(--debt)]'
+                  : 'text-[var(--ink-muted)]'
+              }`}
+            >
+              {panel.alerta_stock?.bajo
+                ? 'Bajo el mínimo'
+                : textoDiasStock(panel.dias_stock ?? null)}
+            </span>
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="num text-mono">{gramos(panel.stock.gramos)}</span>
+            <Icono nombre="flecha" tamano={18} />
+          </span>
+        </Link>
+
+        <Link to="/clientes" className="fila-dato">
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold">Clientes</span>
+            <span className="block text-micro text-[var(--ink-muted)]">
+              Fichas, compras y deudas
+            </span>
+          </span>
+          <Icono nombre="flecha" tamano={18} />
+        </Link>
+      </section>
 
       {cuentasNegativas.length > 0 && (
         <p className="aviso mt-4 text-sm" role="status">
@@ -188,9 +268,9 @@ export function Inicio() {
       {panel.apertura?.estado === 'pendiente' && (
         <Link
           to="/apertura"
-          className="fila-libro mt-4 flex items-center justify-between py-3 text-sm"
+          className="fila-dato mt-2"
         >
-          <span>
+          <span className="text-sm">
             {panel.apertura.puede_vender
               ? 'Apertura pendiente: completa bolsillo y ahorro cuando puedas.'
               : 'Falta stock y costo para vender.'}
@@ -199,71 +279,12 @@ export function Inicio() {
         </Link>
       )}
 
-      <section className="mt-6">
-        <h2 className="text-h3">Resumen</h2>
-        <div className="metrica-grid mt-3">
-          <Link to="/cobrar" className="metrica block">
-            <p className="etiqueta">Por cobrar</p>
-            <p className="mt-1 text-sm font-semibold">
-              {(panel.clientes_con_deuda ?? 0) === 0
-                ? 'Sin deudas'
-                : `${panel.clientes_con_deuda} ${
-                    panel.clientes_con_deuda === 1 ? 'cliente' : 'clientes'
-                  }`}
-            </p>
-            {(panel.por_cobrar_pedidos_clp ?? 0) > 0 && (
-              <p className="mt-1 text-micro text-[var(--ink-muted)]">
-                De pedidos {clp(panel.por_cobrar_pedidos_clp)}
-              </p>
-            )}
-          </Link>
-
-          <Link to="/pedidos/entregar" className="metrica block">
-            <p className="etiqueta">Pedidos por entregar</p>
-            <p className="num mt-1 text-lg">
-              {panel.pedidos_pendientes}
-            </p>
-            <p className="mt-1 text-micro text-[var(--ink-muted)]">
-              {clp(panel.pedidos_pendientes_clp ?? 0)}
-              {(panel.pedidos_hoy ?? 0) > 0
-                ? ` · ${panel.pedidos_hoy} para hoy`
-                : ''}
-            </p>
-          </Link>
-
-          <Link to="/billeteras/empresa" className="metrica block">
-            <p className="etiqueta">Stock disponible</p>
-            <p className="num mt-1 text-lg">{gramos(panel.stock.gramos)}</p>
-            <p
-              className={`mt-1 text-micro ${
-                panel.alerta_stock?.bajo
-                  ? 'text-[var(--destructive)]'
-                  : 'text-[var(--ink-muted)]'
-              }`}
-            >
-              {panel.alerta_stock?.bajo
-                ? 'Bajo el mínimo'
-                : textoDiasStock(panel.dias_stock ?? null)}
-            </p>
-          </Link>
-
-          <div className="metrica">
-            <p className="etiqueta">Consumo propio</p>
-            <p className="num mt-1 text-lg">
-              {gramos(panel.consumo_propio_mes ?? 0)}
-            </p>
-            <p className="mt-1 text-micro text-[var(--ink-muted)]">
-              Este mes
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <div className="mt-6">
+      </div>
+      <div className="barra-accion">
         <Link to="/vender" className="btn btn-primary btn-lg w-full">
           Vender
         </Link>
       </div>
-    </div>
+    </>
   )
 }

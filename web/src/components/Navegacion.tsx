@@ -15,22 +15,22 @@ export function Navegacion() {
         <span>Inicio</span>
       </NavLink>
       <NavLink
-        to="/movimientos"
-        className={({ isActive }) =>
-          `nav-boton ${isActive ? 'nav-activo' : ''}`
-        }
-      >
-        <Icono nombre="reloj" tamano={21} />
-        <span>Movimientos</span>
-      </NavLink>
-      <NavLink
-        to="/stock"
+        to="/billeteras/empresa"
         className={({ isActive }) =>
           `nav-boton ${isActive ? 'nav-activo' : ''}`
         }
       >
         <Icono nombre="stock" tamano={21} />
         <span>Negocio</span>
+      </NavLink>
+      <NavLink
+        to="/billeteras/bolsillo"
+        className={({ isActive }) =>
+          `nav-boton ${isActive ? 'nav-activo' : ''}`
+        }
+      >
+        <Icono nombre="billetera" tamano={21} />
+        <span>Bolsillo</span>
       </NavLink>
       <NavLink
         to="/ajustes"
