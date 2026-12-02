@@ -1,6 +1,6 @@
 # 03 — UX y diseño: por qué se siente "fome"
 
-**Estado:** 🟡 parcial (Home centro de mando, nav y tema blanco y negro hechos; falta Bolsillo/Negocio CRM, tipografía Etapa 2 y microinteracciones) | **Prioridad:** 🟠 usabilidad diaria  
+**Estado:** 🟡 parcial (Home, nav, tres temas, tipografía, movimiento, Bolsillo, Negocio CRM y Ahorro hechos; faltan categorías propias y pulido de Stock) | **Prioridad:** 🟠 usabilidad diaria  
 **Fuente:** Auditoría de Claude (lectura de código, CSS, AGENTS.md)
 
 ---
@@ -34,8 +34,9 @@ completo.
 - [x] Nav inferior (`nav-boton`) de 10.9px → 12px.
 - [x] `.bar-label` de 10px → 12px.
 - [x] Verificado en el CSS compilado: ningún `font-size` bajo 0.75rem (12px).
-- [ ] **Etapa 2 (pendiente):** revisar los 77 `text-xs` que muestran datos
-  accionables y subirlos a 14px pantalla por pantalla (riesgo de desbordes).
+- [ ] **Etapa 2 (en curso):** la escala v1.2 ya usa 12/14/16/18/22/32/44 y
+  elimina los `text-[...]`; quedan 60 `text-xs`, a revisar pantalla por pantalla
+  para subir a 14 px los datos accionables.
 - [ ] Probar en móvil real al sol (lo juzga el dueño; el agente no ve píxeles).
 
 ---

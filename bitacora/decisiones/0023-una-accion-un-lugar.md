@@ -2,13 +2,17 @@
 id: 0023
 fecha: 2026-11-23
 tipo: decision
-estado: aceptada
+estado: reemplazada por 0028
 ambito: verticeai_prototipo1
 tags: [navegacion, informacion, home, negocio, registrar]
 resumen: Vender vive solo en el Home; Negocio es el tablero y el back office; la nav queda en cuatro destinos y Registrar desaparece como pantalla separada.
 ---
 
 # Una acción, un lugar: Home + Negocio
+
+> Reemplazada por [0028](0028-tres-areas-home-negocio-bolsillo.md) en la
+> navegación y en el reparto Home / Negocio / Bolsillo. Se mantiene la regla de
+> “una acción, un lugar”.
 
 ## Contexto
 

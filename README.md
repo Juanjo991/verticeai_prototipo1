@@ -9,7 +9,7 @@ conversacional.
 
 ```bash
 ./.venv/bin/python crear_db.py                       # crea negocio.db
-./.venv/bin/python -m unittest discover -s tests -t . -v  # 273 pruebas
+./.venv/bin/python -m unittest discover -s tests -t . -v  # 274 pruebas
 ./.venv/bin/python -m bot.simular                    # conversación sin Telegram
 ./.venv/bin/python scripts/datos_prueba.py           # datos de dos meses (una vez)
 ./.venv/bin/python scripts/respaldo.py               # copia local + sube a Drive si hay cuenta
@@ -187,13 +187,14 @@ entregar, Stock, Clientes) y **Vender fijo sobre la nav**. Vender es el único
 bloque de tinta primaria; el verde desapareció. Los pedidos se muestran con
 monto y cuántos son para hoy; si hay deuda que viene de pedidos, “Te deben” lo
 desglosa.
-La billetera del Negocio es el tablero y el back office: gráfico de ventas y
-gramos de 6 meses con el monto de cada mes, Operar (Comprar, Gasto, Ajuste,
-Mover plata), Este mes en tarjetas (Ventas, Ganancia, Gastos y compras, Margen),
-flujo, stock con barra contra el mínimo, tarjetas de Por cobrar y Pedidos,
-gastos por categoría y movimientos cortos. Registrar dejó de ser una pantalla;
-su ruta redirige a Negocio. Las pantallas de operación vuelven a su origen
-(Home, Negocio, Bolsillo o Ahorro).
+**Negocio** es el CRM y el tablero: caja, Operar en cuatro celdas (Comprar,
+Gasto, Ajuste, Pedidos), Te deben, Pedidos por entregar, Clientes, Este mes
+(Ventas, Ganancia, Gastos y compras, Margen), flujo, stock con umbral e
+historial. No repite Vender. **Bolsillo** es la app de gastos personales:
+Registrar gasto, Ingreso, reparto por categoría con tramas y movimientos.
+**Ahorro** mantiene mover plata e historial. Registrar dejó de ser una
+pantalla; su ruta redirige a Negocio. Las pantallas de operación vuelven a su
+origen (Home, Negocio, Bolsillo o Ahorro).
 “Cobrar” agrupa las deudas por cliente en tarjetas expandibles; cada venta
 fiada tiene su botón Cobrar y el pago reciente se puede anular con motivo.
 Clientes busca mientras se escribe y cada cliente abre su ficha con compras,
@@ -203,11 +204,12 @@ capital ni muestra cuadre. Vender queda bloqueado hasta que el par stock/costo
 esté cargado; `0 g + $0` es válido como “no hay stock”. Gasto distingue
 Transporte, Packaging y Otro; “Otro” pide un nombre libre separado de la nota.
 Lo mismo aplica a gasto personal e ingreso. Todo transporte y combustible es
-gasto del negocio. El Bolsillo permite gasto e ingreso personal y muestra su
-composición por categoría; Ahorro solo mover plata. Mover plata marca la opción
-elegida y “Retirar ganancia” reemplaza a “Retirar a mi bolsillo”. Ajustes permite
-elegir apariencia Claro, Oscuro o Blanco y negro (preferencia local). Las
-lecturas se cachean en memoria 10 s y la API comprime con gzip.
+gasto del negocio. El Bolsillo registra gasto e ingreso personal y muestra su
+reparto por categoría con tramas; Ahorro solo mover plata. Mover plata marca la
+opción elegida y “Retirar ganancia” reemplaza a “Retirar a mi bolsillo”. Ajustes
+permite elegir apariencia Claro, Oscuro o Blanco y negro (preferencia local); la
+interfaz usa Schibsted Grotesk y las cifras IBM Plex Mono. Las lecturas se
+cachean en memoria 10 s y la API comprime con gzip.
 
 ```bash
 cd web
@@ -297,27 +299,18 @@ agrega unos datos del día y deja la base con 43 filas de ventas (39 confirmadas
 
 ## Estado
 
-273 pruebas en verde. La PWA tiene login, Home, Vender, Movimientos con detalle
-y anulación, la billetera del Negocio con tablero y “Operar” (Comprar stock,
-Gasto, Ajuste, Mover plata), Bolsillo, Ahorro, Clientes con ficha, Cobrar
-agrupado por cliente, Pedidos (lista, alta, edición, confirmación y descarte),
-Apertura y Ajustes; el service worker y el manifest están generados. El ADR-0023
-fijó la navegación en cuatro destinos (Inicio, Movimientos, Negocio, Ajustes),
-sacó el “+” y la pantalla Registrar, y dejó Vender solo en el Home. El ADR-0024
-fijó que todo transporte y combustible es gasto del negocio y que “Otro” guarda
-un nombre libre en `categoria_detalle` (migraciones 9 y 10). El Home muestra un
-Resumen 2×2 con Por cobrar, Pedidos por entregar, Stock y Consumo propio. La
-billetera del Negocio muestra ventas y gramos de 6 meses con el monto de cada
-mes, Operar, Este mes en tarjetas (sin comparación), flujo, stock con barra,
-Por cobrar/Pedidos y gastos por categoría. Cobrar agrupa por cliente en tarjetas
-expandibles y el cobro desde una ficha filtra ese cliente. Clientes busca
-mientras se escribe y abre una ficha con resumen e historial. El Bolsillo separa
-Gasto e Ingreso y muestra la composición por categoría. Ajustes centraliza
-inventario, apariencia Claro/Oscuro/Blanco y negro, precio por gramo, stock
-mínimo, Apertura y
-cerrar sesión (ADR-0021, ADR-0022, ADR-0025). La PWA comprime, cachea lecturas
-10 s, usa esqueletos y avisa cuando el service worker tiene una versión nueva en
-vez de recargar sola.
+274 pruebas en verde. La PWA tiene login, Home con total de carteras, Vender
+fijo y pendientes; Negocio como CRM (caja, Operar, deudas, pedidos, clientes,
+métricas, flujo y stock); Bolsillo como app de gastos personales; Ahorro;
+Movimientos con detalle y anulación; Clientes con ficha; Cobrar agrupado por
+cliente; Pedidos (lista, alta, edición, confirmación y descarte); Apertura,
+Ajustes y Respaldo. El ADR-0028 fijó la nav Inicio · Negocio · Bolsillo ·
+Ajustes; el ADR-0029 fijó los tres temas (Claro, Oscuro y Blanco y negro) con
+Vender en tinta. El ADR-0024 fijó que todo transporte y combustible es gasto
+del negocio y que “Otro” guarda un nombre libre en `categoria_detalle`
+(migraciones 9 y 10). La PWA usa Schibsted Grotesk + IBM Plex Mono, comprime,
+cachea lecturas 10 s, usa esqueletos y avisa cuando el service worker tiene una
+versión nueva en vez de recargar sola.
 
 El bot de Telegram queda como legado congelado. El token anterior fue revocado;
 falta confirmar que el token nuevo esté en `~/developer/.env` y que el bot

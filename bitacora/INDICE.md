@@ -29,11 +29,13 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [0020](decisiones/0020-fecha-del-negocio-en-la-pwa.md) | 2026-11-23 | La fecha de los formularios es la del negocio, no la del teléfono | aceptada |
 | [0021](decisiones/0021-ajustes-cascara-definitiva.md) | 2026-11-23 | Ajustes es preferencias y sesión, no una hoja de ruta | aceptada |
 | [0022](decisiones/0022-precio-y-stock-minimo-editables.md) | 2026-11-23 | Precio de venta y stock mínimo editables desde Ajustes | aceptada |
-| [0023](decisiones/0023-una-accion-un-lugar.md) | 2026-11-23 | Una acción, un lugar: Home + Negocio | aceptada |
+| [0023](decisiones/0023-una-accion-un-lugar.md) | 2026-11-23 | Una acción, un lugar: Home + Negocio | reemplazada por 0028 |
 | [0024](decisiones/0024-transporte-y-categoria-libre.md) | 2026-11-23 | El transporte es del negocio y “Otro” tiene nombre | aceptada |
-| [0025](decisiones/0025-dos-modos-de-color.md) | 2026-11-23 | Dos modos de color y billeteras de papel | aceptada |
+| [0025](decisiones/0025-dos-modos-de-color.md) | 2026-11-23 | Dos modos de color y billeteras de papel | reemplazada por 0029 |
 | [0026](decisiones/0026-pedidos-por-entregar.md) | 2026-11-23 | Pedidos por entregar no son pedidos por cobrar | aceptada |
 | [0027](decisiones/0027-categoria-libre-personal.md) | 2026-11-23 | “Otro” también tiene nombre en el Bolsillo | aceptada |
+| [0028](decisiones/0028-tres-areas-home-negocio-bolsillo.md) | 2026-12-02 | Tres áreas: Home, Negocio y Bolsillo | aceptada |
+| [0029](decisiones/0029-tres-temas-vender-en-tinta.md) | 2026-12-02 | Tres temas y Vender en tinta | aceptada |
 
 ## Auditorías técnicas
 
@@ -41,7 +43,7 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 |---|---|---|---|
 | [01](01-bugs-criticos-frontend.md) | 2026-11-24 | Bugs críticos frontend | hecha |
 | [02](02-cola-offline.md) | 2026-11-24 | Cola offline y sincronización | parcial (falta centralizar rutas y ADR offline) |
-| [03](03-ux-y-diseno.md) | 2026-11-24 | UX y diseño | parcial (Home centro de mando, nav, tema B/N, tokens y piso 12px hechos; falta Bolsillo/Negocio CRM) |
+| [03](03-ux-y-diseno.md) | 2026-11-24 | UX y diseño | parcial (Home, nav, tres temas, tipografía, Bolsillo y Negocio CRM hechos; faltan categorías propias y Stock) |
 | [04](04-arquitectura-frontend.md) | 2026-11-24 | Arquitectura frontend: deuda técnica | pendiente |
 | [05](05-backend-y-ops.md) | 2026-11-30 | Backend y operaciones: auditoría y deuda técnica | parcial (WAL, CSP, respaldos e instalador VPS/systemd hechos; falta CI y más) |
 
@@ -97,3 +99,4 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [2026-12-01](sesiones/2026-12-01-respaldos-google.md) | Respaldos: copia local verificada y subida a Google Drive por flujo de dispositivo |
 | [2026-12-01](sesiones/2026-12-01-instalador-vps.md) | Instalador de VPS sin Docker: entorno, base, secretos, systemd y cron |
 | [2026-12-02](sesiones/2026-12-02-home-temas-mono.md) | Home centro de mando, nav por áreas y tema blanco y negro |
+| [2026-12-02](sesiones/2026-12-02-rediseno-completo.md) | Rediseño completo: tipografía, movimiento, Bolsillo, Negocio CRM y Ahorro |

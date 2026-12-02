@@ -13,7 +13,7 @@ Orden de prioridad y fases sugeridas para el agente. Cada archivo es una decisi�
 
 | Archivo | Tema | Estado |
 |---|---|---|
-| [03-ux-y-diseno.md](03-ux-y-diseno.md) | Home entierra Vender, tipografía ilegible, info repetida, tokens duplicados, toasts rotos, sin microinteracciones | 🟡 Parcial (Home centro de mando con Vender fijo, nav por áreas, tema blanco y negro, tokens, toasts y piso 12px hechos; faltan Bolsillo/Negocio CRM, Etapa 2 de tipografía y microinteracciones) |
+| [03-ux-y-diseno.md](03-ux-y-diseno.md) | Home entierra Vender, tipografía ilegible, info repetida, tokens duplicados, toasts rotos, sin microinteracciones | 🟡 Parcial (Home, nav, tres temas, tipografía, movimiento, Bolsillo, Negocio CRM y Ahorro hechos; faltan categorías propias y pulido de Stock) |
 
 ## Fase 3 — Arquitectura frontend (deuda técnica)
 

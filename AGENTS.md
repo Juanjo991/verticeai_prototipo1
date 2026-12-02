@@ -9,7 +9,7 @@ no hay IA conversacional.
 
 ```bash
 ./.venv/bin/python crear_db.py                   # crea negocio.db
-./.venv/bin/python -m unittest discover -s tests -t . -v  # 273 pruebas
+./.venv/bin/python -m unittest discover -s tests -t . -v  # 274 pruebas
 ./.venv/bin/python -m bot.simular                # prueba la conversación sin Telegram
 ./.venv/bin/python -m bot.app --check            # valida configuración y base
 ./.venv/bin/python -m bot.app                    # arranca el bot
@@ -118,30 +118,25 @@ usará la API. No se le agregan flujos nuevos.
   es el único bloque de tinta primaria; el verde desapareció y la deuda o
   pérdida es lo único rojo.
 - El Home no repite un Resumen 2×2 ni el historial: “Te deben” es la entrada a
-  Cobrar y “Ver movimientos” abre el historial. El Consumo propio vive en el
-  Negocio, no en el Home.
-- La billetera del Negocio es el tablero y el back office. Orden: saldo/“caja del
-  negocio”, gráfico de ventas y gramos de 6 meses (con el monto de cada mes y un
-  resumen del mes actual), **Operar** (Comprar stock, Gasto, Ajuste, Mover
-  plata), “Este mes” en cuatro tarjetas (Ventas brutas + cantidad, Ganancia
-  después de costo y gastos, Gastos y compras con desglose, Margen), tira de
-  flujo (Entró/Salió/Neto), tarjeta de stock con barra contra el mínimo,
-  tarjetas de Por cobrar y Pedidos por entregar (con montos y “para hoy”),
-  gastos del mes por categoría y cuatro movimientos recientes. No repite Vender,
-  Cobrar ni Clientes y no compara contra el mes anterior en las tarjetas.
+  Cobrar y “Ver movimientos” abre el historial. El Home no muestra Consumo
+  propio.
+- **Negocio** es el tablero y el CRM. Orden: caja del negocio, “Operar” en
+  cuatro celdas (Comprar, Gasto, Ajuste, Pedidos), Te deben, Pedidos por
+  entregar, Clientes, “Este mes” (Ventas, Ganancia, Gastos y compras, Margen),
+  flujo, stock con umbral e historial. No repite Vender: la venta vive solo en
+  el Home.
 - El botón de arriba de cualquier billetera dice Inicio. Las pantallas de
   operación reciben su origen (`volver`) y vuelven a él: Negocio → Operar →
   Gasto vuelve a Negocio; desde el Home vuelve a Inicio.
-- Ajustes ocupa el lugar de Clientes en la nav inferior y usa el ícono de
-  tuerca; el ícono de sliders queda para Ajuste de stock. Reúne inventario (a
-  costo o a precio de venta, preferencia local), apariencia (Claro/Oscuro/
-  Blanco y negro, preferencia local), precio de venta por gramo, stock mínimo,
-  Apertura, Respaldo y cerrar sesión. No aloja Clientes ni una hoja de ruta de funciones
-  futuras: Clientes
-  se sigue abriendo desde el Home (ADR-0021).
-- El gasto y el ingreso personal se registran desde el Bolsillo (`/personal`).
-  La billetera tiene dos botones separados, Gasto e Ingreso, y su composición
-  del mes muestra un donut por categoría; los movimientos quedan cortos.
+- Ajustes usa el ícono de tuerca; el ícono de sliders queda para Ajuste de
+  stock. Reúne inventario (a costo o a precio de venta, preferencia local),
+  apariencia (Claro/Oscuro/Blanco y negro, preferencia local), precio de venta
+  por gramo, stock mínimo, Apertura, Respaldo y cerrar sesión. Clientes se abre
+  desde el Home y desde Negocio.
+- El Bolsillo (`/billeteras/bolsillo`) es la app de gastos personales:
+  “Registrar gasto” e “Ingreso”, reparto por categoría con tramas y lista de
+  movimientos. No tiene pestañas anidadas. Las categorías propias todavía se
+  anotan como “Otro” con nombre libre.
 - “Otro” en Gasto del negocio, gasto personal e ingreso pide un **nombre de
   categoría** separado de la nota. Se guarda en `categoria_detalle` (migraciones
   9 y 10) y aparece en el detalle, el historial y la composición.
@@ -157,18 +152,19 @@ usará la API. No se le agregan flujos nuevos.
   fiada tiene un botón “Cobrar” que abre el pago. El pago reciente se puede
   anular con motivo; los pagos antiguos se ven y se anulan desde el detalle de
   la venta.
-- Comprar stock, Gasto, Ajuste de stock y Pedidos viven en “Operar” dentro de la
-  billetera del Negocio. `/registrar` redirige a esa billetera; `/mover` es la
+- Comprar stock, Gasto, Ajuste de stock y Pedidos viven en “Operar” dentro de
+  Negocio. `/registrar` redirige a `/billeteras/empresa`; `/mover` es la
   transferencia entre billeteras.
 - Los formularios usan la fecha del negocio (`GET /api/v1/sesion` devuelve
   `hoy`; el núcleo la calcula con `config.zona_horaria`), nunca la del teléfono
   ni la del servidor. `SelectorFecha` ofrece “Hoy” y “Otro” con calendario.
 - Vender: chips 1, 2, 5 y 10 g; “Última” solo si hay una cantidad anterior en
   el dispositivo; “Otro” enfoca los gramos. Fiado con Anónimo avisa y pide
-  cliente. El botón es verde para efectivo/transferencia y tabaco para fiado.
+  cliente. El botón es tinta para efectivo/transferencia y contorno doble para
+  fiado.
 - Comprar stock: chips 100 g, 500 g y 1 kg; “Entró stock”; el pago sale de la
-  caja del Negocio y no es gasto. Gasto usa el botón óxido. Ajuste distingue
-  “Salida de stock” y “Entrada de stock”, con motivo “Otro” libre.
+  caja del Negocio y no es gasto. Gasto usa el mismo botón de tinta. Ajuste
+  distingue “Salida de stock” y “Entrada de stock”, con motivo “Otro” libre.
 - Gasto: categorías Transporte, Packaging y Otro. “Otro” exige un nombre libre
   (máximo 40 caracteres) que se guarda en `gastos.categoria_detalle` y aparece
   en la billetera y los reportes. La nota es aparte. Todo transporte y
@@ -188,12 +184,12 @@ usará la API. No se le agregan flujos nuevos.
   de lectura en memoria dura 10 s; la caché en disco/offline queda pendiente.
 - El service worker avisa cuando hay una versión nueva y recarga solo si el
   dueño lo pide, para no perder un formulario a medio llenar.
-- La apariencia se elige en Ajustes (Claro/Oscuro) y se guarda en
-  `localStorage`; `html[data-tema]` cambia los tokens de `index.css`. No hay
-  tema por servidor ni por cuenta.
-- El diseño vive en `web/src/index.css`: papel, tinta, verde libro y tabaco,
-  con tokens para claro/oscuro, fondos de acción, bordes de control y pestañas
-  de billetera.
+- La apariencia se elige en Ajustes (Claro, Oscuro o Blanco y negro) y se
+  guarda en `localStorage`; `html[data-tema]` cambia los tokens de `index.css`.
+  No hay tema por servidor ni por cuenta.
+- El diseño vive en `web/src/index.css`: papel, tinta y rojo solo para deuda,
+  pérdida y anulación; tres temas (claro, oscuro y blanco y negro). La cifra va
+  en IBM Plex Mono y la interfaz en Schibsted Grotesk.
 
 ## Reglas de datos
 

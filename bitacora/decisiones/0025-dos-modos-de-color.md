@@ -2,13 +2,16 @@
 id: 0025
 fecha: 2026-11-23
 tipo: decision
-estado: aceptada
+estado: reemplazada por 0029
 ambito: verticeai_prototipo1
 tags: [tema, color, accesibilidad, pwa, billeteras]
 resumen: Dos modos de color (Papel de libro claro y Mostrador de noche oscuro), con Vender como único relleno verde, billeteras de papel con acento y selector local en Ajustes.
 ---
 
 # Dos modos de color y billeteras de papel
+
+> Reemplazada por [0029](0029-tres-temas-vender-en-tinta.md) en la
+> cantidad de temas y en el color de Vender. Se mantiene la preferencia local.
 
 ## Contexto
 
