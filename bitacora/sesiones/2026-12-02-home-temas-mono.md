@@ -80,3 +80,8 @@ resumen: Primer bloque del rediseño: Home como centro de mando (Vender fijo en 
 - Revisar el Home en el teléfono real, al sol, con datos reales.
 - Seguir con Bolsillo (gastos personales y categorías) y Negocio (CRM).
 - Tipografía y microinteracciones después de validar la estructura.
+
+## Commits
+
+- `5795274` — Home centro de mando y tema blanco y negro.
+- `bf7bda9` — documentación del Home y los temas.

@@ -100,3 +100,4 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [2026-12-01](sesiones/2026-12-01-instalador-vps.md) | Instalador de VPS sin Docker: entorno, base, secretos, systemd y cron |
 | [2026-12-02](sesiones/2026-12-02-home-temas-mono.md) | Home centro de mando, nav por áreas y tema blanco y negro |
 | [2026-12-02](sesiones/2026-12-02-rediseno-completo.md) | Rediseño completo: tipografía, movimiento, Bolsillo, Negocio CRM y Ahorro |
+| [2026-12-02](sesiones/2026-12-02-cierre-traspaso.md) | Cierre y traspaso: estado, decisiones, pendientes y trampas para el próximo agente |

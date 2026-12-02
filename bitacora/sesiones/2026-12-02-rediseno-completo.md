@@ -79,3 +79,9 @@ backend ni base.
 - Categorías propias del Bolsillo (migración + API + selector).
 - Rediseñar Stock histórico y revisar los 60 `text-xs` restantes.
 - Probar con datos reales en el teléfono, al sol.
+
+## Commits
+
+- `3c4317f` — corrige `/ventas/historial` y agrega prueba.
+- `377f4b2` — rediseño frontend completo.
+- `f9a6900` — documentación y ADR 0028/0029.
