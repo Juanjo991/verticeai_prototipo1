@@ -41,7 +41,7 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 |---|---|---|---|
 | [01](01-bugs-criticos-frontend.md) | 2026-11-24 | Bugs críticos frontend | hecha |
 | [02](02-cola-offline.md) | 2026-11-24 | Cola offline y sincronización | parcial (falta centralizar rutas y ADR offline) |
-| [03](03-ux-y-diseno.md) | 2026-11-24 | UX y diseño | parcial (clases, tokens, toasts, nav, Home y piso 12px hechos) |
+| [03](03-ux-y-diseno.md) | 2026-11-24 | UX y diseño | parcial (Home centro de mando, nav, tema B/N, tokens y piso 12px hechos; falta Bolsillo/Negocio CRM) |
 | [04](04-arquitectura-frontend.md) | 2026-11-24 | Arquitectura frontend: deuda técnica | pendiente |
 | [05](05-backend-y-ops.md) | 2026-11-30 | Backend y operaciones: auditoría y deuda técnica | parcial (WAL, CSP, respaldos e instalador VPS/systemd hechos; falta CI y más) |
 
@@ -96,3 +96,4 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [2026-12-01](sesiones/2026-12-01-backend-bloque1.md) | Backend Bloque 1: WAL, httpx + lockfile y CSP/HSTS/docs protegidas |
 | [2026-12-01](sesiones/2026-12-01-respaldos-google.md) | Respaldos: copia local verificada y subida a Google Drive por flujo de dispositivo |
 | [2026-12-01](sesiones/2026-12-01-instalador-vps.md) | Instalador de VPS sin Docker: entorno, base, secretos, systemd y cron |
+| [2026-12-02](sesiones/2026-12-02-home-temas-mono.md) | Home centro de mando, nav por áreas y tema blanco y negro |

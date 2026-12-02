@@ -179,10 +179,14 @@ copia en su lugar (el script imprime los comandos exactos). Al arrancar, revisar
 ## PWA
 
 La interfaz vive en `web/` y consume la API. No tiene SQL. La nav inferior es
-Inicio, Movimientos, Negocio y Ajustes. El Home concentra el día a día: Vender,
-Cobrar, Clientes y un Resumen 2×2 con Por cobrar, Pedidos por entregar, Stock y
-Consumo propio; no tiene historial. Los pedidos se muestran con monto y cuántos
-son para hoy; si hay deuda que viene de pedidos, el “por cobrar” lo desglosa.
+Inicio, Negocio, Bolsillo y Ajustes; Movimientos se abre desde el Home y desde
+cada cartera. El Home concentra el día a día: “Total en tus carteras” (suma de
+las tres), las carteras en filas con su monto completo y una marca por cuenta,
+la tira “Hoy” (Vendido, Cobrado, Gramos), los pendientes (Te deben, Pedidos por
+entregar, Stock, Clientes) y **Vender fijo sobre la nav**. Vender es el único
+bloque de tinta primaria; el verde desapareció. Los pedidos se muestran con
+monto y cuántos son para hoy; si hay deuda que viene de pedidos, “Te deben” lo
+desglosa.
 La billetera del Negocio es el tablero y el back office: gráfico de ventas y
 gramos de 6 meses con el monto de cada mes, Operar (Comprar, Gasto, Ajuste,
 Mover plata), Este mes en tarjetas (Ventas, Ganancia, Gastos y compras, Margen),
@@ -202,8 +206,8 @@ Lo mismo aplica a gasto personal e ingreso. Todo transporte y combustible es
 gasto del negocio. El Bolsillo permite gasto e ingreso personal y muestra su
 composición por categoría; Ahorro solo mover plata. Mover plata marca la opción
 elegida y “Retirar ganancia” reemplaza a “Retirar a mi bolsillo”. Ajustes permite
-elegir apariencia Claro/Oscuro (preferencia local). Las lecturas se cachean en
-memoria 10 s y la API comprime con gzip.
+elegir apariencia Claro, Oscuro o Blanco y negro (preferencia local). Las
+lecturas se cachean en memoria 10 s y la API comprime con gzip.
 
 ```bash
 cd web
@@ -309,7 +313,8 @@ Por cobrar/Pedidos y gastos por categoría. Cobrar agrupa por cliente en tarjeta
 expandibles y el cobro desde una ficha filtra ese cliente. Clientes busca
 mientras se escribe y abre una ficha con resumen e historial. El Bolsillo separa
 Gasto e Ingreso y muestra la composición por categoría. Ajustes centraliza
-inventario, apariencia Claro/Oscuro, precio por gramo, stock mínimo, Apertura y
+inventario, apariencia Claro/Oscuro/Blanco y negro, precio por gramo, stock
+mínimo, Apertura y
 cerrar sesión (ADR-0021, ADR-0022, ADR-0025). La PWA comprime, cachea lecturas
 10 s, usa esqueletos y avisa cuando el service worker tiene una versión nueva en
 vez de recargar sola.

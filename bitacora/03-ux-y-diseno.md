@@ -1,21 +1,25 @@
 # 03 — UX y diseño: por qué se siente "fome"
 
-**Estado:** ☐ pendiente | **Prioridad:** 🟠 usabilidad diaria  
+**Estado:** 🟡 parcial (Home centro de mando, nav y tema blanco y negro hechos; falta Bolsillo/Negocio CRM, tipografía Etapa 2 y microinteracciones) | **Prioridad:** 🟠 usabilidad diaria  
 **Fuente:** Auditoría de Claude (lectura de código, CSS, AGENTS.md)
 
 ---
 
 ## 3.1 Home entierra la acción principal
 
-**Qué pasa:** "Vender" está al final de la página, debajo del Resumen. El `AGENTS.md` dice: *"Vender es la única entrada a la venta y ocupa el ancho completo; debajo van Cobrar y Clientes. El Home abre con Total disponible y debajo por cobrar y en inventario."*
+**Estado:** ✅ HECHO (2026-12-02, sesión `2026-12-02-home-temas-mono.md`).
 
-**Código actual (`Inicio.tsx`):** Vender está al final, no a ancho completo arriba.
+**Qué pasaba:** "Vender" estaba al final de la página, debajo del Resumen. El
+`AGENTS.md` decía que debía ser la única entrada a la venta y ocupar el ancho
+completo.
 
-**Qué arreglar:**
-- [ ] Mover Vender al top, ancho completo, verde (único relleno verde del sistema)
-- [ ] Debajo: Cobrar y Clientes (según ADR-0023)
-- [ ] Resumen 2×2 (Por cobrar, Pedidos por entregar, Stock, Consumo propio) **debajo** de las acciones principales
-- [ ] Verificar que en móvil Vender se vea sin scroll
+**Qué se hizo:**
+- [x] Vender fijo sobre la nav, ancho completo, en **tinta sólida** (ya no verde).
+- [x] La entrada a Cobrar es la fila "Te deben"; Clientes es una fila del Home.
+- [x] El Resumen 2×2 se reemplazó por la tira "Hoy" y las filas de pendientes
+  (Te deben, Pedidos, Stock, Clientes).
+- [x] Verificado en navegador a 390×844: Vender visible sin scroll y sin
+  solaparse con la nav.
 
 ---
 
@@ -38,14 +42,14 @@
 
 ## 3.3 Información repetida en Home
 
-**Qué pasa:** "por cobrar" aparece 3 veces:
+**Estado:** ✅ HECHO (2026-12-02). El Home ya no repite "por cobrar": aparece
+una sola fila "Te deben", con el desglose de pedidos en su sublínea. El Resumen
+2×2 se eliminó.
+
+**Qué pasaba:** "por cobrar" aparecía 3 veces:
 1. Total por cobrar (tarjeta grande)
 2. Texto "De pedidos" dentro de esa tarjeta
 3. Tarjeta "Por cobrar" en el Resumen 2×2
-
-**Qué arreglar:**
-- [ ] Unificar: una sola tarjeta "Por cobrar" con desglose interno (clientes / de pedidos)
-- [ ] Eliminar duplicados visuales
 
 ---
 

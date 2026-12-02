@@ -109,17 +109,17 @@ usará la API. No se le agregan flujos nuevos.
 - `web/` consume la API; no toca la base ni el núcleo.
 - `npm run build` genera `dist/`; FastAPI lo sirve en el mismo origen.
 - Una acción vive en un solo lugar (ADR-0023). La nav inferior es Inicio,
-  Movimientos, Negocio y Ajustes; no hay “+” ni pantalla Registrar.
-- El Home abre con “Total disponible” (suma de las tres billeteras) y debajo
-  “por cobrar” y “en inventario”. Las billeteras son pestañas de papel con una
-  regla del color de la cuenta (Negocio tinta, Bolsillo tabaco, Ahorro sello);
-  el monto va en tinta y Vender es el único relleno verde. Vender es la única
-  entrada a la venta y ocupa el ancho completo; debajo van Cobrar y Clientes.
-- El “Resumen” del Home es una grilla 2×2 de tarjetas: Por cobrar (clientes y
-  “de pedidos”), Pedidos por entregar (monto y cuántos para hoy), Stock
-  disponible (gramos y días; en óxido si está bajo el mínimo) y Consumo propio.
-  No hay alerta de pedidos fuera del resumen. No muestra el historial ni un
-  menú Registrar.
+  Negocio, Bolsillo y Ajustes; Movimientos se abre desde el Home y desde cada
+  cartera. No hay “+” ni pantalla Registrar.
+- El Home abre con “Total en tus carteras” (suma de las tres), las carteras en
+  filas con marca (Negocio llena, Bolsillo doble, Ahorro punteada) y el monto
+  completo, la tira “Hoy” (Vendido/Cobrado/Gramos), los pendientes (Te deben,
+  Pedidos por entregar, Stock, Clientes) y **Vender fijo sobre la nav**. Vender
+  es el único bloque de tinta primaria; el verde desapareció y la deuda o
+  pérdida es lo único rojo.
+- El Home no repite un Resumen 2×2 ni el historial: “Te deben” es la entrada a
+  Cobrar y “Ver movimientos” abre el historial. El Consumo propio vive en el
+  Negocio, no en el Home.
 - La billetera del Negocio es el tablero y el back office. Orden: saldo/“caja del
   negocio”, gráfico de ventas y gramos de 6 meses (con el monto de cada mes y un
   resumen del mes actual), **Operar** (Comprar stock, Gasto, Ajuste, Mover
@@ -134,9 +134,9 @@ usará la API. No se le agregan flujos nuevos.
   Gasto vuelve a Negocio; desde el Home vuelve a Inicio.
 - Ajustes ocupa el lugar de Clientes en la nav inferior y usa el ícono de
   tuerca; el ícono de sliders queda para Ajuste de stock. Reúne inventario (a
-  costo o a precio de venta, preferencia local), apariencia (Claro/Oscuro,
-  preferencia local), precio de venta por gramo, stock mínimo, Apertura,
-  Respaldo y cerrar sesión. No aloja Clientes ni una hoja de ruta de funciones
+  costo o a precio de venta, preferencia local), apariencia (Claro/Oscuro/
+  Blanco y negro, preferencia local), precio de venta por gramo, stock mínimo,
+  Apertura, Respaldo y cerrar sesión. No aloja Clientes ni una hoja de ruta de funciones
   futuras: Clientes
   se sigue abriendo desde el Home (ADR-0021).
 - El gasto y el ingreso personal se registran desde el Bolsillo (`/personal`).
