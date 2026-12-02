@@ -726,5 +726,14 @@ class ConfiguracionApi(Base):
         self.assertEqual(fuera_de_rango.status_code, 422, fuera_de_rango.text)
 
 
+class HistorialVentas(Base):
+    def test_historial_no_lo_captura_venta_por_id(self):
+        """La ruta literal debe ganarle a /ventas/{venta_id}."""
+        self.entrar()
+        r = self.cliente.get("/api/v1/ventas/historial?periodo=mes")
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertIn("items", r.json())
+
+
 if __name__ == "__main__":
     unittest.main()

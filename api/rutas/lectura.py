@@ -113,6 +113,12 @@ def pedidos_entregar(n: Nucleo = Depends(get_nucleo)):
     return consultas.pedidos_entregar(n)
 
 
+@router.get("/ventas/historial")
+def ventas_historial(periodo: str = Query('mes', pattern='^(mes|6m)$'),
+                     n: Nucleo = Depends(get_nucleo)):
+    return consultas.ventas_historial(n, periodo)
+
+
 @router.get("/ventas/{venta_id}")
 def venta(venta_id: int, n: Nucleo = Depends(get_nucleo)):
     v = n.venta(venta_id)
@@ -163,9 +169,3 @@ def personal(periodo: str | None = None, n: Nucleo = Depends(get_nucleo)):
 @router.get("/proveedores")
 def proveedores(n: Nucleo = Depends(get_nucleo)):
     return {"proveedores": n.proveedores_recientes(10)}
-
-
-@router.get("/ventas/historial")
-def ventas_historial(periodo: str = Query('mes', pattern='^(mes|6m)$'),
-                     n: Nucleo = Depends(get_nucleo)):
-    return consultas.ventas_historial(n, periodo)
