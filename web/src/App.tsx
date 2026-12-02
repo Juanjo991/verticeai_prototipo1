@@ -7,6 +7,8 @@ import { Marco } from './components/Marco'
 import { Apertura } from './screens/Apertura'
 import { Ajuste } from './screens/Ajuste'
 import { Billetera } from './screens/Billetera'
+import { Bolsillo } from './screens/Bolsillo'
+import { Negocio } from './screens/Negocio'
 import { ClienteDetalle } from './screens/ClienteDetalle'
 import { Clientes } from './screens/Clientes'
 import { Cobrar } from './screens/Cobrar'
@@ -162,6 +164,8 @@ function AppConToast() {
           <Route path="/pedidos/nuevo" element={<PedidoForm />} />
           <Route path="/pedidos/:id/editar" element={<PedidoForm />} />
           <Route path="/pedidos/:id" element={<PedidoDetalle />} />
+          <Route path="/billeteras/empresa" element={<Negocio />} />
+          <Route path="/billeteras/bolsillo" element={<Bolsillo />} />
           <Route path="/billeteras/:cuenta" element={<Billetera />} />
           <Route path="/clientes" element={<Clientes />} />
           <Route path="/clientes/:id" element={<ClienteDetalle />} />

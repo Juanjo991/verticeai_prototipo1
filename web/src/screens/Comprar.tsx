@@ -133,8 +133,8 @@ export function Comprar() {
 
         <div className="mt-10">
           <p className="etiqueta">Entró stock</p>
-          <h1 className="num font-bold mt-2 text-[3rem]">{gramos(gramosNumero)}</h1>
-          <p className="mt-2 text-[var(--ink-muted)]">
+          <h1 className="text-h1 num mt-2">{gramos(gramosNumero)}</h1>
+          <p className="mt-2 tinta-suave">
             {clp(montoNumero)} · {proveedor.trim() || 'sin proveedor'}
           </p>
         </div>
@@ -181,7 +181,7 @@ export function Comprar() {
       </header>
 
       <h1 className="text-h2 mt-6">Entró stock.</h1>
-      <p className="mt-2 max-w-[34ch] text-sm text-[var(--ink-muted)]">
+      <p className="mt-2 max-w-[34ch] text-sm tinta-suave">
         Anota los gramos y lo que pagaste. El costo por gramo se calcula solo.
       </p>
 
@@ -277,7 +277,7 @@ export function Comprar() {
         >
           {guardando ? 'Guardando…' : `Guardar compra · ${clp(montoNumero)}`}
         </button>
-        <p className="mt-1 text-center text-xs text-[var(--ink-muted)]">
+        <p className="mt-1 text-center text-xs tinta-suave">
           Sale de la caja del Negocio; entra al inventario y no es un gasto.
         </p>
       </div>

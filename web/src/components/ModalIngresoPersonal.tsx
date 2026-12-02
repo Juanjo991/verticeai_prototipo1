@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Icono } from './Icono'
+import { Hoja } from './Hoja'
 import { HttpError } from '../api'
 import { CampoNumero, CampoTexto, SelectorFecha } from './Campo'
 import { ChipSelector } from './ChipSelector'
@@ -83,31 +83,14 @@ export function ModalIngresoPersonal({
     }
   }
 
-  if (!abierto) return null
-
   return (
-    <>
-      <div
-        className="modal-overlay"
-        onClick={onCerrar}
-        aria-hidden="true"
-      />
-      <div className="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="ingreso-titulo">
-        <div className="bottom-sheet-handle" />
-        <header className="bottom-sheet-header">
-          <h2 id="ingreso-titulo" className="text-h3">
-            Ingreso personal
-          </h2>
-          <button
-            type="button"
-            onClick={onCerrar}
-            className="btn btn-icon btn-ghost"
-            aria-label="Cerrar"
-          >
-            <Icono nombre="cerrar" tamano={20} />
-          </button>
-        </header>
-        <div className="bottom-sheet-content space-y-rhythm">
+    <Hoja
+      abierto={abierto}
+      onCerrar={onCerrar}
+      titulo="Ingreso personal"
+      idTitulo="ingreso-titulo"
+    >
+      <div className="space-y-rhythm">
           <section>
             <p className="etiqueta mb-2">Categoría</p>
             <ChipSelector<CategoriaIngreso>
@@ -115,8 +98,7 @@ export function ModalIngresoPersonal({
               selected={categoria}
               onSelect={setCategoria}
               className="gap-2"
-              chipClassName="text-sm px-3 py-2 border-2 border-[var(--border)] bg-transparent"
-              activeClassName="chip-activo bg-[var(--positive)] text-white border-[var(--positive)]"
+              chipClassName="chip text-sm px-3"
               ariaLabel="Categoría de ingreso"
             />
             {categoria === 'otro' && (
@@ -131,12 +113,11 @@ export function ModalIngresoPersonal({
               />
             )}
             {categoria !== 'otro' && (
-              <p className="mt-1 text-xs text-[var(--ink-muted)]">{AYUDAS_INGRESO[categoria]}</p>
+              <p className="mt-1 text-xs tinta-suave">{AYUDAS_INGRESO[categoria]}</p>
             )}
           </section>
 
           <section>
-            <p className="etiqueta mb-2">Monto</p>
             <CampoNumero
               id="modal-ingreso-monto"
               etiqueta="Monto"
@@ -151,7 +132,6 @@ export function ModalIngresoPersonal({
           </section>
 
           <section>
-            <p className="etiqueta mb-2">Nota (opcional)</p>
             <CampoTexto
               id="modal-ingreso-nota"
               etiqueta="Nota"
@@ -191,8 +171,7 @@ export function ModalIngresoPersonal({
               {cargando ? 'Guardando…' : `Guardar ingreso · ${clp(montoNum || 0)}`}
             </button>
           </div>
-        </div>
       </div>
-    </>
+    </Hoja>
   )
 }

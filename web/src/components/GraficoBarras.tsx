@@ -22,13 +22,13 @@ export function GraficoBarras({ serie }: { serie: BilleteraSerie[] }) {
 
   return (
     <div>
-      <div className="flex items-center gap-4 text-xs text-[var(--ink-muted)]">
+      <div className="flex items-center gap-4 text-xs tinta-suave">
         <span className="flex items-center gap-1">
           <span className="inline-block h-2 w-2 rounded-sm bg-[var(--signal)]" />
           Entradas
         </span>
         <span className="flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-sm bg-[var(--destructive)]" />
+          <span className="inline-block h-2 w-2 rounded-sm bg-[var(--ink)] opacity-40" />
           Salidas
         </span>
       </div>
@@ -65,8 +65,8 @@ export function GraficoBarras({ serie }: { serie: BilleteraSerie[] }) {
                   width={barra}
                   height={altoSalida}
                   rx="1"
-                  fill="var(--destructive)"
-                  opacity="0.75"
+                  fill="var(--ink)"
+                  opacity="0.35"
                 />
               </g>
             )
@@ -75,7 +75,7 @@ export function GraficoBarras({ serie }: { serie: BilleteraSerie[] }) {
       ) : (
         <p className="vacio mt-3 text-sm">Sin movimientos en estos meses.</p>
       )}
-      <div className="mt-1 grid text-micro text-[var(--ink-muted)]"
+      <div className="mt-1 grid text-micro tinta-suave"
            style={{ gridTemplateColumns: `repeat(${serie.length}, 1fr)` }}>
         {serie.map((s) => (
           <span key={s.periodo} className="text-center">

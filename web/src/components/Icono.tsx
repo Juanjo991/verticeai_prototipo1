@@ -35,13 +35,13 @@ const trazos: Record<Icono, string> = {
   plata: 'M12 3v18M17 8.5C17 6.57 14.76 5 12 5S7 6.57 7 8.5 9.24 12 12 12s5 1.57 5 3.5S14.76 19 12 19s-5-1.57-5-3.5',
   compra: 'M6 8h12l-1 12H7L6 8zM9 8V6a3 3 0 0 1 6 0v2',
   gasto: 'M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6M9 16h4',
-  ajuste: 'M4 7h16M4 12h16M4 17h16M8 5v4M16 10v4M10 15v4',
+  ajuste: 'M4 7h8M16 7h4M4 17h4M12 17h8M14 4v6M10 14v6',
   tuerca:
     'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2Z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
   pedido: 'M8 4h8v3H8zM6 5h12v16H6zM9 11h6M9 15h6M9 19h4',
   anular: 'M4 7h16M9 7V4h6v3M7 7l1 14h8l1-14M10 11v6M14 11v6',
   calendario: 'M4 6h16v14H4zM8 3v4M16 3v4M4 10h16',
-  stock: 'M4 7h16M4 12h16M4 17h16M8 5v4M16 10v4M10 15v4',
+  stock: 'M3 8l9-4 9 4-9 4-9-4ZM3 8v8l9 4 9-4V8M12 12v8',
   nube: 'M17.5 19a4.5 4.5 0 1 0 .45-8.97A7 7 0 1 0 6 18.5h11.5z',
 }
 
@@ -61,7 +61,7 @@ export function Icono({
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.7"
+      strokeWidth="1.5"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

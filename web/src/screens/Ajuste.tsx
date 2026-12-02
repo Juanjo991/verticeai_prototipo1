@@ -105,8 +105,8 @@ export function Ajuste() {
 
         <div className="mt-10">
           <p className="etiqueta">{tipoActual.etiqueta}</p>
-          <h1 className="num font-bold mt-2 text-[3rem]">{gramos(gramosNumero)}</h1>
-          <p className="mt-2 text-[var(--ink-muted)]">
+          <h1 className="text-h1 num mt-2">{gramos(gramosNumero)}</h1>
+          <p className="mt-2 tinta-suave">
             {motivo || 'Sin motivo'}
           </p>
         </div>
@@ -116,7 +116,7 @@ export function Ajuste() {
             <span className="etiqueta">Valor al costo</span>
             <span className="num">{clp(resultado.costo_total_clp)}</span>
           </div>
-          <p className="mt-2 text-xs text-[var(--ink-muted)]">
+          <p className="mt-2 text-xs tinta-suave">
             {tipo === 'faltante'
               ? 'La salida baja el stock y no resta la ganancia.'
               : 'La entrada vuelve al stock.'}
@@ -150,7 +150,7 @@ export function Ajuste() {
       </header>
 
       <h1 className="text-h2 mt-6">Ajuste de stock</h1>
-      <p className="mt-2 max-w-[34ch] text-sm text-[var(--ink-muted)]">
+      <p className="mt-2 max-w-[34ch] text-sm tinta-suave">
         Cuando el conteo no coincide, ajusta hacia arriba o abajo y deja el
         motivo.
       </p>
@@ -171,7 +171,7 @@ export function Ajuste() {
           </button>
         ))}
       </div>
-      <p className="mt-2 text-xs text-[var(--ink-muted)]">
+      <p className="mt-2 text-xs tinta-suave">
         {tipoActual.ayuda}
       </p>
 
@@ -239,7 +239,7 @@ export function Ajuste() {
         >
           {guardando ? 'Guardando…' : 'Guardar ajuste'}
         </button>
-        <p className="mt-1 text-center text-xs text-[var(--ink-muted)]">
+        <p className="mt-1 text-center text-xs tinta-suave">
           El ajuste no suma ingreso ni cambia la ganancia.
         </p>
       </div>

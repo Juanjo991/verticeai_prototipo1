@@ -59,7 +59,7 @@ export function Pedidos() {
       </header>
 
       <h1 className="text-h2 mt-6">Pedidos abiertos</h1>
-      <p className="mt-2 max-w-[34ch] text-sm text-[var(--ink-muted)]">
+      <p className="mt-2 max-w-[34ch] text-sm tinta-suave">
         Lo que te encargaron y todavía no entregas. Un pedido no mueve stock
         hasta que lo confirmas.
       </p>
@@ -102,12 +102,12 @@ export function Pedidos() {
           {items.map((p) => {
             const entrega = textoEntrega(p.fecha_entrega)
             const color = p.fecha_entrega === null
-              ? 'text-[var(--ink-muted)]'
+              ? 'tinta-suave'
               : p.atrasado
-                ? 'text-[var(--destructive)]'
+                ? 'deuda'
                 : entrega === 'Para hoy'
-                  ? 'text-[var(--action-secondary)]'
-                  : 'text-[var(--ink-muted)]'
+                  ? 'tinta'
+                  : 'tinta-suave'
             return (
               <Link
                 key={p.id}
@@ -119,7 +119,7 @@ export function Pedidos() {
                     <p className="truncate font-semibold">
                       {p.alias || 'Sin cliente'}
                     </p>
-                    <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                    <p className="mt-1 text-xs tinta-suave">
                       {gramos(p.gramos)} · entrega {fechaCorta(p.fecha_entrega)}
                     </p>
                   </div>

@@ -4,6 +4,7 @@ import { api, cacheLeer, HttpError } from '../api'
 import { EstadoError } from '../components/EstadoError'
 import { EsqueletoHome } from '../components/Esqueleto'
 import { Icono } from '../components/Icono'
+import { Monto } from '../components/Monto'
 import { useRefrescarAlVolver } from '../hooks/useRefrescarAlVolver'
 import { clp, fechaLarga, gramos, textoDiasStock } from '../formato'
 import type { Panel } from '../types'
@@ -83,7 +84,7 @@ export function Inicio() {
 
   return (
     <>
-      <div className="aparece pb-32">
+      <div className="aparece pb-44">
       <header>
         <p className="etiqueta">{fechaLarga(panel.hoy)}</p>
         <h1 className="text-h2 mt-1">Hoy</h1>
@@ -91,10 +92,12 @@ export function Inicio() {
 
       <section className="canto mt-4 p-4" aria-label="Total en tus carteras">
         <p className="etiqueta">Total en tus carteras</p>
-        <p className="cifra mt-1">{clp(total)}</p>
-        <p className="mt-1 text-micro text-[var(--ink-muted)]">
-          Plata disponible hoy
-        </p>
+        <Monto
+          valor={total}
+          cifra
+          className={total < 0 ? 'negativo mt-1' : 'mt-1'}
+        />
+        <p className="mt-1 text-micro tinta-suave">Plata disponible hoy</p>
       </section>
 
       <section className="card mt-3 overflow-hidden" aria-label="Carteras">
@@ -105,6 +108,7 @@ export function Inicio() {
               key={cuenta.codigo}
               to={`/billeteras/${cuenta.codigo}`}
               className="fila-cartera"
+              data-tipo={cuenta.codigo}
             >
               <span
                 className="marca-cuenta"
@@ -117,21 +121,17 @@ export function Inicio() {
                 <span className="block text-sm font-semibold">
                   {cuenta.nombre}
                 </span>
-                <span className="block text-micro text-[var(--ink-muted)]">
+                <span className="block text-micro tinta-suave">
                   {cuenta.sub}
                 </span>
               </span>
-              <span
-                className={`num text-mono text-right ${
-                  saldo < 0 ? 'text-[var(--destructive)]' : ''
-                }`}
-              >
-                {clp(saldo)}
+              <span className={saldo < 0 ? 'negativo' : ''}>
+                <Monto valor={saldo} className="text-mono text-right" />
               </span>
               <Icono
                 nombre="flecha"
                 tamano={18}
-                className="shrink-0 text-[var(--ink-faint)]"
+                className="shrink-0 tinta-tenue"
               />
             </Link>
           )
@@ -141,30 +141,26 @@ export function Inicio() {
       <section className="cinta-hoy mt-5" aria-label="Hoy">
         <div>
           <p className="etiqueta">Vendido</p>
-          <p className="num text-mono mt-1">
-            {clp(panel.ventas_hoy.monto)}
-          </p>
-          <p className="mt-1 text-micro text-[var(--ink-muted)]">
+          <Monto valor={panel.ventas_hoy.monto} className="mt-1 block text-mono-sm" />
+          <p className="mt-1 text-micro tinta-suave">
             {panel.ventas_hoy.ventas}{' '}
             {panel.ventas_hoy.ventas === 1 ? 'venta' : 'ventas'}
           </p>
         </div>
         <div>
           <p className="etiqueta">Cobrado</p>
-          <p className="num text-mono mt-1">{clp(panel.pagos_hoy.monto)}</p>
-          <p className="mt-1 text-micro text-[var(--ink-muted)]">
+          <Monto valor={panel.pagos_hoy.monto} className="mt-1 block text-mono-sm" />
+          <p className="mt-1 text-micro tinta-suave">
             {panel.pagos_hoy.pagos}{' '}
             {panel.pagos_hoy.pagos === 1 ? 'pago' : 'pagos'}
           </p>
         </div>
         <div>
           <p className="etiqueta">Gramos</p>
-          <p className="num text-mono mt-1">
+          <p className="num text-mono-sm mt-1">
             {gramos(panel.ventas_hoy.gramos)}
           </p>
-          <p className="mt-1 text-micro text-[var(--ink-muted)]">
-            vendidos hoy
-          </p>
+          <p className="mt-1 text-micro tinta-suave">vendidos hoy</p>
         </div>
       </section>
 
@@ -177,11 +173,12 @@ export function Inicio() {
         </Link>
       </div>
 
-      <section className="mt-5" aria-label="Pendientes">
+      <section className="mt-6" aria-label="Pendientes">
+        <hr className="regla-doble mb-2" />
         <Link to="/cobrar" className="fila-dato">
           <span className="min-w-0">
             <span className="block text-sm font-semibold">Te deben</span>
-            <span className="block text-micro text-[var(--ink-muted)]">
+            <span className="block text-micro tinta-suave">
               {panel.clientes_con_deuda === 0
                 ? 'Sin deudas'
                 : `${panel.clientes_con_deuda} ${
@@ -193,8 +190,8 @@ export function Inicio() {
             </span>
           </span>
           <span className="flex items-center gap-2">
-            <span className="num text-mono">
-              {clp(panel.deuda_total_clp)}
+            <span className={panel.deuda_total_clp > 0 ? 'deuda' : ''}>
+              <Monto valor={panel.deuda_total_clp} className="text-mono" />
             </span>
             <Icono nombre="flecha" tamano={18} />
           </span>
@@ -205,7 +202,7 @@ export function Inicio() {
             <span className="block text-sm font-semibold">
               Pedidos por entregar
             </span>
-            <span className="block text-micro text-[var(--ink-muted)]">
+            <span className="block text-micro tinta-suave">
               {panel.pedidos_hoy > 0
                 ? `${panel.pedidos_hoy} para hoy`
                 : 'Sin entregas para hoy'}
@@ -226,8 +223,8 @@ export function Inicio() {
             <span
               className={`block text-micro ${
                 panel.alerta_stock?.bajo
-                  ? 'font-semibold text-[var(--debt)]'
-                  : 'text-[var(--ink-muted)]'
+                  ? 'font-semibold deuda'
+                  : 'tinta-suave'
               }`}
             >
               {panel.alerta_stock?.bajo
@@ -244,7 +241,7 @@ export function Inicio() {
         <Link to="/clientes" className="fila-dato">
           <span className="min-w-0">
             <span className="block text-sm font-semibold">Clientes</span>
-            <span className="block text-micro text-[var(--ink-muted)]">
+            <span className="block text-micro tinta-suave">
               Fichas, compras y deudas
             </span>
           </span>

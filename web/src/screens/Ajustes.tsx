@@ -123,14 +123,14 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
       <header>
         <p className="etiqueta">Vértice</p>
         <h1 className="text-h2 mt-1">Ajustes</h1>
-        <p className="mt-2 text-sm text-[var(--ink-muted)]">
+        <p className="mt-2 text-sm tinta-suave">
           Preferencias de este teléfono y datos de la apertura del negocio.
         </p>
       </header>
 
       <section className="mt-6">
         <h2 className="text-h3">Apariencia</h2>
-        <p className="mt-2 text-sm text-[var(--ink-muted)]">
+        <p className="mt-2 text-sm tinta-suave">
           Claro, oscuro o blanco y negro. Se guarda en este teléfono.
         </p>
         <ChipSelector<Tema>
@@ -146,7 +146,7 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
 
       <section className="mt-6 border-t border-[var(--border)] pt-4">
         <h2 className="text-h3">Inventario</h2>
-        <p className="mt-2 text-sm text-[var(--ink-muted)]">
+        <p className="mt-2 text-sm tinta-suave">
           Elige cómo se muestra el valor del inventario en la pantalla del
           Negocio. La página del Negocio muestra las dos valorizaciones.
         </p>
@@ -162,7 +162,7 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
 
       <section className="mt-6 border-t border-[var(--border)] pt-4">
         <h2 className="text-h3">Precios y stock</h2>
-        <p className="mt-2 text-sm text-[var(--ink-muted)]">
+        <p className="mt-2 text-sm tinta-suave">
           La referencia para vender y el aviso para volver a comprar.
         </p>
 
@@ -200,7 +200,7 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
                 limpiarMensajes()
               }}
             />
-            <p className="mt-1 text-xs text-[var(--ink-muted)]">
+            <p className="mt-1 text-xs tinta-suave">
               Es la referencia de las próximas ventas y de la valorización del
               stock. No cambia las ventas ya guardadas; en Vender puedes cobrar
               otro monto.
@@ -222,7 +222,7 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
               }}
               placeholder="0"
             />
-            <p className="mt-1 text-xs text-[var(--ink-muted)]">
+            <p className="mt-1 text-xs tinta-suave">
               Si el stock queda en este número o menos, el Home avisa que toca
               comprar. 0 significa sin aviso.
             </p>
@@ -233,7 +233,7 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
               </p>
             )}
             {ok && (
-              <p className="mt-3 text-sm font-semibold text-[var(--signal)]" role="status">
+              <p className="mt-3 text-sm font-semibold tinta" role="status">
                 {ok}
               </p>
             )}
@@ -252,7 +252,7 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
 
       <section className="mt-6 border-t border-[var(--border)] pt-4">
         <h2 className="text-h3">El negocio</h2>
-        <p className="mt-2 text-sm text-[var(--ink-muted)]">
+        <p className="mt-2 text-sm tinta-suave">
           Los datos con los que Vértice calcula el stock y el margen.
         </p>
         <Link
@@ -266,7 +266,7 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
 
       <section className="mt-6 border-t border-[var(--border)] pt-4">
         <h2 className="text-h3">Respaldo y datos</h2>
-        <p className="mt-2 text-sm text-[var(--ink-muted)]">
+        <p className="mt-2 text-sm tinta-suave">
           Copias de seguridad de la base y conexión con Google Drive.
         </p>
         <Link

@@ -67,7 +67,7 @@ export function VentasHistorial() {
         mensaje={error}
         onReintentar={() => location.reload()}
       >
-        <Link to="/cuentas/empresa" className="btn btn-ghost btn-sm mt-3 block text-center">
+        <Link to="/billeteras/empresa" className="btn btn-ghost btn-sm mt-3 block text-center">
           Volver al Negocio
         </Link>
       </EstadoError>
@@ -100,19 +100,19 @@ export function VentasHistorial() {
         <div className="metrica">
           <p className="etiqueta">Ventas</p>
           <p className="num mt-1 text-lg">{clp(totalVentas)}</p>
-          <p className="mt-0.5 text-micro text-[var(--ink-muted)]">
+          <p className="mt-0.5 text-micro tinta-suave">
             {ventas.length} movimientos
           </p>
         </div>
         <div className="metrica">
           <p className="etiqueta">Cobrado</p>
-          <p className="num mt-1 text-lg text-[var(--signal)]">
+          <p className="num mt-1 text-lg tinta">
             {clp(totalCobrado)}
           </p>
         </div>
         <div className="metrica">
           <p className="etiqueta">Pendiente</p>
-          <p className="num mt-1 text-lg text-[var(--destructive)]">
+          <p className="num mt-1 text-lg deuda">
             {clp(totalPendiente)}
           </p>
         </div>
@@ -137,14 +137,14 @@ export function VentasHistorial() {
                     Venta #{v.numero_mes ?? v.id} · {fechaCorta(v.fecha)}
                     {v.alias && ` · ${v.alias}`}
                   </p>
-                  <p className="text-xs text-[var(--ink-muted)]">
+                  <p className="text-xs tinta-suave">
                     {gramos(v.gramos)} · {formaPagoTexto(v.forma_pago)}
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
                   <p className="num text-sm">{clp(v.monto_clp)}</p>
                   {v.saldo > 0 && (
-                    <p className="text-xs text-[var(--destructive)]">
+                    <p className="text-xs deuda">
                       debe {clp(v.saldo)}
                     </p>
                   )}

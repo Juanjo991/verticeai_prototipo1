@@ -11,7 +11,7 @@ export function Navegacion() {
           `nav-boton ${isActive ? 'nav-activo' : ''}`
         }
       >
-        <Icono nombre="casa" tamano={21} />
+        <Icono nombre="casa" tamano={20} />
         <span>Inicio</span>
       </NavLink>
       <NavLink
@@ -20,7 +20,7 @@ export function Navegacion() {
           `nav-boton ${isActive ? 'nav-activo' : ''}`
         }
       >
-        <Icono nombre="stock" tamano={21} />
+        <Icono nombre="stock" tamano={20} />
         <span>Negocio</span>
       </NavLink>
       <NavLink
@@ -29,7 +29,7 @@ export function Navegacion() {
           `nav-boton ${isActive ? 'nav-activo' : ''}`
         }
       >
-        <Icono nombre="billetera" tamano={21} />
+        <Icono nombre="billetera" tamano={20} />
         <span>Bolsillo</span>
       </NavLink>
       <NavLink
@@ -38,7 +38,7 @@ export function Navegacion() {
           `nav-boton ${isActive ? 'nav-activo' : ''}`
         }
       >
-        <Icono nombre="tuerca" tamano={21} />
+        <Icono nombre="tuerca" tamano={20} />
         <span>Ajustes</span>
       </NavLink>
     </nav>

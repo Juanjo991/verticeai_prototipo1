@@ -70,9 +70,9 @@ export function ColaPendientes() {
     <div className="aparece">
       <header className="fila">
         <h1 className="text-h2">Pendientes</h1>
-        <Icono nombre="nube" tamano={24} className="text-[var(--ink-faint)]" />
+        <Icono nombre="nube" tamano={24} className="tinta-tenue" />
       </header>
-      <p className="text-small mt-2 max-w-[40ch] text-[var(--ink-muted)]">
+      <p className="text-small mt-2 max-w-[40ch] tinta-suave">
         Operaciones que se guardaron sin conexión. Se envían solas cuando
         vuelve la red; acá puedes reenviarlas o descartarlas.
       </p>
@@ -98,7 +98,7 @@ export function ColaPendientes() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h2 className="text-h3">{etiquetaPendiente(item.ruta)}</h2>
-                  <p className="text-micro text-[var(--ink-muted)]">
+                  <p className="text-micro tinta-suave">
                     {horaPendiente(item.timestamp)}
                     {item.reintentos > 0
                       ? ` · ${item.reintentos} ${item.reintentos === 1 ? 'intento' : 'intentos'}`

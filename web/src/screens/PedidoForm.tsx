@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, HttpError } from '../api'
 import { CampoNumero } from '../components/Campo'
+import { Monto } from '../components/Monto'
 import { SelectorCliente } from '../components/SelectorCliente'
 import { BotonVolver } from '../navegacion'
 import {
@@ -211,8 +212,8 @@ export function PedidoForm() {
 
         <div className="mt-10">
           <p className="etiqueta">{aliasCliente || 'Pedido'}</p>
-          <h1 className="num font-bold mt-2 text-[3rem]">{clp(resultado.monto_clp)}</h1>
-          <p className="mt-2 text-[var(--ink-muted)]">
+          <Monto valor={resultado.monto_clp} cifra className="mt-2" />
+          <p className="mt-2 tinta-suave">
             {gramos(resultado.gramos)} · entrega{' '}
             {fechaEntrega ? fechaCorta(fechaEntrega) : 'sin fecha'}
           </p>
@@ -241,7 +242,7 @@ export function PedidoForm() {
       <h1 className="text-h2 mt-6">
         {editando ? 'Editar pedido.' : '¿Qué te encargaron?'}
       </h1>
-      <p className="mt-2 max-w-[34ch] text-sm text-[var(--ink-muted)]">
+      <p className="mt-2 max-w-[34ch] text-sm tinta-suave">
         El pedido no mueve stock ni plata hasta que lo confirmas.
       </p>
 
@@ -291,7 +292,7 @@ export function PedidoForm() {
 
       {calculo && (
         <div className="mt-1 flex items-center justify-between gap-2 text-sm">
-          <span className="text-[var(--ink-muted)]">
+          <span className="tinta-suave">
             Referencia: {clp(calculo.monto_clp)}
           </span>
           {montoManual && (
@@ -344,7 +345,7 @@ export function PedidoForm() {
             Sin fecha
           </button>
         </div>
-        <p className="mt-1 text-xs text-[var(--ink-muted)]">
+        <p className="mt-1 text-xs tinta-suave">
           {textoEntrega(fechaEntrega)}
         </p>
       </div>
@@ -367,7 +368,7 @@ export function PedidoForm() {
               ? 'Guardar cambios'
               : `Guardar pedido · ${clp(montoNumero)}`}
         </button>
-        <p className="mt-1 text-center text-xs text-[var(--ink-muted)]">
+        <p className="mt-1 text-center text-xs tinta-suave">
           Todavía no es una venta.
         </p>
       </div>

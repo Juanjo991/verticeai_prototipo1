@@ -42,14 +42,14 @@ export function Entrar({
           </span>
           <div>
             <p className="etiqueta">Vértice</p>
-            <p className="text-sm text-[var(--ink-muted)]">Tu negocio y tu bolsillo</p>
+            <p className="text-sm tinta-suave">Tu negocio y tu bolsillo</p>
           </div>
         </div>
 
         <h1 className="text-hero max-w-[9ch]">
           Todo en orden, sin cuaderno.
         </h1>
-        <p className="mt-4 max-w-[34ch] text-[var(--ink-muted)]">
+        <p className="mt-4 max-w-[34ch] tinta-suave">
           Ventas, stock, deudas y la plata que tienes disponible. Todo en un solo lugar.
         </p>
 
@@ -95,7 +95,7 @@ export function Entrar({
           </button>
         </form>
 
-        <p className="mt-8 border-t border-[var(--border)] pt-4 text-xs text-[var(--ink-muted)]">
+        <p className="mt-8 border-t border-[var(--border)] pt-4 text-xs tinta-suave">
           Acceso privado por Tailscale. Si no eres tú, cierra esta pestaña.
         </p>
       </div>

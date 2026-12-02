@@ -227,7 +227,7 @@ export function Respaldo() {
       <header className="mt-4">
         <p className="etiqueta">Administración</p>
         <h1 className="text-h2 mt-1">Respaldo</h1>
-        <p className="mt-2 text-sm text-[var(--ink-muted)]">
+        <p className="mt-2 text-sm tinta-suave">
           Copias de seguridad de la base. Una copia local se hace sola cada
           cierto tiempo; si conectas Google Drive, además se sube a tu cuenta.
         </p>
@@ -240,7 +240,7 @@ export function Respaldo() {
       )}
       {ok && (
         <p
-          className="mt-4 text-sm font-semibold text-[var(--signal)]"
+          className="mt-4 text-sm font-semibold tinta"
           role="status"
         >
           {ok}
@@ -250,14 +250,14 @@ export function Respaldo() {
       <section className="card mt-6 p-4">
         <div className="fila items-center justify-between">
           <h2 className="text-h3">Copia local</h2>
-          <Icono nombre="nube" tamano={22} className="text-[var(--ink-faint)]" />
+          <Icono nombre="nube" tamano={22} className="tinta-tenue" />
         </div>
 
         {cargando ? (
           <p className="etiqueta mt-3">Leyendo respaldos…</p>
         ) : (
           <>
-            <p className="mt-2 text-sm text-[var(--ink-muted)]">
+            <p className="mt-2 text-sm tinta-suave">
               {local && local.disponibles > 0
                 ? `${local.disponibles} copia(s) guardada(s). La más reciente: ${fechaHora(local.ultimo?.fecha)}. Se conservan ${local.retencion_dias} días.`
                 : 'Todavía no hay copias programadas. Puedes crear la primera ahora.'}
@@ -281,7 +281,7 @@ export function Respaldo() {
                   >
                     <div className="min-w-0">
                       <p className="text-mono-sm truncate">{archivo.nombre}</p>
-                      <p className="text-micro mt-0.5 text-[var(--ink-muted)]">
+                      <p className="text-micro mt-0.5 tinta-suave">
                         {fechaHora(archivo.fecha)} · {tamano(archivo.bytes)}
                       </p>
                     </div>
@@ -305,7 +305,7 @@ export function Respaldo() {
       <section className="card mt-4 p-4">
         <div className="fila items-center justify-between">
           <h2 className="text-h3">Google Drive</h2>
-          <Icono nombre="nube" tamano={22} className="text-[var(--ink-faint)]" />
+          <Icono nombre="nube" tamano={22} className="tinta-tenue" />
         </div>
 
         {cargando || !google ? (
@@ -319,7 +319,7 @@ export function Respaldo() {
               </span>
               .
             </p>
-            <p className="mt-1 text-sm text-[var(--ink-muted)]">
+            <p className="mt-1 text-sm tinta-suave">
               {google.ultima_subida
                 ? `Última subida: ${fechaHora(google.ultima_subida)}.`
                 : 'Todavía no se ha subido ninguna copia.'}
@@ -335,7 +335,7 @@ export function Respaldo() {
           </>
         ) : (
           <>
-            <p className="mt-2 text-sm text-[var(--ink-muted)]">
+            <p className="mt-2 text-sm tinta-suave">
               Para subir las copias a tu Drive, pega el ID y el secreto del
               cliente OAuth de Google. Se guardan solo en este servidor, nunca
               dentro de la base.
@@ -345,7 +345,7 @@ export function Respaldo() {
               <summary className="cursor-pointer text-sm font-semibold">
                 Cómo obtener el ID y el secreto
               </summary>
-              <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-[var(--ink-muted)]">
+              <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm tinta-suave">
                 <li>
                   En Google Cloud Console, crea un proyecto y habilita la
                   <span className="font-semibold"> Google Drive API</span>.
@@ -444,7 +444,7 @@ export function Respaldo() {
                 <p className="text-mono-lg mt-3 text-center tracking-[0.2em]">
                   {dispositivo.codigo}
                 </p>
-                <p className="text-micro mt-2 text-center text-[var(--ink-muted)]">
+                <p className="text-micro mt-2 text-center tinta-suave">
                   Esta pantalla se actualiza sola cuando autorizas la cuenta.
                 </p>
               </div>
@@ -455,7 +455,7 @@ export function Respaldo() {
 
       <section className="mt-6 border-t border-[var(--border)] pt-4">
         <h2 className="text-h3">Restaurar</h2>
-        <p className="mt-2 text-sm text-[var(--ink-muted)]">
+        <p className="mt-2 text-sm tinta-suave">
           Para volver a una copia: descárgala o usa el archivo del servidor, y
           sigue los pasos del README (detener el servidor, mover la base actual
           a un lado y poner la copia en su lugar). Nunca borres la base actual

@@ -78,10 +78,10 @@ export function CampoNumero({
         aria-invalid={!!error}
       />
       {ayuda && (
-        <p id={idAyuda} className="mt-1 text-xs text-[var(--ink-muted)]">{ayuda}</p>
+        <p id={idAyuda} className="mt-1 text-xs tinta-suave">{ayuda}</p>
       )}
       {error && (
-        <p id={idError} className="mt-1 text-xs text-[var(--destructive)]" role="alert">{error}</p>
+        <p id={idError} className="mt-1 text-xs deuda" role="alert">{error}</p>
       )}
     </div>
   )
@@ -139,10 +139,10 @@ export function CampoTexto({
         />
       )}
       {ayuda && (
-        <p id={idAyuda} className="mt-1 text-xs text-[var(--ink-muted)]">{ayuda}</p>
+        <p id={idAyuda} className="mt-1 text-xs tinta-suave">{ayuda}</p>
       )}
       {error && (
-        <p id={idError} className="mt-1 text-xs text-[var(--destructive)]" role="alert">{error}</p>
+        <p id={idError} className="mt-1 text-xs deuda" role="alert">{error}</p>
       )}
     </div>
   )

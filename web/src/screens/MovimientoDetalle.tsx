@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { api, HttpError } from '../api'
 import { Advertencias, CampoTexto } from '../components/Campo'
 import { Icono } from '../components/Icono'
+import { Monto } from '../components/Monto'
 import { clp, fechaCorta, gramos, nombreTipo } from '../formato'
 import type {
   Advertencia,
@@ -322,9 +323,13 @@ export function MovimientoDetalle() {
         <p className="etiqueta">
           {nombreTipo(tipo)} · {fechaCorta(movimiento.fecha)}
         </p>
-        <h1 className="num font-bold mt-2 text-[2.8rem]">{detalle}</h1>
+        {monto != null ? (
+          <Monto valor={monto} cifra className="mt-2" />
+        ) : (
+          <h1 className="text-h1 num mt-2">{detalle}</h1>
+        )}
         {movimiento.detalle && (
-          <p className="mt-1 text-sm text-[var(--ink-muted)]">
+          <p className="mt-1 text-sm tinta-suave">
             {movimiento.detalle}
           </p>
         )}
@@ -392,12 +397,12 @@ export function MovimientoDetalle() {
                           {clp(p.monto_clp)} ·{' '}
                           {traducir(FORMAS_PAGO, p.medio)}
                         </p>
-                        <p className="text-xs text-[var(--ink-muted)]">
+                        <p className="text-xs tinta-suave">
                           {fechaCorta(p.fecha)}
                         </p>
                       </div>
                       {pagoAnulado ? (
-                        <span className="text-xs font-semibold text-[var(--destructive)]">
+                        <span className="text-xs font-semibold deuda">
                           anulado
                         </span>
                       ) : (
@@ -418,7 +423,7 @@ export function MovimientoDetalle() {
                     </div>
 
                     {pagoAnulado && p.motivo_anulacion && (
-                      <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                      <p className="mt-1 text-xs tinta-suave">
                         Motivo: {p.motivo_anulacion}
                       </p>
                     )}
@@ -467,7 +472,7 @@ export function MovimientoDetalle() {
           )}
 
           {okPago && (
-            <p className="mt-3 text-sm text-[var(--signal)]">{okPago}</p>
+            <p className="mt-3 text-sm tinta">{okPago}</p>
           )}
         </section>
       )}
@@ -475,7 +480,7 @@ export function MovimientoDetalle() {
       {!anulado && (
         <section className="mt-6 border-t border-[var(--border)] pt-4">
           <h2 className="text-h3">Anular movimiento</h2>
-          <p className="mt-2 text-sm text-[var(--ink-muted)]">
+          <p className="mt-2 text-sm tinta-suave">
             No se borra: deja de contar y queda con el motivo.
           </p>
 

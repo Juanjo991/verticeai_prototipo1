@@ -57,7 +57,7 @@ export function Movimientos() {
       <header>
         <p className="etiqueta">Historial</p>
         <h1 className="text-h2 mt-1">Movimientos</h1>
-        <p className="mt-1 text-sm text-[var(--ink-muted)]">
+        <p className="mt-1 text-sm tinta-suave">
           {total} {total === 1 ? 'movimiento' : 'movimientos'} anotados.
           Toca uno para verlo o anularlo.
         </p>
@@ -76,7 +76,7 @@ export function Movimientos() {
                 <p className="text-sm font-semibold">
                   {nombreTipo(m.tipo)} · {m.detalle || '—'}
                 </p>
-                <p className="text-xs text-[var(--ink-muted)]">
+                <p className="text-xs tinta-suave">
                   {fechaCorta(m.fecha)}
                   {m.cuenta ? ` · ${m.cuenta}` : ''}
                 </p>
@@ -84,12 +84,12 @@ export function Movimientos() {
               <div className="flex shrink-0 items-center gap-2 text-right">
                 <div>
                   <p className="num text-sm">{valorMovimiento(m)}</p>
-                  {m.anulado ? <p className="text-xs text-[var(--destructive)]">anulado</p> : null}
+                  {m.anulado ? <p className="text-xs deuda">anulado</p> : null}
                 </div>
                 <Icono
                   nombre="flecha"
                   tamano={16}
-                  className="text-[var(--ink-muted)]"
+                  className="tinta-suave"
                 />
               </div>
             </Link>
@@ -111,7 +111,7 @@ export function Movimientos() {
         </button>
       )}
 
-      <p className="mt-6 text-xs text-[var(--ink-muted)]">
+      <p className="mt-6 text-xs tinta-suave">
         Para corregir algo, se anula con motivo y se registra de nuevo. Nada se borra.
       </p>
     </div>

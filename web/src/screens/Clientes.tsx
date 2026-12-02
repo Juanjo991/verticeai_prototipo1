@@ -104,7 +104,7 @@ export function Clientes() {
       <header>
         <p className="etiqueta">Gente</p>
         <h1 className="text-h2 mt-1">Clientes</h1>
-        <p className="mt-1 text-sm text-[var(--ink-muted)]">
+        <p className="mt-1 text-sm tinta-suave">
           {total} {total === 1 ? 'cliente' : 'clientes'}. Los que te compran,
           lo que deben y cuándo fue la última vez.
         </p>
@@ -143,7 +143,7 @@ export function Clientes() {
       </form>
 
       {error && <p className="aviso mt-3 text-sm">{error}</p>}
-      {ok && <p className="mt-3 text-sm text-[var(--signal)]">{ok}</p>}
+      {ok && <p className="mt-3 text-sm tinta">{ok}</p>}
 
       {cargando && items.length === 0 ? (
         <p className="etiqueta mt-6">Cargando clientes…</p>
@@ -162,7 +162,7 @@ export function Clientes() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-semibold">{c.alias}</p>
-                    <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                    <p className="mt-1 text-xs tinta-suave">
                       {c.compras} {c.compras === 1 ? 'compra' : 'compras'}
                       {c.ultima_compra
                         ? `, última ${fechaCorta(c.ultima_compra)}`
@@ -174,20 +174,20 @@ export function Clientes() {
                     <p
                       className={`text-xs ${
                         c.deuda_clp > 0
-                          ? 'text-[var(--destructive)]'
-                          : 'text-[var(--ink-muted)]'
+                          ? 'deuda'
+                          : 'tinta-suave'
                       }`}
                     >
                       {c.deuda_clp > 0 ? 'debe' : 'al día'}
                     </p>
                   </div>
                 </div>
-                <div className="mt-2 flex items-center justify-between text-xs text-[var(--ink-muted)]">
+                <div className="mt-2 flex items-center justify-between text-xs tinta-suave">
                   <span>
                     Ticket promedio{' '}
                     <span className="num">{clp(c.ticket_promedio)}</span>
                   </span>
-                  <span className="font-semibold text-[var(--ink)]">
+                  <span className="font-semibold tinta">
                     Ver ficha
                   </span>
                 </div>
@@ -207,7 +207,7 @@ export function Clientes() {
         </>
       )}
 
-      <p className="mt-6 text-xs text-[var(--ink-muted)]">
+      <p className="mt-6 text-xs tinta-suave">
         El alta rápida solo pide el alias. Origen y contacto se completan después.
       </p>
     </div>

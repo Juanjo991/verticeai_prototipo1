@@ -1,15 +1,17 @@
 @import "tailwindcss";
 
 /* avoid-ai-design-ignore-file: SD1 */
-/* Vértice — Design System Contract v1.0
-   Paleta Counter/Workbench: papel craft, tinta boli, verde hoja seca, tabaco, óxido, sello.
-   Tipografía: Bricolage Grotesque Variable (display/body) + IBM Plex Mono (números).
-   Dirección: brutalista honesto, táctil, crudo. La UI es una herramienta del mostrador. */
+/* Vértice — Design System Contract v1.2
+   Personaje: "libreta de mostrador". Papel y tinta; la cifra es el material.
+   Solo deuda, pérdida y atraso van en rojo. En el tema mono no hay color:
+   el estado se marca con signo, doble subrayado, trama o texto.
+   Tipografía: Schibsted Grotesk Variable (UI/titulares) + IBM Plex Mono (cifras).
+   Escala: 12 / 14 / 16 / 18 / 22 / 32 / 44. */
 
 :root {
   /* Fonts */
-  --font-display: "Bricolage Grotesque Variable", "Avenir Next", sans-serif;
-  --font-body: "Bricolage Grotesque Variable", "Avenir Next", sans-serif;
+  --font-display: "Schibsted Grotesk Variable", "Avenir Next", sans-serif;
+  --font-body: "Schibsted Grotesk Variable", "Avenir Next", sans-serif;
   --font-mono: "IBM Plex Mono", "SFMono-Regular", monospace;
 
   /* ── LIGHT: mostrador de día, luz cálida ── */
@@ -30,22 +32,22 @@
   --signal-hover: #2b2620;
   --signal-pressed: #000000;
 
-  /* Acción secundaria — FIAR, comprar stock, entrada */
-  --action-secondary: #7a4f2e;
-  --action-secondary-hover: #664126;
+  /* Acción secundaria — comprar stock, entrada. Sin color: es tinta. */
+  --action-secondary: var(--ink);
+  --action-secondary-hover: var(--signal-hover);
 
-  /* Advertencia / Ajuste — AJUSTE DE STOCK, atención sin ser destructivo */
-  --warning: #c96a1a;
-  --warning-hover: #a85714;
-  --warning-pressed: #854310;
+  /* Advertencia / Ajuste — antes naranja; ahora tinta. El rojo se reserva. */
+  --warning: var(--ink);
+  --warning-hover: var(--signal-hover);
+  --warning-pressed: var(--signal-pressed);
 
-  /* Destructivo / advertencia — GASTO, anular, saldo negativo, atrasado */
+  /* Único rojo permitido: deuda, pérdida, atraso, anulación. */
   --destructive: #9c382a;
   --destructive-hover: #822e23;
 
-  /* Acento neutro — AHORRO, mover plata, info neutra */
-  --accent-neutral: #2c5a68;
-  --accent-neutral-hover: #234852;
+  /* Acento neutro — también tinta; la jerarquía la hace la regla, no el color. */
+  --accent-neutral: var(--ink);
+  --accent-neutral-hover: var(--signal-hover);
 
   /* Superficies */
   --surface: #f7f5ec;
@@ -54,7 +56,7 @@
   --border-strong: #c4bca6;
 
   /* Focus */
-  --focus: #7a4f2e;
+  --focus: var(--ink);
 
   /* Alias del Contrato v1.1: un solo nombre para lo mismo. */
   --primary: var(--signal);
@@ -70,16 +72,16 @@
   --warn: var(--warning);
   --accent: var(--focus);
 
-  /* Data viz */
-  --positive: var(--signal);
+  /* Data viz: tinta y una sola trama. El rojo solo para pérdida. */
+  --positive: var(--ink);
   --negative: #9c382a;
-  --neutral-viz: #2c5a68;
-  --pending: #7a4f2e;
+  --neutral-viz: var(--ink);
+  --pending: var(--ink);
 
-  /* Pestañas billetera (colores de acento) */
-  --tab-negocio: #1a1612;
-  --tab-bolsillo: #7a4f2e;
-  --tab-ahorro: #2c5a68;
+  /* Carteras: el tipo de marca diferencia, no el color. */
+  --tab-negocio: var(--ink);
+  --tab-bolsillo: var(--ink);
+  --tab-ahorro: var(--ink);
 
   /* ── TOKENS LEGACY (mapeo a oficiales) — para compatibilidad TSX ── */
 
@@ -94,28 +96,37 @@
   --space-7: 48px;
   --space-8: 64px;
 
-  /* Radius */
+  /* Radius: 2 px en todo lo impreso; 12 px solo en hojas inferiores. */
   --radius-none: 0;
   --radius-sharp: 2px;
-  --radius-card: 10px;
+  --radius-card: 2px;
+  --radius-sheet: 12px;
   --radius-pill: 999px;
   --radius-full: 50%;
 
-  /* Shadows */
+  /* Shadows: ninguna en tarjetas. Una sola elevación para lo flotante. */
   --shadow-flat: none;
   --shadow-paper: 0 1px 0 var(--border);
-  --shadow-lifted: 0 4px 12px rgba(26, 22, 18, 0.08);
+  --shadow-lifted: 0 10px 30px rgba(26, 22, 18, 0.16);
   --shadow-pressed: inset 0 2px 4px rgba(26, 22, 18, 0.12);
   --shadow-focus: 0 0 0 3px var(--focus);
 
-  /* Motion */
-  --ease-standard: cubic-bezier(0.3, 0.7, 0.2, 1);
-  --ease-snappy: cubic-bezier(0.15, 0.85, 0.3, 1);
-  --ease-gentle: cubic-bezier(0.4, 0, 0.2, 1);
-  --dur-instant: 60ms;
-  --dur-fast: 120ms;
-  --dur-normal: 200ms;
-  --dur-slow: 320ms;
+  /* Motion: 90 / 140 / 200 / 280 / 520 ms. Solo transform y opacity. */
+  --ease-salida: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-entrada: cubic-bezier(0.4, 0, 1, 1);
+  --ease-sello: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard: var(--ease-salida);
+  --ease-snappy: var(--ease-sello);
+  --ease-gentle: var(--ease-salida);
+  --dur-90: 90ms;
+  --dur-140: 140ms;
+  --dur-200: 200ms;
+  --dur-280: 280ms;
+  --dur-520: 520ms;
+  --dur-instant: var(--dur-90);
+  --dur-fast: var(--dur-140);
+  --dur-normal: var(--dur-200);
+  --dur-slow: var(--dur-280);
 
   color-scheme: light;
 }
@@ -134,26 +145,26 @@ html[data-tema="oscuro"] {
   --signal-hover: #ffffff;
   --signal-pressed: #e8e2d6;
 
-  --action-secondary: #c9946b;
-  --action-secondary-hover: #dab485;
+  --action-secondary: var(--ink);
+  --action-secondary-hover: #ffffff;
 
-  /* Advertencia / Ajuste — AJUSTE DE STOCK, atención sin ser destructivo */
-  --warning: #e09040;
-  --warning-hover: #eab56b;
-  --warning-pressed: #c4782e;
+  /* Advertencia / Ajuste — tinta; el rojo queda para deuda y pérdida. */
+  --warning: var(--ink);
+  --warning-hover: #ffffff;
+  --warning-pressed: #e8e2d6;
 
   --destructive: #e87d68;
   --destructive-hover: #f09a88;
 
-  --accent-neutral: #7fd0e8;
-  --accent-neutral-hover: #a0e0f0;
+  --accent-neutral: var(--ink);
+  --accent-neutral-hover: #ffffff;
 
   --surface: #231d18;
   --surface-raised: #2d251e;
   --border: #3a3228;
   --border-strong: #4a4034;
 
-  --focus: #c9946b;
+  --focus: var(--ink);
 
   /* Alias del Contrato v1.1 */
   --primary: var(--signal);
@@ -169,18 +180,18 @@ html[data-tema="oscuro"] {
   --warn: var(--warning);
   --accent: var(--focus);
 
-  --positive: var(--signal);
+  --positive: var(--ink);
   --negative: #e87d68;
-  --neutral-viz: #7fd0e8;
-  --pending: #c9946b;
+  --neutral-viz: var(--ink);
+  --pending: var(--ink);
 
-  --tab-negocio: #f5f0e6;
-  --tab-bolsillo: #c9946b;
-  --tab-ahorro: #7fd0e8;
+  --tab-negocio: var(--ink);
+  --tab-bolsillo: var(--ink);
+  --tab-ahorro: var(--ink);
 
   /* ── TOKENS LEGACY (mapeo a oficiales) — para compatibilidad TSX ── */
 
-  --shadow-lifted: 0 4px 16px rgba(0, 0, 0, 0.3);
+  --shadow-lifted: 0 10px 30px rgba(0, 0, 0, 0.5);
   --shadow-pressed: inset 0 2px 6px rgba(0, 0, 0, 0.2);
 
   color-scheme: dark;
@@ -336,8 +347,7 @@ textarea:focus-visible,
     margin: 24px auto;
     min-height: calc(100dvh - 48px);
     border: 1px solid var(--border);
-    border-radius: 10px;
-    box-shadow: 0 18px 60px rgba(26, 22, 18, 0.08);
+    border-radius: var(--radius-card);
   }
 }
 
@@ -355,110 +365,132 @@ textarea:focus-visible,
   letter-spacing: -0.01em;
 }
 
-/* Display / Hero — solo para número principal en éxito / Home total */
-.text-hero {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-stretch: 110%;
-  line-height: 0.95;
-  letter-spacing: -0.03em;
-  font-size: clamp(4rem, 12vw, 7rem);
-}
-
-/* H1 — headers de pantalla */
+/* Escala fija: 12 / 14 / 16 / 18 / 22 / 32 / 44. Nada de clamp a 7rem. */
 .text-h1 {
   font-family: var(--font-display);
   font-weight: 750;
-  font-stretch: 105%;
-  line-height: 1.0;
+  line-height: 1;
   letter-spacing: -0.025em;
-  font-size: clamp(2.25rem, 6vw, 3.5rem);
+  font-size: 2rem; /* 32 */
 }
 
-/* H2 — secciones */
 .text-h2 {
   font-family: var(--font-display);
-  font-weight: 700;
-  font-stretch: 100%;
+  font-weight: 720;
   line-height: 1.1;
-  letter-spacing: -0.015em;
-  font-size: clamp(1.5rem, 4vw, 2rem);
+  letter-spacing: -0.02em;
+  font-size: 1.375rem; /* 22 */
 }
 
-/* H3 — tarjetas */
 .text-h3 {
   font-family: var(--font-display);
-  font-weight: 650;
-  line-height: 1.25;
+  font-weight: 680;
+  line-height: 1.2;
   letter-spacing: -0.01em;
-  font-size: 1.125rem;
+  font-size: 1.125rem; /* 18 */
 }
 
-/* Lead — texto de apoyo principal */
 .text-lead {
-  font-size: 1.125rem;
-  line-height: 1.5;
-  letter-spacing: 0;
-}
-
-/* Body — texto estándar */
-.text-body {
-  font-size: 1rem;
-  line-height: 1.5;
-  letter-spacing: 0;
-}
-
-/* Small — texto secundario */
-.text-small {
-  font-size: 0.875rem;
+  font-size: 1.125rem; /* 18 */
   line-height: 1.45;
   letter-spacing: 0;
 }
 
-/* Micro — labels, chips, captions */
-.text-micro {
-  font-size: 0.75rem;
-  font-weight: 450;
-  line-height: 1.4;
-  letter-spacing: 0.01em;
+.text-body {
+  font-size: 1rem; /* 16 */
+  line-height: 1.5;
+  letter-spacing: 0;
 }
 
-/* Mono sizes — para gramos, montos, códigos */
+.text-small {
+  font-size: 0.875rem; /* 14 */
+  line-height: 1.45;
+  letter-spacing: 0;
+}
+
+.text-micro {
+  font-size: 0.75rem; /* 12 */
+  font-weight: 450;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+/* Mono sizes — gramos, montos, códigos. La cifra manda. */
 .text-mono-lg {
   font-family: var(--font-mono);
-  font-size: 1.5rem;
+  font-size: 1.375rem; /* 22 */
   font-weight: 500;
   line-height: 1.1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
 }
 .text-mono {
   font-family: var(--font-mono);
-  font-size: 1.125rem;
+  font-size: 1.125rem; /* 18 */
   font-weight: 500;
   line-height: 1.2;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 .text-mono-sm {
   font-family: var(--font-mono);
-  font-size: 0.875rem;
+  font-size: 0.875rem; /* 14 */
   font-weight: 500;
   line-height: 1.3;
+  letter-spacing: -0.01em;
 }
 .text-mono-xs {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.75rem; /* 12 */
   font-weight: 500;
   line-height: 1.35;
+  letter-spacing: -0.01em;
 }
 
-/* Etiqueta — label sobre input/chip */
+/* Etiqueta — label sobre input/chip. Nunca all-caps. */
 .etiqueta {
   color: var(--ink-muted);
   font-size: 0.75rem;
   font-weight: 450;
-  letter-spacing: 0.01em;
-  text-transform: none; /* nunca all-caps */
+  letter-spacing: 0;
+  text-transform: none;
 }
+
+/* Colores semánticos: evitan repetir text-[var(--...)] en cada pantalla. */
+.tinta { color: var(--ink); }
+.tinta-suave { color: var(--ink-muted); }
+.tinta-tenue { color: var(--ink-faint); }
+.deuda { color: var(--debt); }
+
+/* En mono no hay color: deuda y negativo se marcan con doble subrayado. */
+html[data-tema="mono"] .deuda,
+html[data-tema="mono"] .negativo {
+  text-decoration: underline double;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.negativo { color: var(--negative); }
+
+/* Regla doble: 2 px de tinta + 1 px de papel. Reemplaza al eyebrow. */
+.regla-doble {
+  border: 0;
+  height: 3px;
+  margin: 0;
+  background: linear-gradient(
+    to bottom,
+    var(--ink) 0 2px,
+    var(--ground) 2px 3px
+  );
+}
+
+.seccion { padding-top: 4px; }
+.seccion-titulo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+
 
 /* ============================================================
    ESPACIADO — Escala rítmica (no uniforme)
@@ -484,10 +516,11 @@ textarea:focus-visible,
    MOTION — Un lenguaje coreografiado
    ============================================================ */
 
-@keyframes screen-enter {
+/* Un solo momento de entrada por pantalla: opacidad + 6 px. */
+@keyframes entra-pantalla {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -495,9 +528,15 @@ textarea:focus-visible,
   }
 }
 
-@keyframes press-down {
-  from { transform: scale(1); }
-  to { transform: scale(0.98); }
+@keyframes entra-hoja {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes toast-slide-in {
@@ -516,80 +555,16 @@ textarea:focus-visible,
   to { opacity: 0; transform: translateX(120%); }
 }
 
-@keyframes skeleton-shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
 }
 
-@keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes fade-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-@keyframes slide-up {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
+/* Aviso de actualización: única elevación flotante de la barra superior. */
 @keyframes slide-down {
-  from { opacity: 0; transform: translateY(-12px); }
+  from { opacity: 0; transform: translateY(-8px); }
   to { opacity: 1; transform: translateY(0); }
 }
-
-@keyframes scale-in {
-  from { opacity: 0; transform: scale(0.95); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-/* Clases de animación */
-.animate-screen-enter {
-  animation: screen-enter var(--dur-normal) var(--ease-standard) both;
-}
-
-.animate-press {
-  animation: press-down var(--dur-instant) var(--ease-snappy) forwards;
-}
-
-.animate-toast-in {
-  animation: toast-slide-in var(--dur-normal) var(--ease-standard) both;
-}
-
-.animate-toast-out {
-  animation: toast-slide-out var(--dur-fast) var(--ease-gentle) forwards;
-}
-
-.animate-skeleton {
-  animation: skeleton-shimmer 1.2s linear infinite;
-}
-
-.animate-fade-in {
-  animation: fade-in var(--dur-fast) var(--ease-standard) both;
-}
-
-.animate-slide-up {
-  animation: slide-up var(--dur-normal) var(--ease-standard) both;
-}
-
-.animate-slide-down {
-  animation: slide-down var(--dur-normal) var(--ease-standard) both;
-}
-
-.animate-scale-in {
-  animation: scale-in var(--dur-fast) var(--ease-snappy) both;
-}
-
-/* Stagger para listas que aparecen juntas */
-.stagger-1 { animation-delay: 40ms; }
-.stagger-2 { animation-delay: 80ms; }
-.stagger-3 { animation-delay: 120ms; }
-.stagger-4 { animation-delay: 160ms; }
-.stagger-5 { animation-delay: 200ms; }
-.stagger-6 { animation-delay: 240ms; }
 
 /* ============================================================
    COMPONENTES BASE — Clases utilitarias semánticas
@@ -605,16 +580,15 @@ textarea:focus-visible,
   border-radius: var(--radius-sharp);
   font-weight: 650;
   cursor: pointer;
-  transition: transform var(--dur-instant) var(--ease-snappy),
-              background var(--dur-fast) var(--ease-standard),
-              border-color var(--dur-fast) var(--ease-standard),
-              box-shadow var(--dur-fast) var(--ease-standard);
+  transition: transform var(--dur-90) var(--ease-sello),
+              background var(--dur-140) var(--ease-salida),
+              border-color var(--dur-140) var(--ease-salida),
+              color var(--dur-140) var(--ease-salida);
   touch-action: manipulation;
 }
 
 .btn:active {
-  transform: scale(0.98);
-  box-shadow: var(--shadow-pressed);
+  transform: scale(0.985);
 }
 
 .btn:disabled {
@@ -634,47 +608,32 @@ textarea:focus-visible,
   border-color: var(--signal);
   color: var(--ground);
 }
-.btn-primary:hover:not(:disabled) { background: var(--signal-hover); border-color: var(--signal-hover); }
 .btn-primary:active:not(:disabled) { background: var(--signal-pressed); border-color: var(--signal-pressed); }
 
 .btn-secondary {
-  background: var(--action-secondary);
-  border-color: var(--action-secondary);
-  color: var(--ground);
+  /* Fiado y acciones secundarias: contorno doble, el mismo lenguaje que
+     la deuda. No compite con el bloque de tinta de Vender. */
+  background: transparent;
+  border: 3px double var(--ink);
+  color: var(--ink);
 }
-.btn-secondary:hover:not(:disabled) { background: var(--action-secondary-hover); border-color: var(--action-secondary-hover); }
-.btn-secondary:active:not(:disabled) { background: var(--action-secondary); }
+.btn-secondary:active:not(:disabled) {
+  background: var(--ground-pressed);
+  border-color: var(--ink);
+}
 
 .btn-destructive {
-  background: var(--destructive);
+  background: transparent;
   border-color: var(--destructive);
-  color: var(--ground);
+  color: var(--destructive);
 }
-.btn-destructive:hover:not(:disabled) { background: var(--destructive-hover); border-color: var(--destructive-hover); }
-.btn-destructive:active:not(:disabled) { background: var(--destructive); }
-
-.btn-neutral {
-  background: var(--accent-neutral);
-  border-color: var(--accent-neutral);
-  color: var(--ground);
-}
-.btn-neutral:hover:not(:disabled) { background: var(--accent-neutral-hover); border-color: var(--accent-neutral-hover); }
-.btn-neutral:active:not(:disabled) { background: var(--accent-neutral); border-color: var(--accent-neutral); }
-
-.btn-warning {
-  background: var(--warning);
-  border-color: var(--warning);
-  color: var(--ground);
-}
-.btn-warning:hover:not(:disabled) { background: var(--warning-hover); border-color: var(--warning-hover); }
-.btn-warning:active:not(:disabled) { background: var(--warning-pressed); border-color: var(--warning-pressed); }
+.btn-destructive:active:not(:disabled) { background: var(--destructive); color: var(--ground); }
 
 .btn-outline {
   background: transparent;
-  border-color: var(--border-strong);
+  border-color: var(--control);
   color: var(--ink);
 }
-.btn-outline:hover:not(:disabled) { background: var(--ground-hover); border-color: var(--ink); }
 .btn-outline:active:not(:disabled) { background: var(--ground-pressed); border-color: var(--ink); }
 
 .btn-ghost {
@@ -682,23 +641,22 @@ textarea:focus-visible,
   border-color: var(--border);
   color: var(--ink);
 }
-.btn-ghost:hover:not(:disabled) { background: var(--ground-hover); }
 .btn-ghost:active:not(:disabled) { background: var(--ground-pressed); }
 
-.btn-quiet {
-  background: transparent;
-  border-color: transparent;
-  color: var(--ink-muted);
-  font-weight: 500;
-}
-.btn-quiet:hover:not(:disabled) { color: var(--ink); background: var(--ground-hover); }
-.btn-quiet:active:not(:disabled) { background: var(--ground-pressed); }
-
-/* Tamaños */
+/* Tamaños: ningún target táctil bajo 44 px. */
 .btn-lg { height: 52px; padding: 0 20px; font-size: 1rem; }
 .btn-md { height: 44px; padding: 0 16px; font-size: 0.875rem; }
-.btn-sm { height: 36px; padding: 0 12px; font-size: 0.75rem; }
+.btn-sm { height: 44px; padding: 0 12px; font-size: 0.75rem; }
 .btn-icon { width: 44px; height: 44px; padding: 0; }
+
+/* Los hovers solo existen donde hay puntero fino. */
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled) { background: var(--signal-hover); border-color: var(--signal-hover); }
+  .btn-secondary:hover:not(:disabled) { background: var(--action-secondary-hover); border-color: var(--action-secondary-hover); }
+  .btn-destructive:hover:not(:disabled) { background: var(--destructive); color: var(--ground); }
+  .btn-outline:hover:not(:disabled) { background: var(--ground-hover); border-color: var(--ink); }
+  .btn-ghost:hover:not(:disabled) { background: var(--ground-hover); }
+}
 
 /* Loading state */
 .btn-loading {
@@ -722,23 +680,25 @@ textarea:focus-visible,
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-  role: radiogroup;
 }
 
 .chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 14px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control);
   border-radius: var(--radius-sharp);
   background: transparent;
   color: var(--ink);
   font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all var(--dur-instant) var(--ease-snappy);
+  transition: background var(--dur-140) var(--ease-salida),
+              border-color var(--dur-140) var(--ease-salida),
+              color var(--dur-140) var(--ease-salida),
+              transform var(--dur-90) var(--ease-sello);
   touch-action: manipulation;
 }
 
@@ -755,24 +715,8 @@ textarea:focus-visible,
   color: var(--ground);
 }
 
-.chip-secondary[aria-pressed="true"],
-.chip-secondary[data-selected="true"],
-.chip-secondary.chip-activo {
-  background: var(--action-secondary);
-  border-color: var(--action-secondary);
-  color: var(--ground);
-}
-
-.chip-destructive[aria-pressed="true"],
-.chip-destructive[data-selected="true"],
-.chip-destructive.chip-activo {
-  background: var(--destructive);
-  border-color: var(--destructive);
-  color: var(--ground);
-}
-
 .chip:active:not([aria-pressed="true"]):not(.chip-activo) {
-  transform: scale(0.97);
+  transform: scale(0.985);
   background: var(--ground-hover);
 }
 
@@ -781,9 +725,8 @@ textarea:focus-visible,
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--surface);
-  transition: box-shadow var(--dur-fast) var(--ease-standard),
-              transform var(--dur-instant) var(--ease-snappy),
-              border-color var(--dur-fast) var(--ease-standard);
+  transition: border-color var(--dur-140) var(--ease-salida),
+              background var(--dur-140) var(--ease-salida);
 }
 
 .card-flat {
@@ -791,19 +734,10 @@ textarea:focus-visible,
   border-color: var(--border);
 }
 
-.card-lifted {
-  box-shadow: var(--shadow-lifted);
-  border-color: var(--border-strong);
+.card-interactive:active { border-color: var(--border-strong); background: var(--ground-hover); }
+@media (hover: hover) {
+  .card-interactive:hover { border-color: var(--border-strong); background: var(--ground-hover); }
 }
-
-.card-pressed {
-  box-shadow: var(--shadow-pressed);
-  border-color: var(--border-strong);
-  background: var(--ground-hover);
-}
-
-.card-interactive:hover { box-shadow: var(--shadow-lifted); border-color: var(--border-strong); }
-.card-interactive:active { box-shadow: var(--shadow-pressed); border-color: var(--border-strong); background: var(--ground-hover); }
 
 /* ----- INPUT ----- */
 .input {
@@ -821,8 +755,6 @@ textarea:focus-visible,
 
 .input::placeholder { color: var(--ink-faint); opacity: 1; }
 
-.input:hover:not(:disabled) { border-color: var(--ink); }
-
 .input:focus {
   outline: none;
   border-color: var(--focus);
@@ -838,128 +770,67 @@ textarea:focus-visible,
   border-color: var(--destructive);
 }
 .input-error:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--destructive) 30%, transparent); }
-.input-error:hover:not(:disabled) { border-color: var(--destructive-hover); }
+
+@media (hover: hover) {
+  .input:hover:not(:disabled) { border-color: var(--ink); }
+  .input-error:hover:not(:disabled) { border-color: var(--destructive-hover); }
+}
 
 .input-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
 /* Input con icono leading */
 .input-with-icon { padding-left: 42px; }
 
-/* ----- NAV TAB (Billeteras en Home) ----- */
-.nav-tab {
-  display: block;
-  min-width: 0;
-  padding: 14px 12px;
-  border: 1px solid var(--border);
-  border-top: 3px solid var(--tab-acento, var(--ink));
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  color: var(--ink);
-  text-decoration: none;
-  transition: transform var(--dur-instant) var(--ease-snappy), box-shadow var(--dur-fast) var(--ease-standard);
-}
-
-.nav-tab:active {
-  transform: translateY(1px);
-  box-shadow: var(--shadow-pressed);
-}
-
-.nav-tab:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.nav-tab .etiqueta { color: var(--tab-acento, var(--ink)); }
-.nav-tab .num { color: var(--ink); }
-
-.nav-tab-empresa { --tab-acento: var(--tab-negocio); }
-.nav-tab-bolsillo { --tab-acento: var(--tab-bolsillo); }
-.nav-tab-ahorro { --tab-acento: var(--tab-ahorro); }
-
-/* ----- FAB VENDER ----- */
-.fab-vender {
+/* ----- HOJA INFERIOR — <dialog> nativo: Escape y foco atrapado ----- */
+.hoja {
   position: fixed;
-  bottom: calc(88px + env(safe-area-inset-bottom) + 16px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 30;
-  width: calc(100% - 36px);
-  max-width: 480px;
-  height: 56px;
-  border-radius: var(--radius-sharp);
-  background: var(--signal);
-  color: var(--ground);
-  border: none;
-  font-weight: 700;
-  font-size: 1.125rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  box-shadow: var(--shadow-lifted);
-  transition: transform var(--dur-instant) var(--ease-snappy), box-shadow var(--dur-fast) var(--ease-standard);
-}
-
-@media (min-width: 760px) {
-  .fab-vender {
-    width: auto;
-    min-width: 180px;
-    padding: 0 28px;
-    border-radius: var(--radius-pill);
-    bottom: calc(72px + env(safe-area-inset-bottom) + 24px);
-  }
-}
-
-.fab-vender:active { transform: translateX(-50%) scale(0.97); box-shadow: var(--shadow-pressed); }
-.fab-vender:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
-
-/* ----- BOTTOM SHEET / MODAL ----- */
-.bottom-sheet {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 50;
-  border-radius: 16px 16px 0 0;
+  inset: auto 0 0 0;
+  width: 100%;
+  max-width: 520px;
+  max-height: 86dvh;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-top: 2px solid var(--ink);
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   background: var(--surface-raised);
-  border-top: 1px solid var(--border-strong);
-  box-shadow: 0 -4px 24px rgba(26, 22, 18, 0.15);
-  max-height: 85vh;
+  color: var(--ink);
+  box-shadow: var(--shadow-lifted);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  animation: slide-up var(--dur-normal) var(--ease-standard) both;
 }
 
-.bottom-sheet-handle {
+.hoja:not([open]) { display: none; }
+.hoja[open] { animation: entra-hoja var(--dur-200) var(--ease-sello) both; }
+
+.hoja::backdrop {
+  background: rgba(26, 22, 18, 0.45);
+}
+
+.hoja-mango {
   width: 36px;
-  height: 4px;
-  margin: 12px auto 8px;
-  background: var(--border);
+  height: 3px;
+  margin: 10px auto 6px;
+  background: var(--ink);
+  opacity: 0.35;
   border-radius: 2px;
 }
 
-.bottom-sheet-content {
-  flex: 1;
-  overflow-y: auto;
-  padding: 0 18px 24px;
-}
-
-.bottom-sheet-header {
+.hoja-cabecera {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 18px 0;
+  gap: 12px;
+  padding: 8px 18px 10px;
   border-bottom: 1px solid var(--border);
-  margin-bottom: 16px;
 }
 
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  background: rgba(26, 22, 18, 0.4);
-  backdrop-filter: blur(2px);
-  animation: fade-in var(--dur-fast) var(--ease-standard) both;
+.hoja-cuerpo {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 18px calc(20px + env(safe-area-inset-bottom));
 }
 
 /* ----- TOAST ----- */
@@ -982,12 +853,12 @@ textarea:focus-visible,
   align-items: flex-start;
   gap: var(--space-3);
   padding: 12px 14px;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-sharp);
   background: var(--surface-raised);
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-lifted);
   pointer-events: auto;
-  animation: toast-slide-in var(--dur-normal) var(--ease-standard) both;
+  animation: toast-slide-in var(--dur-200) var(--ease-sello) both;
 }
 
 .toast.exiting { animation: toast-slide-out var(--dur-fast) var(--ease-gentle) forwards; }
@@ -1037,53 +908,51 @@ textarea:focus-visible,
 
 .empty-state-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; justify-content: center; }
 
-/* ----- DATA VIZ ----- */
-.donut {
-  display: grid;
-  width: 112px;
-  aspect-ratio: 1;
-  place-items: center;
-  border-radius: 50%;
+/* ----- DATA VIZ: barras por transform, nunca por width/height ----- */
+.reparto-barra {
+  display: block;
+  width: 100%;
+  height: 10px;
+  transform-origin: left center;
+  overflow: visible;
 }
 
-.donut-center {
-  display: grid;
-  width: 64px;
-  aspect-ratio: 1;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--ground);
-}
-
-.donut-svg { transform: rotate(-90deg); }
-.donut-bg { fill: none; stroke: var(--border); stroke-width: 6; }
-.donut-ring { fill: none; stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 0.6s var(--ease-standard); }
-
-.bar-chart { display: flex; align-items: flex-end; gap: var(--space-2); height: 120px; }
-.bar-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.bar { width: 100%; border-radius: var(--radius-sharp) var(--radius-sharp) 0 0; background: var(--signal); transition: height 0.4s var(--ease-standard); }
-.bar-secondary { background: var(--action-secondary); }
-.bar-destructive { background: var(--destructive); }
-.bar-neutral { background: var(--accent-neutral); }
-.bar-label { font-size: 0.75rem; color: var(--ink-muted); text-align: center; }
-.bar-value { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 500; color: var(--ink); }
+.reparto-barra rect { shape-rendering: crispEdges; }
 
 .progress-bar {
   position: relative;
-  height: 6px;
+  height: 8px;
   background: var(--border);
-  border-radius: 999px;
+  border-radius: 2px;
   overflow: hidden;
 }
 .progress-fill {
   display: block;
+  width: 100%;
   height: 100%;
-  border-radius: 999px;
-  transition: width 0.4s var(--ease-standard);
+  border-radius: 2px;
+  transform-origin: left center;
+  transform: scaleX(var(--avance, 0));
+  transition: transform var(--dur-520) var(--ease-sello);
 }
 .progress-fill-primary { background: var(--positive); }
 .progress-fill-warning { background: var(--pending); }
 .progress-fill-danger { background: var(--negative); }
+html[data-tema="mono"] .progress-fill-primary,
+html[data-tema="mono"] .progress-fill-warning {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--ink) 0 2px,
+    transparent 2px 4px
+  );
+}
+html[data-tema="mono"] .progress-fill-danger {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--ink) 0 1px,
+    transparent 1px 3px
+  );
+}
 .progress-mark {
   position: absolute;
   top: -2px;
@@ -1163,7 +1032,7 @@ textarea:focus-visible,
   .nav-inferior {
     border: 1px solid var(--border);
     border-bottom: 0;
-    border-radius: 10px 10px 0 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
   }
 }
 
@@ -1178,7 +1047,7 @@ textarea:focus-visible,
   text-decoration: none;
   font-size: 0.75rem;
   font-weight: 650;
-  transition: color var(--dur-fast);
+  transition: color var(--dur-140) var(--ease-salida);
 }
 
 .nav-boton[aria-current="page"],
@@ -1192,9 +1061,9 @@ textarea:focus-visible,
   border-radius: 4px;
 }
 
-/* ----- APARICIÓN (screen enter) ----- */
+/* ----- APARICIÓN (un solo momento de entrada por pantalla) ----- */
 .aparece {
-  animation: screen-enter var(--dur-normal) var(--ease-standard) both;
+  animation: entra-pantalla var(--dur-200) var(--ease-sello) both;
 }
 
 /* ============================================================
@@ -1274,10 +1143,8 @@ textarea:focus-visible,
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-card);
   background: var(--surface);
-  transition: box-shadow var(--dur-fast), transform var(--dur-instant);
+  transition: background var(--dur-140) var(--ease-salida);
 }
-
-.metrica:hover { box-shadow: var(--shadow-lifted); transform: translateY(-1px); }
 
 .metrica-accionable {
   cursor: pointer;
@@ -1286,8 +1153,47 @@ textarea:focus-visible,
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
-.metrica-accionable:hover { box-shadow: var(--shadow-lifted); transform: translateY(-1px); border-color: var(--border-strong); }
-.metrica-accionable:active { box-shadow: var(--shadow-pressed); border-color: var(--border-strong); background: var(--ground-hover); }
+.metrica-accionable:active { background: var(--ground-hover); }
+@media (hover: hover) {
+  .metrica-accionable:hover { background: var(--ground-hover); border-color: var(--ink); }
+}
+
+/* ============================================================
+   CELDA OPERAR — cuatro acciones del negocio, sin tarjetas flotantes
+   ============================================================ */
+
+.celda-operar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 92px;
+  padding: 12px;
+  border: 1px solid var(--control);
+  border-radius: var(--radius-sharp);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+  transition: background var(--dur-140) var(--ease-salida),
+              border-color var(--dur-140) var(--ease-salida);
+}
+
+.celda-operar:active { background: var(--ground-hover); border-color: var(--ink); }
+@media (hover: hover) {
+  .celda-operar:hover { background: var(--ground-hover); border-color: var(--ink); }
+}
+
+.celda-operar-titulo {
+  font-weight: 680;
+  font-size: 0.875rem;
+}
+
+.celda-operar-detalle {
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
 
 /* ============================================================
    FLUJO (Billetera flujo del mes)
@@ -1317,11 +1223,14 @@ textarea:focus-visible,
   border-radius: var(--radius-card);
   background: var(--surface);
   text-decoration: none;
-  transition: box-shadow var(--dur-fast), transform var(--dur-instant), border-color var(--dur-fast);
+  transition: background var(--dur-140) var(--ease-salida),
+              border-color var(--dur-140) var(--ease-salida);
 }
 
-.dato-card:hover { box-shadow: var(--shadow-lifted); border-color: var(--border-strong); transform: translateY(-1px); }
-.dato-card:active { box-shadow: var(--shadow-pressed); background: var(--ground-hover); }
+.dato-card:active { background: var(--ground-hover); border-color: var(--ink); }
+@media (hover: hover) {
+  .dato-card:hover { background: var(--ground-hover); border-color: var(--ink); }
+}
 
 /* ============================================================
    OPACIÓN MOVER (radio en Mover plata)
@@ -1337,7 +1246,8 @@ textarea:focus-visible,
   background: var(--surface);
   color: var(--ink);
   cursor: pointer;
-  transition: all var(--dur-fast);
+  transition: background var(--dur-140) var(--ease-salida),
+              border-color var(--dur-140) var(--ease-salida);
 }
 
 .opcion-mover[aria-pressed="true"] {
@@ -1357,14 +1267,8 @@ textarea:focus-visible,
 
 .esqueleto {
   border-radius: var(--radius-sharp);
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--border) 35%, transparent),
-    color-mix(in srgb, var(--surface-raised) 85%, transparent),
-    color-mix(in srgb, var(--border) 35%, transparent)
-  );
-  background-size: 200% 100%;
-  animation: skeleton-shimmer 1.2s linear infinite;
+  background: var(--sunken);
+  animation: skeleton-pulse 1.2s var(--ease-salida) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1390,12 +1294,37 @@ textarea:focus-visible,
    ============================================================ */
 
 .cifra {
+  display: block;
+  max-width: 100%;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 2.75rem;
+  font-size: 2.75rem; /* 44, el máximo en móvil */
   line-height: 1;
   font-weight: 600;
   letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+/* El símbolo $ es pequeño y elevado: la cifra es el material, no la moneda. */
+.cifra-simbolo {
+  display: inline-block;
+  margin-right: 0.06em;
+  font-size: 0.46em;
+  font-weight: 500;
+  line-height: 1;
+  vertical-align: 0.45em;
+  letter-spacing: 0;
+}
+
+/* Montos largos bajan de tamaño antes que desbordar. */
+.cifra-media { font-size: 2rem; }      /* 32 */
+.cifra-larga { font-size: 1.375rem; }  /* 22 */
+
+.monto {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 
 .canto {
@@ -1419,6 +1348,16 @@ textarea:focus-visible,
 
 .fila-cartera:last-child { border-bottom: 0; }
 .fila-cartera:active { background: var(--ground-hover); }
+
+/* El tipo de regla también distingue la cartera, sin depender del color. */
+.fila-cartera[data-tipo="bolsillo"] {
+  border-bottom-style: double;
+  border-bottom-width: 3px;
+}
+.fila-cartera[data-tipo="ahorro"] {
+  border-bottom-style: dotted;
+}
+.fila-cartera[data-tipo="ahorro"]:last-child { border-bottom: 0; }
 
 .marca-cuenta {
   display: grid;
@@ -1452,7 +1391,7 @@ textarea:focus-visible,
 .cinta-hoy > div { min-width: 0; padding: 10px 0; }
 .cinta-hoy > div + div {
   border-left: 1px solid var(--border);
-  padding-left: 12px;
+  padding-left: 8px;
 }
 
 .fila-dato {

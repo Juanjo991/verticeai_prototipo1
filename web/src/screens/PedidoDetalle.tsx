@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { api, HttpError } from '../api'
 import { CampoTexto } from '../components/Campo'
 import { Icono } from '../components/Icono'
+import { Monto } from '../components/Monto'
 import {
   clp,
   fechaCorta,
@@ -90,7 +91,7 @@ export function PedidoDetalle() {
         <div className="mt-10">
           <p className="etiqueta">Quedó anulado</p>
           <h1 className="text-h2 mt-2">Pedido descartado.</h1>
-          <p className="mt-2 text-sm text-[var(--ink-muted)]">
+          <p className="mt-2 text-sm tinta-suave">
             No se borró: quedó anulado con el motivo.
           </p>
           <Link to="/pedidos" className="btn btn-md btn-outline mt-6 w-full">
@@ -114,8 +115,8 @@ export function PedidoDetalle() {
 
         <div className="mt-10">
           <p className="etiqueta">Venta {confirmada.numero_mes} del mes</p>
-          <h1 className="num font-bold mt-2 text-[3rem]">{clp(confirmada.monto_clp)}</h1>
-          <p className="mt-2 text-[var(--ink-muted)]">
+          <Monto valor={confirmada.monto_clp} cifra className="mt-2" />
+          <p className="mt-2 tinta-suave">
             {gramos(confirmada.gramos)} · {pedido.alias || 'Sin cliente'}
           </p>
         </div>
@@ -180,7 +181,7 @@ export function PedidoDetalle() {
               ? 'Este pedido quedó anulado.'
               : 'Este pedido ya es una venta.'}
           </h1>
-          <p className="mt-2 text-sm text-[var(--ink-muted)]">
+          <p className="mt-2 text-sm tinta-suave">
             {clp(pedido.monto_clp)} · {gramos(pedido.gramos)}
           </p>
           {pedido.motivo_anulacion && (
@@ -280,8 +281,8 @@ export function PedidoDetalle() {
 
       <div className="mt-8">
         <p className="etiqueta">{pedido.alias || 'Sin cliente'}</p>
-        <h1 className="num font-bold mt-2 text-[2.8rem]">{clp(pedido.monto_clp)}</h1>
-        <p className="mt-2 text-sm text-[var(--ink-muted)]">
+        <Monto valor={pedido.monto_clp} cifra className="mt-2" />
+        <p className="mt-2 text-sm tinta-suave">
           {gramos(pedido.gramos)} · entrega{' '}
           {pedido.fecha_entrega ? fechaCorta(pedido.fecha_entrega) : 'sin fecha'}{' '}
           · {textoEntrega(pedido.fecha_entrega)}
@@ -322,7 +323,7 @@ export function PedidoDetalle() {
       {puedeConfirmar && (
         <section className="mt-6 border-t border-[var(--border)] pt-4">
           <h2 className="text-h3">Confirmar venta</h2>
-          <p className="mt-2 text-sm text-[var(--ink-muted)]">
+          <p className="mt-2 text-sm tinta-suave">
             Al confirmar, el pedido mueve stock y pasa a ser una venta.
           </p>
 
@@ -377,7 +378,7 @@ export function PedidoDetalle() {
 
       <section className="mt-6 border-t border-[var(--border)] pt-4">
         <h2 className="text-h3">Descartar pedido</h2>
-        <p className="mt-2 text-sm text-[var(--ink-muted)]">
+        <p className="mt-2 text-sm tinta-suave">
           Si ya no se va a entregar, queda anulado con un motivo.
         </p>
         <CampoTexto

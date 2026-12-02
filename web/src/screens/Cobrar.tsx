@@ -4,6 +4,7 @@ import { api, HttpError } from '../api'
 import { CampoNumero, CampoTexto } from '../components/Campo'
 import { EstadoError } from '../components/EstadoError'
 import { Icono } from '../components/Icono'
+import { Monto } from '../components/Monto'
 import { useRefrescarAlVolver } from '../hooks/useRefrescarAlVolver'
 import { BotonVolver } from '../navegacion'
 import { clp, fechaCorta } from '../formato'
@@ -230,16 +231,18 @@ export function Cobrar() {
       </header>
 
       <h1 className="text-h2 mt-6">Lo que te deben.</h1>
-      <p className="num mt-2 text-[2.2rem] leading-none">{clp(totalDeuda)}</p>
-      <p className="mt-1 text-sm text-[var(--ink-muted)]">
+      <span className="deuda">
+        <Monto valor={totalDeuda} cifra className="mt-2" />
+      </span>
+      <p className="mt-1 text-sm tinta-suave">
         {grupos.length} {grupos.length === 1 ? 'cliente' : 'clientes'} ·{' '}
         {total} {total === 1 ? 'venta fiada' : 'ventas fiadas'}.
       </p>
-      <p className="mt-1 text-xs text-[var(--ink-muted)]">
+      <p className="mt-1 text-xs tinta-suave">
         Ventas fiadas que no se han cobrado.
       </p>
       {personaFiltro && deudas[0] && (
-        <p className="mt-2 text-xs font-semibold text-[var(--ink-muted)]">
+        <p className="mt-2 text-xs font-semibold tinta-suave">
           Solo las ventas de {deudas[0].alias || 'este cliente'}.
         </p>
       )}
@@ -250,7 +253,7 @@ export function Cobrar() {
             <p className="etiqueta">Último pago</p>
             <p className="num text-lg">{clp(ultimoPago.monto)}</p>
           </div>
-          <p className="mt-1 text-sm text-[var(--ink-muted)]">
+          <p className="mt-1 text-sm tinta-suave">
             Cobraste a {ultimoPago.alias}. Si fue un error, puedes anularlo.
           </p>
 
@@ -303,7 +306,7 @@ export function Cobrar() {
         <section className="card mt-6 p-4">
           <p className="etiqueta">Cobrar a</p>
           <p className="text-h2 mt-1">{seleccionada.alias || 'Anónimo'}</p>
-          <p className="mt-1 text-sm text-[var(--ink-muted)]">
+          <p className="mt-1 text-sm tinta-suave">
             Venta del {fechaCorta(seleccionada.fecha)} · Total{' '}
             {clp(seleccionada.monto_clp)} · Pagado {clp(seleccionada.pagado)}
           </p>
@@ -374,7 +377,7 @@ export function Cobrar() {
                       <span className="flex items-start justify-between gap-3">
                         <span>
                           <span className="block font-semibold">{g.alias}</span>
-                          <span className="text-xs text-[var(--ink-muted)]">
+                          <span className="text-xs tinta-suave">
                             {g.ventas.length}{' '}
                             {g.ventas.length === 1
                               ? 'venta fiada'
@@ -405,7 +408,7 @@ export function Cobrar() {
                             key={d.venta_id}
                             className="border-b border-[var(--border)] py-2 last:border-b-0"
                           >
-                            <p className="text-xs text-[var(--ink-muted)]">
+                            <p className="text-xs tinta-suave">
                               Venta del {fechaCorta(d.fecha)}
                             </p>
                             <div className="mt-1 flex items-center justify-between gap-2">
@@ -447,9 +450,9 @@ export function Cobrar() {
           {error}
         </p>
       )}
-      {ok && <p className="mt-4 text-sm text-[var(--signal)]">{ok}</p>}
+      {ok && <p className="mt-4 text-sm tinta">{ok}</p>}
 
-      <p className="mt-6 text-xs text-[var(--ink-muted)]">
+      <p className="mt-6 text-xs tinta-suave">
         Los pagos no se borran: si te equivocas, se anulan con motivo.
       </p>
     </div>

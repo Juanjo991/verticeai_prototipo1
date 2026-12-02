@@ -48,7 +48,7 @@ function Campo({
         placeholder={placeholder}
       />
       {onSin && (
-        <label className="mt-2 flex items-center gap-2 text-sm text-[var(--ink-muted)]">
+        <label className="mt-2 flex items-center gap-2 text-sm tinta-suave">
           <input
             type="checkbox"
             checked={sin}
@@ -58,7 +58,7 @@ function Campo({
           {textoSin}
         </label>
       )}
-      <p className="mt-1 text-xs text-[var(--ink-muted)]">{ayuda}</p>
+      <p className="mt-1 text-xs tinta-suave">{ayuda}</p>
     </div>
   )
 }
@@ -312,7 +312,7 @@ export function Apertura() {
       ) : (
         <>
           <h1 className="text-h2 mt-6">Primera carga</h1>
-          <p className="mt-3 text-sm text-[var(--ink-muted)]">
+          <p className="mt-3 text-sm tinta-suave">
             Esta es la primera carga de datos con la que vas a empezar a trabajar.
             Si no sabes un dato, marca "No lo sé todavía" y lo completas después.
             El resto de la app funciona; para vender necesitas el stock y su costo.
@@ -322,7 +322,7 @@ export function Apertura() {
             <>
               <section className="card mt-6 p-5">
                 <p className="etiqueta">Apertura cerrada</p>
-                <p className="mt-1 text-sm text-[var(--ink-muted)]">
+                <p className="mt-1 text-sm tinta-suave">
                   Fecha: {fechaCorta(datos.fecha)}
                 </p>
                 <dl className="mt-4 space-y-2 text-sm">
@@ -347,7 +347,7 @@ export function Apertura() {
 
               <section className="mt-6 border-t border-[var(--border)] pt-4">
                 <h2 className="text-h3">Reabrir apertura</h2>
-                <p className="mt-2 text-sm text-[var(--ink-muted)]">
+                <p className="mt-2 text-sm tinta-suave">
                   Solo si no hay movimientos. Para cambiarla, escribe la frase y
                   tu clave. Si ya hay ventas o gastos, el sistema no lo permite.
                 </p>
@@ -497,7 +497,7 @@ export function Apertura() {
                   Cerrar apertura
                 </button>
                 {!completa && (
-                  <p className="mt-2 text-xs text-[var(--ink-muted)]">
+                  <p className="mt-2 text-xs tinta-suave">
                     Para cerrar la apertura, completa los datos que faltan. Si no
                     sabes el stock o su costo, déjalos pendientes.
                   </p>
@@ -511,7 +511,7 @@ export function Apertura() {
               {error}
             </p>
           )}
-          {ok && <p className="mt-4 text-sm text-[var(--signal)]">{ok}</p>}
+          {ok && <p className="mt-4 text-sm tinta">{ok}</p>}
         </>
       )}
     </div>

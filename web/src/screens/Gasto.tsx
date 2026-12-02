@@ -7,6 +7,7 @@ import {
   SelectorFecha,
 } from '../components/Campo'
 import { ChipSelector } from '../components/ChipSelector'
+import { Monto } from '../components/Monto'
 import { BotonVolver, useVolver } from '../navegacion'
 import { clp } from '../formato'
 import { getHoyNegocio } from '../tiempo'
@@ -115,8 +116,8 @@ export function Gasto() {
 
         <div className="mt-10">
           <p className="etiqueta">{nombreCategoria}</p>
-          <h1 className="num font-bold mt-2 text-[3rem]">{clp(montoNumero)}</h1>
-          <p className="mt-2 text-[var(--ink-muted)]">
+          <Monto valor={montoNumero} cifra className="mt-2" />
+          <p className="mt-2 tinta-suave">
             Salió de la caja del negocio.
           </p>
         </div>
@@ -125,7 +126,7 @@ export function Gasto() {
 
         <div className="mt-6 grid grid-cols-2 gap-2">
           <button
-            className="btn btn-destructive btn-md"
+            className="btn btn-primary btn-md"
             onClick={otroGasto}
           >
             Otro gasto
@@ -150,7 +151,7 @@ export function Gasto() {
       </header>
 
       <h1 className="text-h2 mt-6">Gasto del negocio</h1>
-      <p className="mt-2 max-w-[34ch] text-sm text-[var(--ink-muted)]">
+      <p className="mt-2 max-w-[34ch] text-sm tinta-suave">
         Baja la ganancia. No es una compra de inventario.
       </p>
 
@@ -168,44 +169,44 @@ export function Gasto() {
       />
 
       {categoria === 'transporte' && (
-        <p className="mt-2 text-xs text-[var(--ink-muted)]">
+        <p className="mt-2 text-xs tinta-suave">
           Combustible, pasajes y mantención del vehículo. Aunque el viaje sea
           personal, el vehículo está al servicio del negocio.
         </p>
       )}
 
       {categoria === 'packaging' && (
-        <p className="mt-2 text-xs text-[var(--ink-muted)]">
+        <p className="mt-2 text-xs tinta-suave">
           Bolsas, etiquetas, papel kraft, precintos, cajas, etiquetadora.
         </p>
       )}
 
       {categoria === 'alimentacion' && (
-        <p className="mt-2 text-xs text-[var(--ink-muted)]">
+        <p className="mt-2 text-xs tinta-suave">
           Almuerzo de trabajo, café, agua, snacks en el mostrador.
         </p>
       )}
 
       {categoria === 'herramientas' && (
-        <p className="mt-2 text-xs text-[var(--ink-muted)]">
+        <p className="mt-2 text-xs tinta-suave">
           Balanza, cortadora, cinta métrica, útiles de mostrador.
         </p>
       )}
 
       {categoria === 'servicios' && (
-        <p className="mt-2 text-xs text-[var(--ink-muted)]">
+        <p className="mt-2 text-xs tinta-suave">
           Luz, agua, internet, teléfono, alquiler del local, seguros.
         </p>
       )}
 
       {categoria === 'marketing' && (
-        <p className="mt-2 text-xs text-[var(--ink-muted)]">
+        <p className="mt-2 text-xs tinta-suave">
           Flyers, redes sociales, carteles, degustaciones, promociones.
         </p>
       )}
 
       {categoria === 'mantenimiento' && (
-        <p className="mt-2 text-xs text-[var(--ink-muted)]">
+        <p className="mt-2 text-xs tinta-suave">
           Reparaciones del local, pintura, fontanería, electricidad.
         </p>
       )}
@@ -263,13 +264,13 @@ export function Gasto() {
 
       <div className="sticky bottom-0 mt-6 border-t border-[var(--border)] bg-[var(--surface-raised)] py-3">
         <button
-          className="btn btn-destructive btn-lg w-full"
+          className="btn btn-primary btn-lg w-full"
           onClick={() => void guardar()}
           disabled={guardando}
         >
           {guardando ? 'Guardando…' : `Guardar gasto · ${clp(montoNumero)}`}
         </button>
-        <p className="mt-1 text-center text-xs text-[var(--ink-muted)]">
+        <p className="mt-1 text-center text-xs tinta-suave">
           El gasto baja la ganancia; no es inventario.
         </p>
       </div>

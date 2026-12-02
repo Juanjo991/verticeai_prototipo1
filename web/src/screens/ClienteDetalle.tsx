@@ -96,7 +96,7 @@ export function ClienteDetalle() {
 
       <div className="mt-6">
         <h1 className="text-h2">{persona.alias}</h1>
-        <p className="mt-1 text-sm text-[var(--ink-muted)]">
+        <p className="mt-1 text-sm tinta-suave">
           {[persona.origen, persona.contacto].filter(Boolean).join(', ') ||
             'Sin origen ni contacto'}
         </p>
@@ -117,7 +117,7 @@ export function ClienteDetalle() {
           <p className="etiqueta">Deuda</p>
           <p
             className={`num mt-1 text-lg ${
-              deuda > 0 ? 'text-[var(--destructive)]' : ''
+              deuda > 0 ? 'deuda' : ''
             }`}
           >
             {clp(deuda)}
@@ -200,7 +200,7 @@ export function ClienteDetalle() {
                         {esPedido ? 'Pedido' : 'Venta'}:{' '}
                         {fechaCorta(item.fecha)}
                       </p>
-                      <p className="text-xs text-[var(--ink-muted)]">
+                      <p className="text-xs tinta-suave">
                         {estadoVenta(item)}
                         {esPedido && item.fecha_entrega
                           ? `, entrega ${textoEntrega(item.fecha_entrega)}`
@@ -210,7 +210,7 @@ export function ClienteDetalle() {
                     <div className="shrink-0 text-right">
                       <p className="num text-sm">{clp(item.monto_clp)}</p>
                       {item.saldo > 0 && !esPedido && (
-                        <p className="text-xs text-[var(--destructive)]">
+                        <p className="text-xs deuda">
                           debe {clp(item.saldo)}
                         </p>
                       )}

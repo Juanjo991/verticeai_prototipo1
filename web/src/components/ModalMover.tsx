@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Icono } from './Icono'
+import { Hoja } from './Hoja'
 import { HttpError } from '../api'
 import { clp, soloDigitos, formatearMiles, formatearMientrasEscribe } from '../formato'
 
@@ -141,38 +142,21 @@ export function ModalMover({
     }
   }
 
-  if (!abierto) return null
-
   return (
-    <>
-      <div
-        className="modal-overlay"
-        onClick={onCerrar}
-        aria-hidden="true"
-      />
-      <div className="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="mover-titulo">
-        <div className="bottom-sheet-handle" />
-        <header className="bottom-sheet-header">
-          <h2 id="mover-titulo" className="text-h3">
-            Mover plata
-          </h2>
-          <button
-            type="button"
-            onClick={onCerrar}
-            className="btn btn-icon btn-ghost"
-            aria-label="Cerrar"
-          >
-            <Icono nombre="cerrar" tamano={20} />
-          </button>
-        </header>
-        <div className="bottom-sheet-content space-y-rhythm">
+    <Hoja
+      abierto={abierto}
+      onCerrar={onCerrar}
+      titulo="Mover plata"
+      idTitulo="mover-titulo"
+    >
+      <div className="space-y-rhythm">
           <section>
             <p className="etiqueta mb-2">De</p>
             <div className="card-flat p-card flex items-center gap-3">
-              <Icono nombre="billetera" tamano={24} className="text-[var(--ink-muted)]" />
+              <Icono nombre="billetera" tamano={24} className="tinta-suave" />
               <div>
                 <p className="font-semibold">{cuentaOrigen === 'empresa' ? 'Negocio' : cuentaOrigen === 'bolsillo' ? 'Bolsillo' : 'Ahorro'}</p>
-                <p className="num text-sm text-[var(--ink-muted)]">{clp(saldoOrigen)}</p>
+                <p className="num text-sm tinta-suave">{clp(saldoOrigen)}</p>
               </div>
             </div>
           </section>
@@ -242,11 +226,11 @@ export function ModalMover({
               disabled={cargando}
             />
             {montoNum > saldoOrigen && (
-              <p className="mt-1 text-xs text-[var(--destructive)]">
+              <p className="mt-1 text-xs deuda">
                 No hay suficiente saldo en {cuentaOrigen === 'empresa' ? 'Negocio' : cuentaOrigen === 'bolsillo' ? 'Bolsillo' : 'Ahorro'} ({clp(saldoOrigen)})
               </p>
             )}
-            <p className="mt-1 text-xs text-[var(--ink-muted)]">
+            <p className="mt-1 text-xs tinta-suave">
               Disponible: {clp(saldoOrigen)}
             </p>
           </section>
@@ -288,8 +272,7 @@ export function ModalMover({
               {cargando ? 'Moviendo...' : `Mover ${clp(montoNum || 0)}`}
             </button>
           </div>
-        </div>
       </div>
-    </>
+    </Hoja>
   )
 }

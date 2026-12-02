@@ -28,7 +28,7 @@ export function GraficoNegocio({ serie }: { serie: SerieNegocio[] }) {
 
   return (
     <div>
-      <div className="flex items-center gap-4 text-xs text-[var(--ink-muted)]">
+      <div className="flex items-center gap-4 text-xs tinta-suave">
         <span className="flex items-center gap-1">
           <span className="inline-block h-2 w-2 rounded-sm bg-[var(--action-secondary)]" />
           Ventas
@@ -87,7 +87,7 @@ export function GraficoNegocio({ serie }: { serie: SerieNegocio[] }) {
         <p className="vacio mt-3 text-sm">Sin ventas en estos meses.</p>
       )}
       <div
-        className="mt-1 grid text-micro text-[var(--ink-muted)]"
+        className="mt-1 grid text-micro tinta-suave"
         style={{ gridTemplateColumns: `repeat(${serie.length}, 1fr)` }}
       >
         {serie.map((s, i) => (
@@ -95,13 +95,13 @@ export function GraficoNegocio({ serie }: { serie: SerieNegocio[] }) {
             <span
               className={
                 i === serie.length - 1
-                  ? 'block font-semibold text-[var(--ink)]'
+                  ? 'block font-semibold tinta'
                   : 'block'
               }
             >
               {etiqueta(s.periodo)}
             </span>
-            <span className="mt-0.5 block text-micro text-[var(--ink-muted)]">
+            <span className="mt-0.5 block text-micro tinta-suave">
               {s.monto > 0 ? clpCorto(s.monto) : ''}
             </span>
           </span>

@@ -52,7 +52,7 @@ export function PedidosEntregar() {
       </header>
 
       <h1 className="text-h2 mt-6">Pedidos para hoy</h1>
-      <p className="mt-2 max-w-[34ch] text-sm text-[var(--ink-muted)]">
+      <p className="mt-2 max-w-[34ch] text-sm tinta-suave">
         Confírmalos como venta cuando los entregues, o descártalos si ya no se
         van a entregar.
       </p>
@@ -87,10 +87,10 @@ export function PedidosEntregar() {
           {items.map((p) => {
             const entrega = textoEntrega(p.fecha_entrega)
             const color = p.atrasado
-              ? 'text-[var(--destructive)]'
+              ? 'deuda'
               : entrega === 'Para hoy'
-                ? 'text-[var(--action-secondary)]'
-                : 'text-[var(--ink-muted)]'
+                ? 'tinta'
+                : 'tinta-suave'
             return (
               <Link
                 key={p.id}
@@ -102,7 +102,7 @@ export function PedidosEntregar() {
                     <p className="truncate font-semibold">
                       {p.alias || 'Sin cliente'}
                     </p>
-                    <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                    <p className="mt-1 text-xs tinta-suave">
                       {gramos(p.gramos)} · entrega {fechaCorta(p.fecha_entrega)}
                     </p>
                   </div>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Icono } from './Icono'
+import { Hoja } from './Hoja'
 import { HttpError } from '../api'
 import { CampoNumero, CampoTexto, SelectorFecha } from './Campo'
 import { ChipSelector } from './ChipSelector'
@@ -87,31 +87,14 @@ export function ModalGastoPersonal({
     }
   }
 
-  if (!abierto) return null
-
   return (
-    <>
-      <div
-        className="modal-overlay"
-        onClick={onCerrar}
-        aria-hidden="true"
-      />
-      <div className="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="gasto-titulo">
-        <div className="bottom-sheet-handle" />
-        <header className="bottom-sheet-header">
-          <h2 id="gasto-titulo" className="text-h3">
-            Gasto personal
-          </h2>
-          <button
-            type="button"
-            onClick={onCerrar}
-            className="btn btn-icon btn-ghost"
-            aria-label="Cerrar"
-          >
-            <Icono nombre="cerrar" tamano={20} />
-          </button>
-        </header>
-        <div className="bottom-sheet-content space-y-rhythm">
+    <Hoja
+      abierto={abierto}
+      onCerrar={onCerrar}
+      titulo="Gasto personal"
+      idTitulo="gasto-titulo"
+    >
+      <div className="space-y-rhythm">
           <section>
             <p className="etiqueta mb-2">Categoría</p>
             <ChipSelector<CategoriaGasto>
@@ -119,8 +102,7 @@ export function ModalGastoPersonal({
               selected={categoria}
               onSelect={setCategoria}
               className="gap-2"
-              chipClassName="text-sm px-3 py-2 border-2 border-[var(--border)] bg-transparent"
-              activeClassName="chip-activo bg-[var(--destructive)] text-white border-[var(--destructive)]"
+              chipClassName="chip text-sm px-3"
               ariaLabel="Categoría de gasto"
             />
             {categoria === 'otro' && (
@@ -135,12 +117,11 @@ export function ModalGastoPersonal({
               />
             )}
             {categoria !== 'otro' && (
-              <p className="mt-1 text-xs text-[var(--ink-muted)]">{AYUDAS[categoria]}</p>
+              <p className="mt-1 text-xs tinta-suave">{AYUDAS[categoria]}</p>
             )}
           </section>
 
           <section>
-            <p className="etiqueta mb-2">Monto</p>
             <CampoNumero
               id="modal-gasto-monto"
               etiqueta="Monto"
@@ -155,7 +136,6 @@ export function ModalGastoPersonal({
           </section>
 
           <section>
-            <p className="etiqueta mb-2">Nota (opcional)</p>
             <CampoTexto
               id="modal-gasto-nota"
               etiqueta="Nota"
@@ -195,8 +175,7 @@ export function ModalGastoPersonal({
               {cargando ? 'Guardando…' : `Guardar gasto · ${clp(montoNum || 0)}`}
             </button>
           </div>
-        </div>
       </div>
-    </>
+    </Hoja>
   )
 }

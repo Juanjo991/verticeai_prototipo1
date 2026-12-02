@@ -4,6 +4,7 @@ import { api, HttpError } from '../api'
 import { SelectorFecha } from '../components/Campo'
 import { SelectorCliente } from '../components/SelectorCliente'
 import { ChipSelector } from '../components/ChipSelector'
+import { Monto } from '../components/Monto'
 import { BotonVolver, useVolver } from '../navegacion'
 import {
   clp,
@@ -267,11 +268,11 @@ export function Vender() {
         <div className="mt-10">
           <p className="etiqueta">Falta la apertura</p>
           <h1 className="text-h2 mt-2">Primero el stock y su costo.</h1>
-          <p className="mt-3 text-sm text-[var(--ink-muted)]">
+          <p className="mt-3 text-sm tinta-suave">
             Para vender necesito saber cuántos gramos tienes y cuánto pagaste
             por ellos. Sin eso, el margen de la venta no es confiable.
           </p>
-          <p className="mt-2 text-sm text-[var(--ink-muted)]">
+          <p className="mt-2 text-sm tinta-suave">
             Si no tienes stock, deja los dos en 0. Si no lo sabes, déjalo
             pendiente y vuelve cuando lo sepas.
           </p>
@@ -303,8 +304,8 @@ export function Vender() {
 
         <div className="mt-10">
           <p className="etiqueta">Venta {resultado.numero_mes} del mes</p>
-          <h1 className="num font-bold mt-2 text-[3rem]">{clp(resultado.monto_clp)}</h1>
-          <p className="mt-2 text-[var(--ink-muted)]">
+          <Monto valor={resultado.monto_clp} cifra className="mt-2" />
+          <p className="mt-2 tinta-suave">
             {gramos(resultado.gramos)} · {alias} · {fechaCorta(fecha)}
           </p>
         </div>
@@ -434,7 +435,7 @@ export function Vender() {
       />
       {calculo && (
         <div className="mt-2 flex items-center justify-between gap-2 text-sm">
-          <span className="text-[var(--ink-muted)]">
+          <span className="tinta-suave">
             Referencia: {clp(calculo.monto_clp)}
           </span>
           {montoManual && (
@@ -526,7 +527,7 @@ export function Vender() {
             ? 'Guardando…'
             : `${pago === 'fiado' ? 'Guardar fiado' : 'Guardar venta'} · ${clp(Number(montoTexto))}`}
         </button>
-        <p className="mt-1 text-center text-xs text-[var(--ink-muted)]">
+        <p className="mt-1 text-center text-xs tinta-suave">
           {gramos(gramosNumero || 0)} · {alias} ·{' '}
           {PAGOS.find((p) => p.valor === pago)?.etiqueta ?? pago}
         </p>
@@ -564,13 +565,13 @@ function VentasRecientes() {
             <p className="truncate text-sm font-semibold">
               {v.alias || 'Anónimo'}
             </p>
-            <p className="text-xs text-[var(--ink-muted)]">
+            <p className="text-xs tinta-suave">
               {gramos(v.gramos)} · {fechaCorta(v.fecha)} · {v.numero_mes ? `Vta ${v.numero_mes}` : ''}
             </p>
           </div>
           <div className="shrink-0 text-right">
             <p className="num text-sm">{clp(v.monto_clp)}</p>
-            <p className="text-xs text-[var(--ink-muted)]">
+            <p className="text-xs tinta-suave">
               {v.forma_pago === 'fiado' ? 'Fiado' : v.forma_pago === 'transferencia' ? 'Transferencia' : 'Efectivo'}
             </p>
           </div>

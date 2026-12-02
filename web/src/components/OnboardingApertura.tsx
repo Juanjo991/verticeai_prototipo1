@@ -103,10 +103,10 @@ export function OnboardingApertura({ onCompletar }: OnboardingAperturaProps) {
         return (
           <div className="space-y-rhythm text-center">
             <div className="mt-4">
-              <Icono nombre="billetera" tamano={64} className="mx-auto text-[var(--signal)]" />
+              <Icono nombre="billetera" tamano={64} className="mx-auto tinta" />
             </div>
             <h2 className="text-h2">Bienvenido a Vértice</h2>
-            <p className="text-[var(--ink-muted)] max-w-prose mx-auto">
+            <p className="tinta-suave max-w-prose mx-auto">
               Vamos a cargar la primera carga de datos con la que vas a empezar a trabajar.
               Solo 4 pasos rápidos.
               Si no sabes un dato ahora, márcalo como pendiente y lo completas después.
@@ -125,7 +125,7 @@ export function OnboardingApertura({ onCompletar }: OnboardingAperturaProps) {
         return (
           <div className="space-y-rhythm max-w-prose mx-auto">
             <h2 className="text-h2 text-center">¿Cuánto tienes en tu bolsillo?</h2>
-            <p className="text-[var(--ink-muted)] text-center">
+            <p className="tinta-suave text-center">
               Esto es tu plat: efectivo, tarjetas, billeteras digitales. Es el dinero que utilizas a diario.
             </p>
             <CampoNumero
@@ -136,7 +136,7 @@ export function OnboardingApertura({ onCompletar }: OnboardingAperturaProps) {
               placeholder="Ej: 50000"
               ayuda="Si no lo sabes, marca la casilla de abajo."
             />
-            <label className="flex items-center gap-2 text-sm text-[var(--ink-muted)]">
+            <label className="flex items-center gap-2 text-sm tinta-suave">
               <input
                 type="checkbox"
                 checked={sinBolsillo}
@@ -151,7 +151,7 @@ export function OnboardingApertura({ onCompletar }: OnboardingAperturaProps) {
         return (
           <div className="space-y-rhythm max-w-prose mx-auto">
             <h2 className="text-h2 text-center">¿Cuánto tienes en el ahorro?</h2>
-            <p className="text-[var(--ink-muted)] text-center">
+            <p className="tinta-suave text-center">
               La plata que tienes guardada, quieta, para imprevistos o metas.
             </p>
             <CampoNumero
@@ -162,7 +162,7 @@ export function OnboardingApertura({ onCompletar }: OnboardingAperturaProps) {
               placeholder="Ej: 30000"
               ayuda="Si no lo sabes, marca la casilla de abajo."
             />
-            <label className="flex items-center gap-2 text-sm text-[var(--ink-muted)]">
+            <label className="flex items-center gap-2 text-sm tinta-suave">
               <input
                 type="checkbox"
                 checked={sinAhorro}
@@ -177,7 +177,7 @@ export function OnboardingApertura({ onCompletar }: OnboardingAperturaProps) {
         return (
           <div className="space-y-rhythm max-w-prose mx-auto">
             <h2 className="text-h2 text-center">Stock y su costo</h2>
-            <p className="text-[var(--ink-muted)] text-center">
+            <p className="tinta-suave text-center">
               <strong>Advertencia: para poder vender necesitas este dato.</strong> Gramos que tienes y lo que pagaste por ellos (no el precio de venta).
             </p>
             <CampoNumero
@@ -196,7 +196,7 @@ export function OnboardingApertura({ onCompletar }: OnboardingAperturaProps) {
               placeholder="Ej: 18000"
               ayuda="Lo que pagaste por esos gramos."
             />
-            <label className="flex items-center gap-2 text-sm text-[var(--ink-muted)]">
+            <label className="flex items-center gap-2 text-sm tinta-suave">
               <input
                 type="checkbox"
                 checked={sinPar}
@@ -205,7 +205,7 @@ export function OnboardingApertura({ onCompletar }: OnboardingAperturaProps) {
               No lo sé todavía (stock y costo)
             </label>
             {!sinPar && (
-              <p className="text-xs text-[var(--ink-muted)] text-center">
+              <p className="text-xs tinta-suave text-center">
                 Stock: {clp(Number(stock || 0))} · Costo: {clp(Number(costo || 0))}
               </p>
             )}

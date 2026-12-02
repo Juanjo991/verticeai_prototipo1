@@ -178,7 +178,7 @@ export function SelectorCliente({
         Buscar cliente
       </label>
       <div className="relative mt-2">
-        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]">
+        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 tinta-suave">
           <Icono nombre="buscar" tamano={18} />
         </span>
         <input

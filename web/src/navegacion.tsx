@@ -19,7 +19,7 @@ export function useVolver() {
 
   function irAtras() {
     // Volver por el historial conserva el estado de la pantalla anterior
-    // (por ejemplo, Negocio → Registrar → Gasto → volver a Registrar).
+    // (por ejemplo, Negocio → Operar → Gasto → volver a Negocio).
     if (location.key !== 'default') navigate(-1)
     else navigate(destino.ruta)
   }
