@@ -75,7 +75,7 @@ respaldo fuera del VPS y desplegar según el informe 06.
 
 ## Reglas de la PWA
 
-- Nav: Inicio, Bolsillo, Ajustes. Al Negocio se entra por su cartera en el Inicio. Sin botón "+".
+- Nav: Inicio y Ajustes. Al Negocio y al Bolsillo se entra por su cartera en el Inicio. Sin botón "+".
 - Carteras con emoji (pedido del dueño): Negocio 🍀, Bolsillo 👛, Ahorro 🐷; el marco (lleno, doble, punteado) se mantiene.
 - Negocio y Bolsillo se dividen con `Pestanas` (barra segmentada; la elegida vive en `?ver=` para que "atrás" vuelva a ella). Negocio: Resumen · Movimientos · Stock. Bolsillo: Resumen · Movimientos.
 - Inicio: total, acciones Cobrar/Gasto/Comprar/Pedido (ADR-0031, propuesta),
