@@ -2,24 +2,16 @@
 
 Este repo es el sistema de registro de un negocio informal que compra y vende
 tabaco a granel. La v1 tiene un núcleo determinístico en Python y SQLite, una
-API FastAPI y una PWA. El bot de Telegram queda como legado congelado. Todavía
 no hay IA conversacional.
 
 ## Comandos
 
 ```bash
 ./.venv/bin/python crear_db.py                   # crea negocio.db
-./.venv/bin/python -m unittest discover -s tests -t . -v  # 275 pruebas
-./.venv/bin/python -m bot.simular                # prueba la conversación sin Telegram
-./.venv/bin/python -m bot.app --check            # valida configuración y base
-./.venv/bin/python -m bot.app                    # arranca el bot
+./.venv/bin/python -m unittest discover -s tests -t . -v  # 224 pruebas
 ./.venv/bin/python scripts/clave.py              # genera el hash de la API
 ./.venv/bin/python -c "import secrets; print(secrets.token_hex(32))"  # VERTICE_SESION_SECRET
-./.venv/bin/python scripts/migracion_6_apertura.py  # bases anteriores a la apertura simple
-./.venv/bin/python scripts/migracion_7_cuadre.py     # bases anteriores al cuadre con apertura
-./.venv/bin/python scripts/migracion_8_lotes.py      # bases anteriores al costo FIFO por lote
-./.venv/bin/python scripts/migracion_9_categoria_gasto.py  # agrega categoria_detalle a gastos
-./.venv/bin/python scripts/migracion_10_categoria_personal.py  # agrega categoria_detalle a personales
+./.venv/bin/python scripts/migrar.py               # actualiza una base existente
 ./.venv/bin/python scripts/respaldo.py            # copia local verificada + sube a Drive si hay cuenta
 ./.venv/bin/python scripts/respaldo.py --lista    # respaldos disponibles
 ./scripts/instalar_vps.sh                         # instala la app en un VPS (sin Docker)
@@ -28,8 +20,6 @@ set -a; source ~/developer/.env; set +a
 ./.venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Las migraciones 6 y 7 hacen un respaldo antes de tocar la base. Todavía no hay
-un runner general de migraciones.
 
 La PWA vive en `web/`:
 
@@ -44,34 +34,17 @@ Nunca corras `crear_db.py --forzar` sobre una base con datos reales.
 
 ## Estructura
 
-- `esquema.sql` — la verdad del modelo: 19 tablas, 18 vistas, 25 triggers.
+- `esquema.sql` — la verdad del modelo: 20 tablas, 18 vistas, 25 triggers.
 - `nucleo.py` — toda la lectura y escritura. El bot y la API no tienen SQL.
-- `reportes.py` — compone las respuestas del bot; llama al núcleo, no a SQL.
 - `api/` — FastAPI: autenticación, lectura y escritura; sin SQL.
 - `servicios/` — arma las respuestas JSON de la API; `respaldo.py` y
   `google_drive.py` hacen las copias y la subida.
 - `web/` — PWA React/Vite/Tailwind; consume la API, no tiene SQL.
-- `bot/app.py` — el único archivo que conoce Telegram: autorización, edición y reinicio.
-- `bot/sesion.py` — estado por chat y enrutamiento.
-- `bot/navegar.py` — menús, listas y pantallas de resultados.
-- `bot/flujos/` — venta, pedido, consumo, stock, gasto, ajuste, personal, cobrar,
   gestión de pedidos y anular. Funciones puras, sin Telegram.
 - `scripts/` — datos de prueba, clave de API, respaldo e instalador de VPS.
 - `tests/` — núcleo, apertura, informes, flujos, menú, sesión, API,
   estáticos y concurrencia.
 - `bitacora/` — por qué está así.
-
-## Bot de Telegram
-
-Queda como legado congelado. La interfaz principal es la PWA; el agente futuro
-usará la API. No se le agregan flujos nuevos.
-
-- Solo el chat de `TELEGRAM_CHAT_ID` puede usarlo. Sin token o sin chat no arranca.
-- Los botones editan el panel; el texto escrito manda un panel nuevo (ADR-0011).
-- Diez minutos sin actividad devuelven al menú, esté donde esté.
-- Los botones de paneles viejos se ignoran; un doble toque no duplica.
-- Nunca imprimir el token. `httpx` y `httpcore` quedan en WARNING.
-- La lógica se prueba sin Telegram con `tests/test_sesion.py` y `bot/simular.py`.
 
 ## API
 
@@ -267,3 +240,12 @@ usará la API. No se le agregan flujos nuevos.
 - No emite boletas ni facturas.
 - No es un sistema contable formal: el cuadre y el capital quedan como
   diagnóstico interno, no como una obligación de la PWA.
+
+## Categorías de gasto (2026-12-03)
+
+- Viven en la tabla `categorias` (migración `migraciones/0011-categorias.sql`),
+  con dibujo, por ámbito `negocio` o `personal`. El dueño las crea y las quita
+  desde el selector; quitar archiva y no toca gastos ya anotados.
+- Con `codigo` se guardan por código; sin él, como `otro` + `categoria_detalle`.
+- Los dibujos permitidos están en `ICONOS_CATEGORIA` (núcleo) y en `Icono.tsx`.
+- El bot de Telegram se eliminó; las menciones a él en la bitácora son historia.

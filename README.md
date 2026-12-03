@@ -2,22 +2,18 @@
 
 Registro de un negocio informal que compra y vende tabaco a granel: ventas,
 compras, gastos, fiado, stock y ganancia. La interfaz principal es una PWA
-React; el bot de Telegram queda como legado congelado. Todavía no hay IA
 conversacional.
 
 ## Comandos
 
 ```bash
 ./.venv/bin/python crear_db.py                       # crea negocio.db
-./.venv/bin/python -m unittest discover -s tests -t . -v  # 275 pruebas
-./.venv/bin/python -m bot.simular                    # conversación sin Telegram
+./.venv/bin/python -m unittest discover -s tests -t . -v  # 224 pruebas
 ./.venv/bin/python scripts/datos_prueba.py           # datos de dos meses (una vez)
+./.venv/bin/python scripts/migrar.py               # actualiza una base existente
 ./.venv/bin/python scripts/respaldo.py               # copia local + sube a Drive si hay cuenta
 ./.venv/bin/python scripts/respaldo.py --lista       # respaldos disponibles
 ./scripts/instalar_vps.sh                            # instala la app en un VPS (sin Docker)
-./.venv/bin/python scripts/migracion_8_lotes.py      # bases anteriores al costo FIFO
-./.venv/bin/python scripts/migracion_9_categoria_gasto.py  # agrega categoria_detalle a gastos
-./.venv/bin/python scripts/migracion_10_categoria_personal.py  # agrega categoria_detalle a personales
 ```
 
 `crear_db.py` se niega a sobrescribir una base existente. Para recrearla:
@@ -80,21 +76,6 @@ tailscale serve --bg --https=8443 http://127.0.0.1:8000
 
 Para actualizar, se vuelve a correr el mismo comando: reutiliza el entorno,
 respeta el archivo de entorno y la base, y reinicia el servicio.
-
-## Bot de Telegram
-
-Queda como legado congelado; la interfaz principal es la PWA. El entorno virtual
-`.venv` ya está creado. El token y el chat autorizado viven en
-`~/developer/.env`, fuera del repositorio.
-
-```bash
-./.venv/bin/python -m bot.app --check    # valida configuración y base
-./.venv/bin/python -m bot.app            # arranca el bot; ahí se valida el token
-```
-
-Solo el chat de `TELEGRAM_CHAT_ID` puede usarlo. Después de diez minutos sin
-actividad, el bot vuelve al menú principal, esté donde esté. Si el token se expone,
-revócalo en BotFather y actualiza el `.env`.
 
 ## API
 
@@ -221,19 +202,13 @@ npm run build    # genera dist/; FastAPI lo sirve en producción
 ## Estructura
 
 ```
-esquema.sql         19 tablas, 18 vistas, 25 triggers
+esquema.sql         20 tablas, 18 vistas, 25 triggers
 datos_iniciales.sql configuración de arranque (Nico, tabaco, 2.000/g)
 crear_db.py         crea la base desde cero
 nucleo.py           la única puerta de lectura y escritura
-reportes.py         respuestas para el bot (sin SQL)
 api/                FastAPI: auth, lectura y escritura; sin SQL
 servicios/          respuestas JSON para la API
-bot/app.py          cableado de Telegram: autorización, edición y reinicio
-bot/sesion.py       estado por chat y enrutamiento
-bot/navegar.py      menús, listas y pantallas de resultados
-bot/flujos/         venta, pedido, consumo, stock, gasto, ajuste, personal,
                     cobrar, gestión de pedidos y anular
-bot/simular.py      el bot completo en la terminal, sin Telegram
 web/                PWA React/Vite/Tailwind; consume la API, sin SQL
 scripts/            datos de prueba, clave de API y prueba grande
 tests/              núcleo, apertura, informes, flujos, menú, sesión, API,
@@ -248,7 +223,6 @@ AGENTS.md           reglas para trabajar en este repo
 38 ventas confirmadas, 3 pedidos, compras, gastos, consumo personal, ingresos,
 retiros y ahorro. Es idempotente: si ya hay ventas, no agrega nada.
 
-`scripts/prueba_grande.py` recorre todas las pantallas y flujos contra la base real,
 agrega unos datos del día y deja la base con 43 filas de ventas (39 confirmadas y
 4 pedidos).
 
@@ -299,7 +273,7 @@ agrega unos datos del día y deja la base con 43 filas de ventas (39 confirmadas
 
 ## Estado
 
-275 pruebas en verde. La PWA tiene login, Home con total de carteras, Vender
+224 pruebas en verde. La PWA tiene login, Home con total de carteras, Vender
 fijo y pendientes; Negocio como CRM (caja, Operar, deudas, pedidos, clientes,
 métricas, flujo y stock); Bolsillo como app de gastos personales; Ahorro;
 Movimientos con detalle y anulación; Clientes con ficha; Cobrar agrupado por
@@ -312,7 +286,6 @@ del negocio y que “Otro” guarda un nombre libre en `categoria_detalle`
 cachea lecturas 10 s, usa esqueletos y avisa cuando el service worker tiene una
 versión nueva en vez de recargar sola.
 
-El bot de Telegram queda como legado congelado. El token anterior fue revocado;
 falta confirmar que el token nuevo esté en `~/developer/.env` y que el bot
 arranque.
 
@@ -341,3 +314,12 @@ apertura pendiente.
 El contexto para la siguiente etapa, auditoría y despliegue con systemd y
 Tailscale, está en
 `bitacora/sesiones/2026-11-23-traspaso-despliegue.md`.
+
+## Categorías de gasto (2026-12-03)
+
+- Viven en la tabla `categorias` (migración `migraciones/0011-categorias.sql`),
+  con dibujo, por ámbito `negocio` o `personal`. El dueño las crea y las quita
+  desde el selector; quitar archiva y no toca gastos ya anotados.
+- Con `codigo` se guardan por código; sin él, como `otro` + `categoria_detalle`.
+- Los dibujos permitidos están en `ICONOS_CATEGORIA` (núcleo) y en `Icono.tsx`.
+- El bot de Telegram se eliminó; las menciones a él en la bitácora son historia.

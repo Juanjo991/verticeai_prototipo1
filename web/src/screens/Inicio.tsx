@@ -5,6 +5,7 @@ import { EstadoError } from '../components/EstadoError'
 import { EsqueletoHome } from '../components/Esqueleto'
 import { Icono } from '../components/Icono'
 import { Monto } from '../components/Monto'
+import { estadoVolver } from '../navegacion'
 import { useRefrescarAlVolver } from '../hooks/useRefrescarAlVolver'
 import { clp, fechaLarga, gramos, textoDiasStock } from '../formato'
 import type { Panel } from '../types'
@@ -35,6 +36,13 @@ const NOMBRES_CUENTA: Record<string, string> = {
   bolsillo: 'Bolsillo',
   ahorro: 'Ahorro',
 }
+
+const ACCIONES = [
+  { ruta: '/cobrar', nombre: 'Cobrar', icono: 'plata' },
+  { ruta: '/gasto', nombre: 'Gasto', icono: 'gasto' },
+  { ruta: '/comprar', nombre: 'Comprar', icono: 'compra' },
+  { ruta: '/pedidos/nuevo', nombre: 'Pedido', icono: 'pedido' },
+] as const
 
 export function Inicio() {
   const [panel, setPanel] = useState<Panel | null>(
@@ -87,7 +95,7 @@ export function Inicio() {
       <div className="aparece pb-44">
       <header>
         <p className="etiqueta">{fechaLarga(panel.hoy)}</p>
-        <h1 className="text-h2 mt-1">Hoy</h1>
+        <h1 className="text-h2 mt-1">{panel.nombre_negocio || 'Hoy'}</h1>
       </header>
 
       <section className="canto mt-4 p-4" aria-label="Total en tus carteras">
@@ -99,6 +107,20 @@ export function Inicio() {
         />
         <p className="mt-1 text-micro tinta-suave">Plata disponible hoy</p>
       </section>
+
+      <nav className="acciones-inicio mt-3" aria-label="Acciones">
+        {ACCIONES.map((a) => (
+          <Link
+            key={a.ruta}
+            to={a.ruta}
+            state={estadoVolver('/', 'Inicio')}
+            className="accion"
+          >
+            <Icono nombre={a.icono} tamano={26} />
+            <span>{a.nombre}</span>
+          </Link>
+        ))}
+      </nav>
 
       <section className="card mt-3 overflow-hidden" aria-label="Carteras">
         {CUENTAS.map((cuenta) => {

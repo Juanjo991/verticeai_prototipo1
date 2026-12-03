@@ -6,28 +6,17 @@ import {
   CampoTexto,
   SelectorFecha,
 } from '../components/Campo'
-import { ChipSelector } from '../components/ChipSelector'
+import { SelectorCategoria } from '../components/SelectorCategoria'
+import { comoGasto } from '../categorias'
 import { Monto } from '../components/Monto'
 import { BotonVolver, useVolver } from '../navegacion'
 import { clp } from '../formato'
 import { getHoyNegocio } from '../tiempo'
-import type { MovimientoCreado } from '../types'
+import type { Categoria, MovimientoCreado } from '../types'
 import { ejecutarEscritura } from '../offlineQueue'
 
-const CATEGORIAS = [
-  { valor: 'transporte', etiqueta: 'Transporte' },
-  { valor: 'packaging', etiqueta: 'Packaging' },
-  { valor: 'alimentacion', etiqueta: 'Alimentación' },
-  { valor: 'herramientas', etiqueta: 'Herramientas' },
-  { valor: 'servicios', etiqueta: 'Servicios' },
-  { valor: 'marketing', etiqueta: 'Marketing' },
-  { valor: 'mantenimiento', etiqueta: 'Mantenimiento' },
-  { valor: 'otro', etiqueta: 'Otro' },
-]
-
 export function Gasto() {
-  const [categoria, setCategoria] = useState('transporte')
-  const [categoriaNombre, setCategoriaNombre] = useState('')
+  const [categoria, setCategoria] = useState<Categoria | null>(null)
   const [montoTexto, setMontoTexto] = useState('')
   const [nota, setNota] = useState('')
   const [fecha, setFecha] = useState(getHoyNegocio())
@@ -38,18 +27,20 @@ export function Gasto() {
 
   const montoNumero = Number(montoTexto) || 0
   const volver = useVolver()
-  const nombreCategoria = categoria === 'otro'
-    ? categoriaNombre.trim() || 'Otro'
-    : CATEGORIAS.find((c) => c.valor === categoria)?.etiqueta ?? categoria
   async function guardar() {
     if (!Number.isInteger(montoNumero) || montoNumero <= 0) {
       setError('Escribe lo que gastaste.')
       return
     }
-    if (categoria === 'otro' && !categoriaNombre.trim()) {
-      setError('Escribe el nombre de la categoría.')
-      document.getElementById('gasto-categoria-nombre')?.focus()
+    if (!categoria) {
+      setError('Elige una categoría.')
       return
+    }
+    const cuerpo = {
+      ...comoGasto(categoria),
+      monto_clp: montoNumero,
+      fecha,
+      nota: nota.trim() || undefined,
     }
 
     setGuardando(true)
@@ -58,25 +49,11 @@ export function Gasto() {
     setClaveOperacion(clave)
 
     const resultado = await ejecutarEscritura<MovimientoCreado>(
-      () => api.crearGasto({
-        categoria,
-        categoria_detalle: categoria === 'otro'
-          ? categoriaNombre.trim()
-          : undefined,
-        monto_clp: montoNumero,
-        fecha,
-        nota: nota.trim() || undefined,
-      }, clave),
+      () => api.crearGasto(cuerpo, clave),
       {
         metodo: 'POST',
         ruta: '/api/v1/gastos',
-        cuerpo: {
-          categoria,
-          categoria_detalle: categoria === 'otro' ? categoriaNombre.trim() : undefined,
-          monto_clp: montoNumero,
-          fecha,
-          nota: nota.trim() || undefined,
-        },
+        cuerpo,
         claveIdempotencia: clave,
         onExito: (r) => {
           setClaveOperacion(null)
@@ -97,8 +74,7 @@ export function Gasto() {
 
   function otroGasto() {
     setResultado(null)
-    setCategoria('transporte')
-    setCategoriaNombre('')
+    setCategoria(null)
     setMontoTexto('')
     setNota('')
     setFecha(getHoyNegocio())
@@ -115,7 +91,7 @@ export function Gasto() {
         </header>
 
         <div className="mt-10">
-          <p className="etiqueta">{nombreCategoria}</p>
+          <p className="etiqueta">{categoria?.nombre}</p>
           <Monto valor={montoNumero} cifra className="mt-2" />
           <p className="mt-2 tinta-suave">
             Salió de la caja del negocio.
@@ -155,75 +131,15 @@ export function Gasto() {
         Baja la ganancia. No es una compra de inventario.
       </p>
 
-      <p className="etiqueta mt-5 mb-2">Categoría</p>
-      <ChipSelector
-        items={CATEGORIAS.map((c) => ({
-          value: c.valor,
-          label: c.etiqueta,
-        }))}
-        selected={categoria}
-        onSelect={(valor) => {
-          setCategoria(valor)
+      <SelectorCategoria
+        ambito="negocio"
+        elegida={categoria}
+        onElegir={(c) => {
+          setCategoria(c)
           setClaveOperacion(null)
+          setError('')
         }}
       />
-
-      {categoria === 'transporte' && (
-        <p className="mt-2 text-xs tinta-suave">
-          Combustible, pasajes y mantención del vehículo. Aunque el viaje sea
-          personal, el vehículo está al servicio del negocio.
-        </p>
-      )}
-
-      {categoria === 'packaging' && (
-        <p className="mt-2 text-xs tinta-suave">
-          Bolsas, etiquetas, papel kraft, precintos, cajas, etiquetadora.
-        </p>
-      )}
-
-      {categoria === 'alimentacion' && (
-        <p className="mt-2 text-xs tinta-suave">
-          Almuerzo de trabajo, café, agua, snacks en el mostrador.
-        </p>
-      )}
-
-      {categoria === 'herramientas' && (
-        <p className="mt-2 text-xs tinta-suave">
-          Balanza, cortadora, cinta métrica, útiles de mostrador.
-        </p>
-      )}
-
-      {categoria === 'servicios' && (
-        <p className="mt-2 text-xs tinta-suave">
-          Luz, agua, internet, teléfono, alquiler del local, seguros.
-        </p>
-      )}
-
-      {categoria === 'marketing' && (
-        <p className="mt-2 text-xs tinta-suave">
-          Flyers, redes sociales, carteles, degustaciones, promociones.
-        </p>
-      )}
-
-      {categoria === 'mantenimiento' && (
-        <p className="mt-2 text-xs tinta-suave">
-          Reparaciones del local, pintura, fontanería, electricidad.
-        </p>
-      )}
-
-      {categoria === 'otro' && (
-        <CampoTexto
-          id="gasto-categoria-nombre"
-          etiqueta="Nombre de la categoría"
-          valor={categoriaNombre}
-          onValor={(valor) => {
-            setCategoriaNombre(valor)
-            setClaveOperacion(null)
-          }}
-          placeholder="Ej: pesas, pocillos, bolsas, permisos"
-          ayuda="Así aparece en la billetera del negocio y en los reportes. Máx. 40 caracteres."
-        />
-      )}
 
       <CampoNumero
         id="gasto-monto"

@@ -210,6 +210,22 @@ CREATE TABLE compras (
 -- gastos — ¿en qué se va la plata del negocio?
 -- Transporte, packaging y otro. No incluye mercadería.
 -- ------------------------------------------------------------
+-- ------------------------------------------------------------
+-- categorias — las opciones de gasto que ve el dueño. Con codigo son las que
+-- la base conoce; sin codigo se guardan como 'otro' con su nombre.
+-- ------------------------------------------------------------
+CREATE TABLE categorias (
+  id        INTEGER PRIMARY KEY,
+  ambito    TEXT NOT NULL CHECK (ambito IN ('negocio', 'personal')),
+  codigo    TEXT,
+  nombre    TEXT NOT NULL CHECK (length(nombre) BETWEEN 1 AND 40),
+  icono     TEXT NOT NULL,
+  orden     INTEGER NOT NULL DEFAULT 100,
+  archivada INTEGER NOT NULL DEFAULT 0 CHECK (archivada IN (0, 1))
+);
+CREATE UNIQUE INDEX ux_categorias_nombre
+  ON categorias (ambito, nombre COLLATE NOCASE);
+
 CREATE TABLE gastos (
   id               INTEGER PRIMARY KEY,
   fecha            TEXT NOT NULL,

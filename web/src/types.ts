@@ -88,6 +88,7 @@ export type Apertura = {
 
 export type Panel = {
   duenio_nombre: string
+  nombre_negocio: string
   hoy: string
   ventas_hoy: { ventas: number; gramos: number; monto: number }
   pagos_hoy: { pagos: number; monto: number }
@@ -118,7 +119,16 @@ export type Panel = {
   dias_stock: number | null
 }
 
+export type Categoria = {
+  id: number
+  ambito: 'negocio' | 'personal'
+  codigo: string | null
+  nombre: string
+  icono: import('./components/Icono').NombreIcono
+}
+
 export type ConfigNegocio = {
+  nombre_negocio: string
   precio_referencia_gramo: number
   stock_minimo_g: number
 }

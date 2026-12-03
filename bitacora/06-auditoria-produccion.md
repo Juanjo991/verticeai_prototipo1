@@ -65,3 +65,11 @@ base antes de desplegar.
 4. Instalar en carpeta aparte con entorno propio (B3, B6); verificar salud, CSP y `/api/docs` en 401.
 5. Respaldo fuera del VPS y restauración probada (B4).
 6. Decidir datos (B5), cargar apertura real y usar una semana en paralelo con el cuaderno.
+
+## Actualización (v1 para revisión, mismo día)
+- El dueño confirmó que los datos de producción son de prueba (cierra B5).
+- Bug no visto en la primera pasada: 5 de 8 categorías de Gasto fallaban al guardar. Corregido.
+- Hecho: categorías con dibujo, acciones en el Inicio, nombre del negocio, `scripts/migrar.py`, bot y migraciones viejas eliminados. 224 pruebas (bajan por borrar las del bot).
+- Ensayo de la migración 11 en una copia de producción: mismos saldos, stock y deuda.
+- No se probó `scripts/instalar_vps.sh` con estos cambios.
+- Para vender a otros faltaría: un asistente de primera puesta en marcha, instalación por cliente (una base y un puerto por negocio), precio por tramos de gramos y revisar el marco legal del rubro en Chile antes de comercializar.

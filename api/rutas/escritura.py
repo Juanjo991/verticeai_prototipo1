@@ -81,7 +81,14 @@ class AjusteIn(BaseModel):
 class ConfigIn(BaseModel):
     precio_referencia_gramo: int | None = Field(
         None, ge=1, le=10_000_000)
+    nombre_negocio: str | None = Field(None, max_length=40)
     stock_minimo_g: int | None = Field(None, ge=0, le=1_000_000)
+
+
+class CategoriaIn(BaseModel):
+    ambito: str
+    nombre: str
+    icono: str
 
 
 class IngresoIn(BaseModel):
@@ -279,6 +286,25 @@ def crear_transferencia(datos: TransferenciaIn,
                         datos.desde, datos.hacia, datos.motivo,
                         datos.monto_clp, fecha=datos.fecha,
                         nota=datos.nota), 201)
+
+
+@router.post("/categorias", status_code=201)
+def crear_categoria(datos: CategoriaIn,
+                    clave: str | None = Header(None, alias="Idempotency-Key"),
+                    n: Nucleo = Depends(get_nucleo)):
+    return ejecutar(n, clave, "POST /categorias", datos.model_dump(),
+                    lambda: n.crear_categoria(
+                        datos.ambito, datos.nombre, datos.icono), 201)
+
+
+@router.post("/categorias/{categoria_id}/archivar")
+def archivar_categoria(categoria_id: int,
+                       clave: str | None = Header(None,
+                                                  alias="Idempotency-Key"),
+                       n: Nucleo = Depends(get_nucleo)):
+    return ejecutar(n, clave, f"POST /categorias/{categoria_id}/archivar",
+                    {"id": categoria_id},
+                    lambda: n.archivar_categoria(categoria_id))
 
 
 @router.post("/clientes", status_code=201)

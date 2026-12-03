@@ -1,4 +1,4 @@
-type Icono =
+export type NombreIcono =
   | 'casa'
   | 'reloj'
   | 'mas'
@@ -19,8 +19,21 @@ type Icono =
   | 'calendario'
   | 'stock'
   | 'nube'
+  | 'transporte'
+  | 'bolsa'
+  | 'herramientas'
+  | 'luz'
+  | 'megafono'
+  | 'comida'
+  | 'ocio'
+  | 'salud'
+  | 'ropa'
+  | 'telefono'
+  | 'regalo'
+  | 'hoja'
+  | 'etiqueta'
 
-const trazos: Record<Icono, string> = {
+const trazos: Record<NombreIcono, string> = {
   casa: 'M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z',
   reloj: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
   mas: 'M12 5v14M5 12h14',
@@ -43,6 +56,19 @@ const trazos: Record<Icono, string> = {
   calendario: 'M4 6h16v14H4zM8 3v4M16 3v4M4 10h16',
   stock: 'M3 8l9-4 9 4-9 4-9-4ZM3 8v8l9 4 9-4V8M12 12v8',
   nube: 'M17.5 19a4.5 4.5 0 1 0 .45-8.97A7 7 0 1 0 6 18.5h11.5z',
+  transporte: 'M3 6h11v10H3zM14 9h4l3 4v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',
+  bolsa: 'M7 3h10l-1 4 3 3v11H5V10l3-3-1-4ZM8 7h8M9 14h6',
+  herramientas: 'M14 7a4 4 0 0 0 5 5l-9 9-3-3 9-9M14 7a4 4 0 0 1 5-4l-2 3 2 2 3-2',
+  luz: 'M13 2 5 13h6l-1 9 8-12h-6l1-8Z',
+  megafono: 'M4 10v4h3l9 5V5L7 10H4ZM19 9a4 4 0 0 1 0 6M8 14l1 6h3',
+  comida: 'M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 1-3 4-3 8h3v10',
+  ocio: 'M4 8h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4V8ZM14 8v10',
+  salud: 'M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11ZM12 9v6M9 12h6',
+  ropa: 'M8 4 3 8l3 3 2-1v11h8V10l2 1 3-3-5-4a4 4 0 0 1-8 0Z',
+  telefono: 'M7 3h10v18H7zM11 18h2',
+  regalo: 'M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7C8 7 6 3 9 3s3 4 3 4Zm0 0c4 0 6-4 3-4s-3 4-3 4Z',
+  hoja: 'M5 19C5 9 10 4 20 4c0 10-5 15-15 15ZM5 19l9-9',
+  etiqueta: 'M3 12V3h9l9 9-9 9-9-9ZM8 8h.01',
 }
 
 export function Icono({
@@ -50,7 +76,7 @@ export function Icono({
   tamano = 20,
   className = '',
 }: {
-  nombre: Icono
+  nombre: NombreIcono
   tamano?: number
   className?: string
 }) {

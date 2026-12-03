@@ -1,10 +1,10 @@
-"""Llena la base real con dos meses de datos de prueba del negocio de Nico.
+"""Llena la base real con dos meses de datos de prueba del negocio.
 
 Uso:
     python3 scripts/datos_prueba.py
 
 Se niega a correr si ya hay ventas, para no duplicar. La base queda con los datos;
-no los borra. El bot de Telegram lee esa misma base.
+no los borra.
 """
 import sys
 from pathlib import Path
@@ -13,7 +13,6 @@ RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 
 from nucleo import Nucleo
-import reportes as rep
 
 
 def preparar_apertura(n):
@@ -165,21 +164,9 @@ def main():
     ]:
         n.distribuir(tipo, monto, fecha=fecha)
 
-    print(rep.menu(n)["texto"])
-    print()
-    print(rep.mes(n, "2026-09")["texto"])
-    print()
-    print(rep.mes(n, "2026-10")["texto"])
-    print()
-    print(rep.mes(n, "2026-11")["texto"])
-    print()
-    print(rep.stock(n)["texto"])
-    print()
-    print(rep.plata(n)["texto"])
-    print()
     print(f"Ventas: {n.c.execute('SELECT COUNT(*) FROM ventas').fetchone()[0]}. "
           f"Pedidos: {n.pedidos()['total']}. "
-          f"Deudas: {rep.pesos(n.deudas_total())}.")
+          f"Deudas: ${n.deudas_total()}.")
     n.cerrar()
     return 0
 

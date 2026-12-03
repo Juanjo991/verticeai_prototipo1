@@ -1,4 +1,6 @@
 import { useId } from 'react'
+import { dibujoDe, useCategorias } from '../categorias'
+import { Icono } from './Icono'
 import type { CategoriaMonto } from '../types'
 import { Monto } from './Monto'
 
@@ -19,6 +21,7 @@ export function Reparto({
   datos: CategoriaMonto[]
   vacio: string
 }) {
+  const { categorias } = useCategorias()
   const base = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const total = datos.reduce((suma, d) => suma + d.monto_clp, 0)
 
@@ -75,8 +78,13 @@ export function Reparto({
           return (
             <li key={d.categoria} className="py-3">
               <div className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 truncate text-sm font-semibold">
-                  {nombre(d.categoria)}
+                <span className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+                  <Icono
+                    nombre={dibujoDe(categorias, d.categoria)}
+                    tamano={18}
+                    className="shrink-0"
+                  />
+                  <span className="truncate">{nombre(d.categoria)}</span>
                 </span>
                 <span className="flex shrink-0 items-baseline gap-2">
                   <span className="text-micro tinta-suave">

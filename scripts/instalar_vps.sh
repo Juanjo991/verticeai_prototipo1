@@ -260,6 +260,10 @@ else
   fi
 fi
 
+VERTICE_DATOS="$DATOS" "$APP_DIR/.venv/bin/python" "$APP_DIR/scripts/migrar.py" \
+  || morir "No pude migrar la base. Quedó como estaba."
+ok "Esquema al día."
+
 fijar_duenio() {
   local nombre="$1"
   [[ -n "$nombre" ]] || return 0
@@ -277,13 +281,13 @@ PY
 
 if [[ $BASE_NUEVA -eq 1 ]]; then
   if [[ -z "$DUENIO_ARG" && $NO_INTERACTIVO -eq 0 && -t 0 ]]; then
-    read -rp "Nombre del dueño [Nico]: " DUENIO_ARG
+    read -rp "Nombre del dueño: " DUENIO_ARG
   fi
   if [[ -n "$DUENIO_ARG" ]]; then
     fijar_duenio "$DUENIO_ARG"
     ok "Dueño del negocio: $DUENIO_ARG"
   else
-    aviso "El dueño queda como 'Nico'. Usa --duenio para cambiarlo."
+    aviso "Sin nombre de dueño. Usa --duenio para ponerlo."
   fi
 elif [[ -n "$DUENIO_ARG" ]]; then
   fijar_duenio "$DUENIO_ARG"

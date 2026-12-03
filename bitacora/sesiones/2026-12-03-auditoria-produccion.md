@@ -24,3 +24,6 @@ resumen: Auditoría para producción; producción está desfasada y sin respaldo
 
 **Siguiente**
 - Plan a producción del informe. `[propuesta]` hasta que el dueño lo confirme.
+
+## Segunda parte — v1 para revisión
+- Ver decisiones 0030 y 0031 y la actualización del informe 06. Nada desplegado.

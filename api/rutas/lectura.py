@@ -20,6 +20,11 @@ def config(n: Nucleo = Depends(get_nucleo)):
     return consultas.config(n)
 
 
+@router.get("/categorias")
+def categorias(n: Nucleo = Depends(get_nucleo)):
+    return n.categorias()
+
+
 @router.get("/apertura")
 def apertura(n: Nucleo = Depends(get_nucleo)):
     datos = n.leer_apertura()

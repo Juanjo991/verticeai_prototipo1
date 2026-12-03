@@ -4,6 +4,7 @@ import type {
   CalculoVenta,
   ClienteDetalle,
   ClientesPagina,
+  Categoria,
   CompraCreada,
   ConfigNegocio,
   Cuenta,
@@ -184,6 +185,21 @@ export const api = {
       method: 'PATCH',
       headers: { 'Idempotency-Key': claveOperacion ?? clave() },
       body: JSON.stringify(cuerpo),
+    }),
+  categorias: () => pedir<Categoria[]>('/categorias'),
+  crearCategoria: (
+    cuerpo: Pick<Categoria, 'ambito' | 'nombre' | 'icono'>,
+    claveOperacion: string,
+  ) =>
+    pedir<{ ok: boolean; id: number }>('/categorias', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': claveOperacion },
+      body: JSON.stringify(cuerpo),
+    }),
+  archivarCategoria: (id: number, claveOperacion: string) =>
+    pedir<{ ok: boolean }>(`/categorias/${id}/archivar`, {
+      method: 'POST',
+      headers: { 'Idempotency-Key': claveOperacion },
     }),
   apertura: () => pedir<Apertura>('/apertura'),
   guardarApertura: (

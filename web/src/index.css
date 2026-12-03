@@ -1340,3 +1340,42 @@ html[data-tema="mono"] .progress-fill-danger {
   bottom: 0;
   padding-bottom: calc(10px + env(safe-area-inset-bottom));
 }
+
+/* ── Categorías y acciones: dibujo arriba, nombre abajo ── */
+.grilla-categorias,
+.acciones-inicio {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.categoria,
+.accion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 76px;
+  padding: 8px 4px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sharp);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.categoria:active,
+.accion:active { transform: scale(0.97); }
+.categoria[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-primary);
+}
+.categoria[data-quitar],
+.categoria-nueva { border-style: dashed; }
+.categoria-dibujo { min-height: 48px; }
+.grilla-categorias { grid-template-columns: repeat(3, minmax(0, 1fr)); }

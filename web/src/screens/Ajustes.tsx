@@ -19,6 +19,7 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
     () => leerInventario(),
   )
   const [tema, setTema] = useState<Tema>(() => leerTema())
+  const [nombreNegocio, setNombreNegocio] = useState('')
   const [precioTexto, setPrecioTexto] = useState('')
   const [minimoTexto, setMinimoTexto] = useState('')
   const [cargando, setCargando] = useState(true)
@@ -33,6 +34,7 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
     api
       .config()
       .then((c) => {
+        setNombreNegocio(c.nombre_negocio)
         setPrecioTexto(String(c.precio_referencia_gramo))
         setMinimoTexto(String(c.stock_minimo_g))
       })
@@ -87,6 +89,7 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
     claveOperacion.current = clave
 
     const cuerpo = {
+      nombre_negocio: nombreNegocio.trim(),
       precio_referencia_gramo: precio,
       stock_minimo_g: minimo,
     }
@@ -161,9 +164,9 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
       </section>
 
       <section className="mt-6 border-t border-[var(--border)] pt-4">
-        <h2 className="text-h3">Precios y stock</h2>
+        <h2 className="text-h3">Tu negocio</h2>
         <p className="mt-2 text-sm tinta-suave">
-          La referencia para vender y el aviso para volver a comprar.
+          El nombre, la referencia para vender y el aviso para volver a comprar.
         </p>
 
         {cargando ? (
@@ -185,6 +188,23 @@ export function Ajustes({ onSalir }: { onSalir: () => void }) {
           </div>
         ) : (
           <>
+            <label htmlFor="nombre-negocio" className="etiqueta mt-4 mb-2 block">
+              Nombre del negocio
+            </label>
+            <input
+              id="nombre-negocio"
+              type="text"
+              maxLength={40}
+              autoComplete="off"
+              className="input"
+              value={nombreNegocio}
+              onChange={(e) => {
+                setNombreNegocio(e.target.value)
+                limpiarMensajes()
+              }}
+              placeholder="Aparece en el Inicio"
+            />
+
             <label htmlFor="precio-gramo" className="etiqueta mt-4 mb-2 block">
               Precio de venta por gramo
             </label>

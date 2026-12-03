@@ -36,6 +36,8 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [0027](decisiones/0027-categoria-libre-personal.md) | 2026-11-23 | “Otro” también tiene nombre en el Bolsillo | aceptada |
 | [0028](decisiones/0028-tres-areas-home-negocio-bolsillo.md) | 2026-12-02 | Tres áreas: Home, Negocio y Bolsillo | aceptada |
 | [0029](decisiones/0029-tres-temas-vender-en-tinta.md) | 2026-12-02 | Tres temas y Vender en tinta | aceptada |
+| [0030](decisiones/0030-categorias-en-tabla.md) | 2026-12-03 | Categorías de gasto en tabla, con dibujo | aceptada |
+| [0031](decisiones/0031-sin-bot-y-acciones-en-inicio.md) | 2026-12-03 | Sin bot; acciones en el Inicio | propuesta |
 
 ## Auditorías técnicas
 

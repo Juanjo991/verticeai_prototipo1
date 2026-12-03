@@ -15,6 +15,7 @@ def panel(n):
     referencia = int(n.config("precio_referencia_gramo", "0") or 0)
     return {
         "duenio_nombre": n.config("duenio_nombre", ""),
+        "nombre_negocio": n.config("nombre_negocio", ""),
         "hoy": r["hoy"],
         "ventas_hoy": n.ventas_hoy(),
         "pagos_hoy": n.pagos_hoy(),
@@ -43,6 +44,7 @@ def config(n):
         "precio_referencia_gramo": int(
             n.config("precio_referencia_gramo", "0") or 0),
         "stock_minimo_g": int(n.config("stock_minimo_g", "0") or 0),
+        "nombre_negocio": n.config("nombre_negocio", ""),
     }
 
 

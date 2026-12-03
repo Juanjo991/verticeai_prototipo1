@@ -38,6 +38,13 @@ CATEGORIAS_GASTO = ("transporte", "packaging", "otro")
 # sea personal: el vehículo está al servicio del negocio.
 CATEGORIAS_PERSONAL = ("comida", "ocio", "salud", "ropa", "otro")
 MAX_CATEGORIA_GASTO = 40
+AMBITOS_CATEGORIA = ("negocio", "personal")
+# Los dibujos que la PWA sabe pintar (web/src/components/Icono.tsx).
+ICONOS_CATEGORIA = (
+    "transporte", "bolsa", "herramientas", "luz", "casa", "megafono",
+    "comida", "ocio", "salud", "ropa", "telefono", "regalo", "hoja",
+    "etiqueta",
+)
 TIPOS_INGRESO = ("trabajo", "regalo", "otro")
 TIPOS_AJUSTE = ("faltante", "sobrante")
 TIPOS_DISTRIBUCION = ("retiro", "ahorro")
@@ -57,7 +64,7 @@ TABLAS_REQUERIDAS = (
     "transferencias", "aperturas", "apertura_saldos", "apertura_stock",
     "personas", "ventas", "pagos", "compras", "gastos",
     "gastos_personales", "ingresos", "ajustes", "lotes", "consumos_lote",
-    "distribuciones",
+    "distribuciones", "categorias",
 )
 
 VISTAS_REQUERIDAS = (
@@ -166,6 +173,13 @@ class Nucleo:
 
         limpios = {}
         for clave, valor in valores.items():
+            if clave == "nombre_negocio":
+                if not isinstance(valor, str) or len(valor.strip()) > 40:
+                    return self._error(
+                        "El nombre del negocio admite hasta 40 caracteres",
+                        VALIDACION)
+                limpios[clave] = valor.strip()
+                continue
             if clave not in CLAVES_CONFIG_EDITABLES:
                 return self._error(
                     f"Configuración no editable: {clave}", VALIDACION)
@@ -1910,6 +1924,51 @@ class Nucleo:
     def anular_gasto_personal(self, gasto_id, motivo=None):
         return self._anular("gastos_personales", gasto_id, motivo)
 
+    def categorias(self):
+        filas = self.c.execute(
+            "SELECT id, ambito, codigo, nombre, icono FROM categorias "
+            "WHERE archivada = 0 ORDER BY ambito, orden, id").fetchall()
+        return [dict(f) for f in filas]
+
+    def crear_categoria(self, ambito, nombre, icono):
+        """Agrega una categoría propia; si estaba archivada, vuelve."""
+        if ambito not in AMBITOS_CATEGORIA:
+            return self._error(f"Ámbito desconocido: {ambito}", VALIDACION)
+        if icono not in ICONOS_CATEGORIA:
+            return self._error(f"Dibujo desconocido: {icono}", VALIDACION)
+        limpio, error = self._detalle_categoria(nombre)
+        if error:
+            return error
+        if not limpio or limpio.lower() == "otro":
+            return self._error("Escribe el nombre de la categoría", VALIDACION)
+        with self._transaccion():
+            previa = self.c.execute(
+                "SELECT id, archivada FROM categorias "
+                "WHERE ambito = ? AND nombre = ? COLLATE NOCASE",
+                (ambito, limpio)).fetchone()
+            if previa and not previa["archivada"]:
+                return self._error("Esa categoría ya existe", CONFLICTO)
+            if previa:
+                self.c.execute(
+                    "UPDATE categorias SET archivada = 0, icono = ? "
+                    "WHERE id = ?", (icono, previa["id"]))
+                nuevo = previa["id"]
+            else:
+                nuevo = self.c.execute(
+                    "INSERT INTO categorias (ambito, nombre, icono) "
+                    "VALUES (?,?,?)", (ambito, limpio, icono)).lastrowid
+        return {"ok": True, "id": nuevo, "nombre": limpio}
+
+    def archivar_categoria(self, categoria_id):
+        """La quita de las opciones; los gastos ya anotados no cambian."""
+        with self._transaccion():
+            cur = self.c.execute(
+                "UPDATE categorias SET archivada = 1 "
+                "WHERE id = ? AND archivada = 0", (categoria_id,))
+        if not cur.rowcount:
+            return self._error("No existe esa categoría", NO_ENCONTRADO)
+        return {"ok": True, "id": categoria_id}
+
     def _registrar_salida(self, tabla, categoria, monto, fecha, nota,
                           categoria_detalle=None):
         # La tabla viene de una lista cerrada; no se interpola entrada de usuario.
@@ -2077,10 +2136,6 @@ class Nucleo:
         return self.transferir("empresa", "ahorro", "ahorro",
                                monto, fecha=fecha, nota=nota)
 
-    def anular_distribucion(self, distribucion_id, motivo=None):
-        """Solo para filas históricas; lo nuevo se anula como transferencia."""
-        return self._anular("distribuciones", distribucion_id, motivo)
-
     # ------------------------------------------------------------------
     # Cuentas y transferencias
     # ------------------------------------------------------------------
@@ -2148,17 +2203,6 @@ class Nucleo:
         return int(self.c.execute(
             "SELECT costo_gramo_clp FROM v_costo_promedio"
         ).fetchone()[0])
-
-    def costo_promedio_con(self, gramos, monto):
-        """Promedio de pantalla después de una compra, sin escribir nada.
-
-        Es solo una referencia visual: el costo de una venta no usa este
-        número, usa los lotes.
-        """
-        g = int(self.c.execute(
-            "SELECT gramos FROM v_stock_actual").fetchone()[0]) + int(gramos)
-        m = self.stock_historico() + int(monto)
-        return int(round(m / g)) if g > 0 else 0
 
     def stock(self):
         gramos = int(self.c.execute(

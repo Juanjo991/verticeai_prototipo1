@@ -2,33 +2,17 @@ import { useState, useEffect } from 'react'
 import { Hoja } from './Hoja'
 import { HttpError } from '../api'
 import { CampoNumero, CampoTexto, SelectorFecha } from './Campo'
-import { ChipSelector } from './ChipSelector'
+import { SelectorCategoria } from './SelectorCategoria'
+import { comoGasto } from '../categorias'
+import type { Categoria } from '../types'
 import { clp } from '../formato'
 import { getHoyNegocio } from '../tiempo'
-
-type CategoriaGasto = 'comida' | 'ocio' | 'salud' | 'ropa' | 'otro'
-
-const CATEGORIAS_GASTO: { value: CategoriaGasto; label: string }[] = [
-  { value: 'comida', label: 'Comida' },
-  { value: 'ocio', label: 'Ocio' },
-  { value: 'salud', label: 'Salud' },
-  { value: 'ropa', label: 'Ropa' },
-  { value: 'otro', label: 'Otro' },
-]
-
-const AYUDAS: Record<CategoriaGasto, string> = {
-  comida: 'Almuerzo, café, snacks, delivery.',
-  ocio: 'Cine, streaming, videojuegos, salidas.',
-  salud: 'Médico, farmacia, seguros, gimnasio.',
-  ropa: 'Calzado, prendas, accesorios.',
-  otro: 'Nombre libre (máx. 40 caracteres).',
-}
 
 interface ModalGastoPersonalProps {
   abierto: boolean
   onCerrar: () => void
   onConfirmar: (datos: {
-    categoria: CategoriaGasto
+    categoria: string
     categoria_detalle?: string
     monto_clp: number
     fecha: string
@@ -41,8 +25,7 @@ export function ModalGastoPersonal({
   onCerrar,
   onConfirmar,
 }: ModalGastoPersonalProps) {
-  const [categoria, setCategoria] = useState<CategoriaGasto>('comida')
-  const [categoriaDetalle, setCategoriaDetalle] = useState('')
+  const [categoria, setCategoria] = useState<Categoria | null>(null)
   const [monto, setMonto] = useState('')
   const [nota, setNota] = useState('')
   const [fecha, setFecha] = useState(getHoyNegocio())
@@ -51,8 +34,7 @@ export function ModalGastoPersonal({
 
   useEffect(() => {
     if (abierto) {
-      setCategoria('comida')
-      setCategoriaDetalle('')
+      setCategoria(null)
       setMonto('')
       setNota('')
       setFecha(getHoyNegocio())
@@ -61,16 +43,15 @@ export function ModalGastoPersonal({
   }, [abierto])
 
   const montoNum = Number(monto)
-  const valido = montoNum > 0 && !cargando && !(categoria === 'otro' && !categoriaDetalle.trim())
+  const valido = montoNum > 0 && !cargando && categoria !== null
 
   async function manejarConfirmar() {
-    if (!valido) return
+    if (!valido || !categoria) return
     setCargando(true)
     setError('')
     try {
       await onConfirmar({
-        categoria,
-        categoria_detalle: categoria === 'otro' ? categoriaDetalle.trim() : undefined,
+        ...comoGasto(categoria),
         monto_clp: montoNum,
         fecha,
         nota: nota.trim() || undefined,
@@ -95,31 +76,11 @@ export function ModalGastoPersonal({
       idTitulo="gasto-titulo"
     >
       <div className="space-y-rhythm">
-          <section>
-            <p className="etiqueta mb-2">Categoría</p>
-            <ChipSelector<CategoriaGasto>
-              items={CATEGORIAS_GASTO}
-              selected={categoria}
-              onSelect={setCategoria}
-              className="gap-2"
-              chipClassName="chip text-sm px-3"
-              ariaLabel="Categoría de gasto"
-            />
-            {categoria === 'otro' && (
-              <CampoTexto
-                id="modal-gasto-categoria-detalle"
-                etiqueta="Nombre de la categoría"
-                valor={categoriaDetalle}
-                onValor={setCategoriaDetalle}
-                placeholder="Ej: pesas, pocillos, permisos"
-                ayuda="Así aparece en la billetera y reportes. Máx. 40 caracteres."
-                autoFocus={true}
-              />
-            )}
-            {categoria !== 'otro' && (
-              <p className="mt-1 text-xs tinta-suave">{AYUDAS[categoria]}</p>
-            )}
-          </section>
+          <SelectorCategoria
+            ambito="personal"
+            elegida={categoria}
+            onElegir={setCategoria}
+          />
 
           <section>
             <CampoNumero
