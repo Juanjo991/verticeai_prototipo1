@@ -14,19 +14,19 @@ const CUENTAS = [
   {
     codigo: 'empresa',
     nombre: 'Negocio',
-    inicial: 'N',
+    icono: 'trebol',
     sub: 'caja del negocio',
   },
   {
     codigo: 'bolsillo',
     nombre: 'Bolsillo',
-    inicial: 'B',
+    icono: 'billetera',
     sub: 'gastos personales',
   },
   {
     codigo: 'ahorro',
     nombre: 'Ahorro',
-    inicial: 'A',
+    icono: 'alcancia',
     sub: 'guardado',
   },
 ] as const
@@ -137,7 +137,7 @@ export function Inicio() {
                 data-tipo={cuenta.codigo}
                 aria-hidden="true"
               >
-                {cuenta.inicial}
+                <Icono nombre={cuenta.icono} tamano={24} />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">

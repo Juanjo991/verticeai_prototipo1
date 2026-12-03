@@ -75,6 +75,7 @@ respaldo fuera del VPS y desplegar según el informe 06.
 ## Reglas de la PWA
 
 - Nav: Inicio, Negocio, Bolsillo, Ajustes (ADR-0028). Sin botón "+".
+- Carteras con dibujo: Negocio trébol (también en la nav), Bolsillo billetera, Ahorro alcancía; el marco (lleno, doble, punteado) las distingue en blanco y negro.
 - Inicio: total, acciones Cobrar/Gasto/Comprar/Pedido (ADR-0031, propuesta),
   carteras, tira "Hoy", pendientes y **Vender fijo** abajo.
 - Negocio: caja, Operar, deudas, pedidos, clientes, mes, flujo, stock. No repite Vender.

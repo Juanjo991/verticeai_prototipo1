@@ -1269,14 +1269,10 @@ html[data-tema="mono"] .progress-fill-danger {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   border: 1px solid var(--ink);
   border-radius: 2px;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1;
 }
 
 .marca-cuenta[data-tipo="empresa"] {

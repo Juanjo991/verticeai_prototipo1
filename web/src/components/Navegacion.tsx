@@ -20,7 +20,7 @@ export function Navegacion() {
           `nav-boton ${isActive ? 'nav-activo' : ''}`
         }
       >
-        <Icono nombre="stock" tamano={20} />
+        <Icono nombre="trebol" tamano={20} />
         <span>Negocio</span>
       </NavLink>
       <NavLink
