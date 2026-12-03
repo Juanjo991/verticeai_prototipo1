@@ -49,25 +49,25 @@ const OPERAR = [
     ruta: '/comprar',
     icono: 'compra' as const,
     titulo: 'Comprar',
-    detalle: 'Entra stock y sale plata.',
+    detalle: 'Entra tabaco',
   },
   {
     ruta: '/gasto',
     icono: 'gasto' as const,
     titulo: 'Costo',
-    detalle: 'Transporte, packaging, arriendo…',
+    detalle: 'Envíos, arriendo',
   },
   {
     ruta: '/ajuste',
     icono: 'ajuste' as const,
     titulo: 'Ajuste',
-    detalle: 'Sube o baja el stock.',
+    detalle: 'Merma, conteo',
   },
   {
     ruta: '/pedidos',
     icono: 'pedido' as const,
     titulo: 'Pedidos',
-    detalle: 'Encargos por entregar.',
+    detalle: 'Por entregar',
   },
 ]
 
@@ -213,9 +213,8 @@ export function Negocio() {
         <Seccion
           titulo="Operar"
           className="mt-5"
-          extra={<span className="text-micro tinta-suave">4 acciones</span>}
         >
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="grilla-operar mt-3">
             {OPERAR.map((accion) => (
               <Link
                 key={accion.ruta + accion.titulo}
@@ -223,9 +222,13 @@ export function Negocio() {
                 state={origenNegocio}
                 className="celda-operar"
               >
-                <Icono nombre={accion.icono} tamano={20} />
-                <span className="celda-operar-titulo">{accion.titulo}</span>
-                <span className="celda-operar-detalle">{accion.detalle}</span>
+                <span className="celda-operar-marca" aria-hidden="true">
+                  <Icono nombre={accion.icono} tamano={18} />
+                </span>
+                <span className="min-w-0">
+                  <span className="celda-operar-titulo">{accion.titulo}</span>
+                  <span className="celda-operar-detalle">{accion.detalle}</span>
+                </span>
               </Link>
             ))}
           </div>
