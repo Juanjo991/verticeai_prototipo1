@@ -106,3 +106,5 @@ Mapa del código: `../MAPA.md`. Reglas: `../AGENTS.md`.
 | [2026-12-02](sesiones/2026-12-02-home-temas-mono.md) | Home centro de mando, nav por áreas y tema blanco y negro |
 | [2026-12-02](sesiones/2026-12-02-rediseno-completo.md) | Rediseño completo: tipografía, movimiento, Bolsillo, Negocio CRM y Ahorro |
 | [2026-12-02](sesiones/2026-12-02-cierre-traspaso.md) | Cierre y traspaso: estado, decisiones, pendientes y trampas para el próximo agente |
+| [2026-12-03](sesiones/2026-12-03-auditoria-produccion.md) | Auditoría para producción, categorías, acciones en el Inicio y fin del bot |
+| [2026-12-03](sesiones/2026-12-03-ajustes-v1.md) | Ajustes del dueño sobre la v1 y vista previa en el puerto 8446 |
