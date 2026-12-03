@@ -21,9 +21,7 @@ Trabaja en un worktree aparte. Estado y pendientes: `bitacora/06-auditoria-produ
 ./.venv/bin/python scripts/datos_prueba.py  # datos inventados, solo en una base de prueba
 ```
 
-`CONTEXTO.md` (todo el proyecto en un archivo, para pegarlo en una IA) se
-genera con `python3 scripts/contexto.py`; `verificar.sh` lo regenera. No se edita a mano.
-El repo es **público**: nada de rutas del servidor, nombres de nodos, IPs ni datos reales.
+El repo es **público** y su README es técnico, para ingenieros: nada de rutas del servidor, nombres de nodos, IPs, secretos ni datos reales.
 
 Para verificar usa `verificar.sh`, no `npm run build`: sirve en cualquier
 worktree y no pisa el `web/dist` que está en uso.

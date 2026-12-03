@@ -15,10 +15,6 @@ ENLACE=0
 limpiar() { rm -rf "$TMP"; if [[ $ENLACE -eq 1 ]]; then rm -f "$RAIZ/web/node_modules"; fi; }
 trap limpiar EXIT
 
-echo "== Contexto para IA"
-python3 scripts/contexto.py
-git diff --quiet -- CONTEXTO.md 2>/dev/null || echo "CONTEXTO.md cambió: inclúyelo en el commit"
-
 echo "== Pruebas"
 "$PY" -m unittest discover -s tests -t . >"$TMP/pruebas.log" 2>&1 || { cat "$TMP/pruebas.log"; exit 1; }
 grep -E "^(Ran|OK)" "$TMP/pruebas.log"

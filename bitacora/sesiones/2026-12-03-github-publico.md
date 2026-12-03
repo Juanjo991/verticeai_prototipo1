@@ -4,7 +4,7 @@ fecha: 2026-12-03
 tipo: sesion
 ambito: verticeai_prototipo1
 tags: [github, documentacion, seguridad, ia]
-resumen: El repo pasa a GitHub con llave SSH propia (sin token en la URL); como es público, se escribe un README para lectores externos, un CONTEXTO.md generado para conversar con una IA y se quitan de la bitácora los datos del servidor.
+resumen: El repo pasa a GitHub con llave SSH propia (sin token en la URL); como es público, el README pasa a ser técnico (para un ingeniero que lo revise) y se quitan de la bitácora los datos del servidor.
 ---
 
 # 2026-12-03 — GitHub público y contexto para IA
@@ -28,6 +28,14 @@ idealmente pegándoselo a una IA.
   tokens, hashes, llaves, correos), pero sí detalles del servidor; quedan en
   commits antiguos. Su riesgo es bajo porque solo se alcanzan dentro del tailnet.
 
+**Cambio de rumbo (mismo día)**
+- El dueño no quiere el enfoque "pégalo en una IA" ni la historia del problema:
+  el README es para un ingeniero de software que juzgue lo construido (stack,
+  arquitectura, núcleo, modelo de datos, API, pruebas, limitaciones).
+  `CONTEXTO.md` y `scripts/contexto.py` se retiraron.
+- `main` en GitHub se adelanta a esta rama para que el link del repo muestre el
+  README nuevo. El `main` local del árbol de producción no se tocó.
+
 **Siguiente**
 - El dueño revoca el token viejo en GitHub.
-- Decidir si la portada de GitHub muestra esta rama o se espera la fusión.
+- Ojo: un `git pull` en el árbol de producción traería todo esto a disco.
