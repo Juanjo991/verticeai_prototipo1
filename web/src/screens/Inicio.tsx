@@ -12,8 +12,8 @@ import type { Panel } from '../types'
 
 const CUENTAS = {
   empresa: { nombre: 'Negocio', emoji: '🍀', sub: 'Caja del negocio' },
-  bolsillo: { nombre: 'Bolsillo', emoji: '👛', sub: 'Lo tuyo' },
-  ahorro: { nombre: 'Ahorro', emoji: '🐷', sub: 'Guardado' },
+  bolsillo: { nombre: 'Bolsillo', icono: 'billetera', sub: 'Lo tuyo' },
+  ahorro: { nombre: 'Ahorro', icono: 'boveda', sub: 'Guardado' },
 } as const
 
 // "2026-10-04" → "4/10": la deuda vieja se ve sin ocupar dos líneas.
@@ -126,7 +126,7 @@ export function Inicio() {
                 data-cuenta={codigo}
               >
                 <span className="cartera-emoji" aria-hidden="true">
-                  {cuenta.emoji}
+                  <Icono nombre={cuenta.icono} tamano={24} />
                 </span>
                 <span className="cartera-nombre mt-3">{cuenta.nombre}</span>
                 <span className={saldo < 0 ? 'negativo' : ''}>

@@ -3,6 +3,7 @@ export type NombreIcono =
   | 'reloj'
   | 'mas'
   | 'billetera'
+  | 'boveda'
   | 'gente'
   | 'flecha'
   | 'atras'
@@ -37,6 +38,8 @@ const trazos: Record<NombreIcono, string> = {
   casa: 'M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z',
   reloj: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
   mas: 'M12 5v14M5 12h14',
+  boveda:
+    'M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-12ZM6.5 19v1.5M17.5 19v1.5M12 8.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM12 8.5V10M12 13v1.5M9 11.5h1.5M13.5 11.5H15',
   billetera: 'M4 7h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 7l2-3h11l2 3M16 13h2',
   gente:
     'M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM21 21v-2a4 4 0 0 0-3-3.87M16.5 3.13a4 4 0 0 1 0 7.75',

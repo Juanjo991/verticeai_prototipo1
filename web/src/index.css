@@ -1321,6 +1321,7 @@ html[data-tema="mono"] .progress-fill-danger {
   height: 44px;
   border-radius: 14px;
   background: color-mix(in srgb, var(--tono) calc(var(--tinte) * 2), var(--surface));
+  color: var(--tono);
   font-size: 1.5rem;
   line-height: 1;
 }
