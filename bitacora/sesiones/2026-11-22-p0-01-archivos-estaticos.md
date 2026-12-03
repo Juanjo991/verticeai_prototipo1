@@ -31,7 +31,7 @@ ruta que sirve la PWA.
 
 - `GET //etc/passwd` → 404 JSON.
 - `GET /%2fetc/passwd` → 404 JSON.
-- `GET //home/benjamin/developer/.env` → 404 JSON.
+- `GET /~/developer/.env` → 404 JSON.
 - `GET //.../negocio.db` → 404 JSON.
 - `GET /` y `GET /vender` → 200 HTML.
 - `GET /assets/index-afziD8Ps.js` → 200 JavaScript.

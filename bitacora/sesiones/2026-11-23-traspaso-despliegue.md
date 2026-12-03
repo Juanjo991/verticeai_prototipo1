@@ -41,10 +41,10 @@ una sesión nueva audite el sistema y lo despliegue con Tailscale.
 
 **Datos del VPS verificados (sin leer `.env`)**
 
-- Linux x86_64, systemd 255, usuario `benjamin` con `Linger=yes`.
+- Linux x86_64, systemd 255, usuario del servidor con `Linger=yes`.
 - Tailscale instalado por snap: `/snap/bin/tailscale` (no está en `PATH`),
-  versión 1.102.3. Nodo `vmi3740467`, IP `100.91.255.29`, tailnet
-  `taila39a22.ts.net`. El teléfono antiguo aparece como `lenovo-yoga-tab-plus`;
+  versión 1.102.3. Nodo `<nodo>`, IP `<ip-tailscale>`, tailnet
+  `<tailnet>.ts.net`. El teléfono antiguo aparece como `<tablet>`;
   el teléfono nuevo todavía no está en la tailnet.
 - Tailscale Serve ya publica **443** hacia `http://127.0.0.1:4096`, que es
   OpenCode. No tocar, no reiniciar, no hacer `serve reset`.
@@ -57,8 +57,8 @@ una sesión nueva audite el sistema y lo despliegue con Tailscale.
 - `sudo -n` no está disponible. El servicio de usuario no necesita sudo; el
   comando de Tailscale Serve puede requerir que el usuario lo ejecute.
 - OpenCode tiene manifest y service worker; se puede instalar como PWA en
-  `https://vmi3740467.taila39a22.ts.net`. Vértice quedará como otra PWA en
-  `https://vmi3740467.taila39a22.ts.net:8443`.
+  `https://<nodo>.<tailnet>.ts.net`. Vértice quedará como otra PWA en
+  `https://<nodo>.<tailnet>.ts.net:8443`.
 
 **Plan de despliegue**
 

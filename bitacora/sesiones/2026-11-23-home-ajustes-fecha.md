@@ -104,7 +104,7 @@ Vender debe partir de las cantidades usuales y Ajustes debe centralizar la app.
   tiene `negocio.db`. No leer `.env`, no crear base de producción, no tocar el
   443 de OpenCode ni usar Tailscale Funnel.
 - Despliegue: `vertice-api.service` en `127.0.0.1:8000`; 8443 por Tailscale
-  Serve. La ruta publicada es `https://vmi3740467.taila39a22.ts.net:8443`.
+  Serve. La ruta publicada es `https://<nodo>.<tailnet>.ts.net:8443`.
 - El service worker puede servir el build anterior hasta la segunda recarga;
   desregistrarlo y limpiar `caches` al verificar cambios.
 - Prioridad sugerida: cerrar los detalles visuales del Home (duplicado “Te

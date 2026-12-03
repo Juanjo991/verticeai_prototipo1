@@ -15,7 +15,7 @@ contexto.
 
 ## Estado al cerrar
 
-- **Repo:** `/home/benjamin/developer/agencia/verticeai/verticeai_prototipo1`
+- **Repo:** `~/developer/agencia/verticeai/verticeai_prototipo1`
 - **Stack:** Python 3.12 + SQLite + FastAPI + React 19 + Vite 8 + Tailwind 4.
 - **Pruebas:** **274 en verde**.
 - **Build:** `npm run build` OK.

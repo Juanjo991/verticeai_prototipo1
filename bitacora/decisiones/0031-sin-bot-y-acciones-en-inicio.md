@@ -2,7 +2,7 @@
 id: 0031
 fecha: 2026-12-03
 tipo: decision
-estado: propuesta
+estado: aceptada (bot); acciones sin efecto por 0032
 ambito: verticeai_prototipo1
 tags: [bot, navegacion, inicio]
 resumen: Se elimina el bot (confirmado); el Inicio suma Cobrar, Gasto, Comprar y Pedido con dibujo (propuesta por revisar).
