@@ -14,19 +14,19 @@ const CUENTAS = [
   {
     codigo: 'empresa',
     nombre: 'Negocio',
-    icono: 'trebol',
+    emoji: '🍀',
     sub: 'caja del negocio',
   },
   {
     codigo: 'bolsillo',
     nombre: 'Bolsillo',
-    icono: 'billetera',
+    emoji: '👛',
     sub: 'gastos personales',
   },
   {
     codigo: 'ahorro',
     nombre: 'Ahorro',
-    icono: 'alcancia',
+    emoji: '🐷',
     sub: 'guardado',
   },
 ] as const
@@ -137,7 +137,7 @@ export function Inicio() {
                 data-tipo={cuenta.codigo}
                 aria-hidden="true"
               >
-                <Icono nombre={cuenta.icono} tamano={24} />
+                {cuenta.emoji}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">
@@ -299,9 +299,16 @@ export function Inicio() {
       )}
 
       </div>
-      <div className="barra-accion">
-        <Link to="/vender" className="btn btn-primary btn-lg w-full">
+      <div className="barra-accion barra-doble">
+        <Link to="/vender" className="btn btn-primary btn-lg">
           Vender
+        </Link>
+        <Link
+          to="/consumo"
+          state={estadoVolver('/', 'Inicio')}
+          className="btn btn-outline btn-lg"
+        >
+          Consumo
         </Link>
       </div>
     </>

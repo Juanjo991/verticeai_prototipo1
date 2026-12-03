@@ -6,6 +6,7 @@ import { Navegacion } from './Navegacion'
 // Rutas que son "modales de acción" — no muestran nav inferior
 const RUTAS_SIN_NAV = new Set([
   '/vender',
+  '/consumo',
   '/comprar',
   '/gasto',
   '/ajuste',

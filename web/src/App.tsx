@@ -14,6 +14,7 @@ import { Clientes } from './screens/Clientes'
 import { Cobrar } from './screens/Cobrar'
 import { ColaPendientes } from './screens/ColaPendientes'
 import { Comprar } from './screens/Comprar'
+import { Consumo } from './screens/Consumo'
 import { Entrar } from './screens/Entrar'
 import { Gasto } from './screens/Gasto'
 import { Inicio } from './screens/Inicio'
@@ -149,6 +150,7 @@ function AppConToast() {
         <Routes>
           <Route path="/" element={<Inicio />} />
           <Route path="/vender" element={<Vender />} />
+          <Route path="/consumo" element={<Consumo />} />
           <Route
             path="/registrar"
             element={<Navigate to="/billeteras/empresa" replace />}

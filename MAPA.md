@@ -31,6 +31,7 @@ graph TD
 | Cobros | `registrar_pago` | `escritura.py` | `Cobrar` | `test_api` |
 | Stock y costo | `registrar_compra`, `registrar_ajuste`, `_costo_fifo` | `escritura.py` | `Comprar`, `Ajuste`, `Stock` | `test_nucleo` |
 | Categorías | `categorias`, `crear_categoria`, `archivar_categoria` | `/categorias` | `categorias.ts`, `SelectorCategoria`, `Reparto` | `test_categorias` |
+| Consumo personal | `registrar_ajuste` (faltante, motivo "Consumo personal"), `consumo_propio` | `/ajustes` | `Consumo` | `test_nucleo` |
 | Apertura | `guardar_apertura` | `/apertura` | `Apertura`, `OnboardingApertura` | `test_apertura` |
 | Ajustes del negocio | `actualizar_config` | `/config` | `Ajustes` | `test_categorias`, `test_api` |
 | Respaldo | — | `respaldo.py` | `Respaldo` | `test_respaldo` |

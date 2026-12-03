@@ -76,9 +76,9 @@ respaldo fuera del VPS y desplegar según el informe 06.
 ## Reglas de la PWA
 
 - Nav: Inicio, Bolsillo, Ajustes. Al Negocio se entra por su cartera en el Inicio. Sin botón "+".
-- Carteras con dibujo: Negocio trébol (también en la nav), Bolsillo billetera, Ahorro alcancía; el marco (lleno, doble, punteado) las distingue en blanco y negro.
+- Carteras con emoji (pedido del dueño): Negocio 🍀, Bolsillo 👛, Ahorro 🐷; el marco (lleno, doble, punteado) se mantiene.
 - Inicio: total, acciones Cobrar/Gasto/Comprar/Pedido (ADR-0031, propuesta),
-  carteras, tira "Hoy", pendientes y **Vender fijo** abajo.
+  carteras, tira "Hoy", pendientes y abajo **Vender** (protagonista) + **Consumo** (`/consumo`: lo que fuma el dueño, un ajuste faltante con motivo "Consumo personal").
 - Negocio: caja, Operar, deudas, pedidos, clientes, mes, flujo, stock. No repite Vender.
 - Las pantallas de operación vuelven a su origen (`volver`).
 - La fecha "hoy" viene del servidor, nunca del teléfono.

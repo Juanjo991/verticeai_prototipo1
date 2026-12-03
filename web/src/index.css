@@ -1281,12 +1281,11 @@ html[data-tema="mono"] .progress-fill-danger {
   height: 36px;
   border: 1px solid var(--ink);
   border-radius: 2px;
+  font-size: 1.25rem;
+  line-height: 1;
 }
 
-.marca-cuenta[data-tipo="empresa"] {
-  background: var(--ink);
-  color: var(--ground);
-}
+.marca-cuenta[data-tipo="empresa"] { border-width: 2px; }
 
 .marca-cuenta[data-tipo="bolsillo"] { border: 3px double var(--ink); }
 .marca-cuenta[data-tipo="ahorro"] { border-style: dotted; }
@@ -1383,3 +1382,10 @@ html[data-tema="mono"] .progress-fill-danger {
 .categoria-nueva { border-style: dashed; }
 .categoria-dibujo { min-height: 48px; }
 .grilla-categorias { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* Vender manda; Consumo va al lado, más angosto. */
+.barra-doble {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 8px;
+}
