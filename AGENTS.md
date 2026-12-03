@@ -67,6 +67,7 @@ respaldo fuera del VPS y desplegar según el informe 06.
   movimiento, lo conocido queda congelado.
 - El precio por gramo es referencia: no cambia ventas guardadas.
 - Fechas y sellos en la zona del negocio (`config.zona_horaria`).
+- En la PWA el gasto del negocio se llama **costo** ("Costo del negocio"); en código y API sigue siendo `gasto`. El costo de lo vendido se muestra como "Costo del tabaco".
 - Categorías en la tabla `categorias` (ADR-0030): con `codigo` se guardan por
   código; sin él, como `otro` + `categoria_detalle`. Quitar archiva. Los dibujos
   permitidos están en `ICONOS_CATEGORIA` (núcleo) y en `Icono.tsx`. Los ingresos
@@ -74,7 +75,7 @@ respaldo fuera del VPS y desplegar según el informe 06.
 
 ## Reglas de la PWA
 
-- Nav: Inicio, Negocio, Bolsillo, Ajustes (ADR-0028). Sin botón "+".
+- Nav: Inicio, Bolsillo, Ajustes. Al Negocio se entra por su cartera en el Inicio. Sin botón "+".
 - Carteras con dibujo: Negocio trébol (también en la nav), Bolsillo billetera, Ahorro alcancía; el marco (lleno, doble, punteado) las distingue en blanco y negro.
 - Inicio: total, acciones Cobrar/Gasto/Comprar/Pedido (ADR-0031, propuesta),
   carteras, tira "Hoy", pendientes y **Vender fijo** abajo.
@@ -87,7 +88,7 @@ respaldo fuera del VPS y desplegar según el informe 06.
 - El service worker pregunta antes de actualizar.
 - Diseño en `web/src/index.css`: papel y tinta; rojo solo para deuda, pérdida y
   anulación; temas claro, oscuro y blanco y negro (ADR-0029). Schibsted Grotesk
-  y cifras en IBM Plex Mono. Texto mínimo 12 px; toques de 44 px.
+  y cifras en IBM Plex Mono. Texto mínimo 14 px (`--text-xs`), chico 15 px; toques de 44 px.
 - Un `position: fixed` no va dentro de `.aparece` (la animación lo ancla ahí).
 
 ## Trampas

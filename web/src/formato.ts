@@ -111,7 +111,7 @@ export const nombreTipo = (tipo: string): string => {
   const nombres: Record<string, string> = {
     venta: 'Venta',
     compra: 'Compra',
-    gasto: 'Gasto',
+    gasto: 'Costo del negocio',
     gasto_personal: 'Gasto personal',
     ingreso: 'Ingreso',
     ajuste: 'Ajuste',

@@ -39,7 +39,7 @@ const NOMBRES_CUENTA: Record<string, string> = {
 
 const ACCIONES = [
   { ruta: '/cobrar', nombre: 'Cobrar', icono: 'plata' },
-  { ruta: '/gasto', nombre: 'Gasto', icono: 'gasto' },
+  { ruta: '/gasto', nombre: 'Costo', icono: 'gasto' },
   { ruta: '/comprar', nombre: 'Comprar', icono: 'compra' },
   { ruta: '/pedidos/nuevo', nombre: 'Pedido', icono: 'pedido' },
 ] as const

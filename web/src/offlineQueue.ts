@@ -63,7 +63,7 @@ const ETIQUETAS_PENDIENTE: Array<{ prefijo: string; etiqueta: string }> = [
   { prefijo: '/api/v1/pedidos/', etiqueta: 'Pedido' },
   { prefijo: '/api/v1/apertura/reabrir', etiqueta: 'Reabrir apertura' },
   { prefijo: '/api/v1/apertura', etiqueta: 'Apertura' },
-  { prefijo: '/api/v1/gastos', etiqueta: 'Gasto' },
+  { prefijo: '/api/v1/gastos', etiqueta: 'Costo del negocio' },
   { prefijo: '/api/v1/ajustes', etiqueta: 'Ajuste de stock' },
   { prefijo: '/api/v1/compras', etiqueta: 'Compra de stock' },
   { prefijo: '/api/v1/transferencias', etiqueta: 'Mover plata' },

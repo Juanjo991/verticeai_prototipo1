@@ -1,12 +1,20 @@
 @import "tailwindcss";
 
+/* Piso de lectura: 14 px; texto chico de 15 px (pedido del dueño). */
+@theme {
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.35;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.4;
+}
+
 /* avoid-ai-design-ignore-file: SD1 */
 /* Vértice — Design System Contract v1.2
    Personaje: "libreta de mostrador". Papel y tinta; la cifra es el material.
    Solo deuda, pérdida y atraso van en rojo. En el tema mono no hay color:
    el estado se marca con signo, doble subrayado, trama o texto.
    Tipografía: Schibsted Grotesk Variable (UI/titulares) + IBM Plex Mono (cifras).
-   Escala: 12 / 14 / 16 / 18 / 22 / 32 / 44. */
+   Escala: 14 / 15 / 16 / 18 / 22 / 32 / 44. */
 
 :root {
   /* Fonts */
@@ -391,13 +399,13 @@ textarea:focus-visible,
 }
 
 .text-small {
-  font-size: 0.875rem; /* 14 */
+  font-size: 0.9375rem; /* 15 */
   line-height: 1.45;
   letter-spacing: 0;
 }
 
 .text-micro {
-  font-size: 0.75rem; /* 12 */
+  font-size: 0.875rem; /* 14 */
   font-weight: 450;
   line-height: 1.4;
   letter-spacing: 0;
@@ -420,14 +428,14 @@ textarea:focus-visible,
 }
 .text-mono-sm {
   font-family: var(--font-mono);
-  font-size: 0.875rem; /* 14 */
+  font-size: 0.9375rem; /* 15 */
   font-weight: 500;
   line-height: 1.3;
   letter-spacing: -0.01em;
 }
 .text-mono-xs {
   font-family: var(--font-mono);
-  font-size: 0.75rem; /* 12 */
+  font-size: 0.875rem; /* 14 */
   font-weight: 500;
   line-height: 1.35;
   letter-spacing: -0.01em;
@@ -436,7 +444,7 @@ textarea:focus-visible,
 /* Etiqueta — label sobre input/chip. Nunca all-caps. */
 .etiqueta {
   color: var(--ink-muted);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 450;
   letter-spacing: 0;
   text-transform: none;
@@ -619,8 +627,8 @@ html[data-tema="mono"] .negativo {
 
 /* Tamaños: ningún target táctil bajo 44 px. */
 .btn-lg { height: 52px; padding: 0 20px; font-size: 1rem; }
-.btn-md { height: 44px; padding: 0 16px; font-size: 0.875rem; }
-.btn-sm { height: 44px; padding: 0 12px; font-size: 0.75rem; }
+.btn-md { height: 44px; padding: 0 16px; font-size: 0.9375rem; }
+.btn-sm { height: 44px; padding: 0 12px; font-size: 0.875rem; }
 .btn-icon { width: 44px; height: 44px; padding: 0; }
 
 /* Los hovers solo existen donde hay puntero fino. */
@@ -653,7 +661,7 @@ html[data-tema="mono"] .negativo {
   border-radius: var(--radius-sharp);
   background: transparent;
   color: var(--ink);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
   transition: background var(--dur-140) var(--ease-salida),
@@ -827,7 +835,7 @@ html[data-tema="mono"] .negativo {
 
 .toast-icon { flex-shrink: 0; margin-top: 2px; color: var(--ink-muted); }
 
-.toast-message { color: var(--ink-muted); font-size: 0.8125rem; line-height: 1.4; margin-top: 2px; }
+.toast-message { color: var(--ink-muted); font-size: 0.875rem; line-height: 1.4; margin-top: 2px; }
 
 /* ----- EMPTY STATE ----- */
 .empty-state {
@@ -855,7 +863,7 @@ html[data-tema="mono"] .negativo {
 }
 
 .empty-state-message {
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   line-height: 1.5;
   max-width: 28ch;
   margin-bottom: var(--space-5);
@@ -926,7 +934,7 @@ html[data-tema="mono"] .progress-fill-danger {
   border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--negative) 5%, var(--surface));
   color: var(--ink);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
 }
 
 /* ----- HELPERS ----- */
@@ -961,7 +969,7 @@ html[data-tema="mono"] .progress-fill-danger {
   right: 0;
   bottom: 0;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   align-items: end;
   max-width: 520px;
   margin: 0 auto;
@@ -987,7 +995,7 @@ html[data-tema="mono"] .progress-fill-danger {
   padding: 5px 2px;
   color: var(--ink-muted);
   text-decoration: none;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 650;
   transition: color var(--dur-140) var(--ease-salida);
 }
@@ -1025,7 +1033,7 @@ html[data-tema="mono"] .progress-fill-danger {
   border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--negative) 8%, var(--surface));
   color: var(--ink);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   text-decoration: none;
   box-shadow: var(--shadow-paper);
@@ -1046,7 +1054,7 @@ html[data-tema="mono"] .progress-fill-danger {
   background: var(--negative);
   color: var(--ground);
   font-family: var(--font-mono);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 
@@ -1120,12 +1128,12 @@ html[data-tema="mono"] .progress-fill-danger {
 
 .celda-operar-titulo {
   font-weight: 680;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
 }
 
 .celda-operar-detalle {
   color: var(--ink-muted);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   line-height: 1.35;
 }
 
@@ -1357,7 +1365,7 @@ html[data-tema="mono"] .progress-fill-danger {
   border-radius: var(--radius-sharp);
   background: var(--surface);
   color: var(--ink);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.2;
   text-align: center;

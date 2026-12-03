@@ -1679,13 +1679,16 @@ class Nucleo:
             return f"Compra · {r['proveedor']}" if r and r["proveedor"] else "Compra"
         if tipo == "gasto":
             r = self.c.execute(
-                "SELECT categoria FROM gastos WHERE id = ?", (oid,)).fetchone()
-            return f"Gasto · {r['categoria']}" if r else "Gasto"
+                "SELECT categoria, categoria_detalle FROM gastos WHERE id = ?",
+                (oid,)).fetchone()
+            return (f"Costo · {r['categoria_detalle'] or r['categoria']}"
+                    if r else "Costo")
         if tipo == "gasto_personal":
             r = self.c.execute(
-                "SELECT categoria FROM gastos_personales WHERE id = ?",
-                (oid,)).fetchone()
-            return (f"Gasto personal · {r['categoria']}" if r
+                "SELECT categoria, categoria_detalle FROM gastos_personales "
+                "WHERE id = ?", (oid,)).fetchone()
+            return (f"Gasto personal · {r['categoria_detalle'] or r['categoria']}"
+                    if r
                     else "Gasto personal")
         if tipo == "ingreso":
             r = self.c.execute(

@@ -15,15 +15,6 @@ export function Navegacion() {
         <span>Inicio</span>
       </NavLink>
       <NavLink
-        to="/billeteras/empresa"
-        className={({ isActive }) =>
-          `nav-boton ${isActive ? 'nav-activo' : ''}`
-        }
-      >
-        <Icono nombre="trebol" tamano={20} />
-        <span>Negocio</span>
-      </NavLink>
-      <NavLink
         to="/billeteras/bolsillo"
         className={({ isActive }) =>
           `nav-boton ${isActive ? 'nav-activo' : ''}`

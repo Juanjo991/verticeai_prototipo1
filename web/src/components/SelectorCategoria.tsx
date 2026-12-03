@@ -105,7 +105,7 @@ export function SelectorCategoria({
       </button>
       {modo === 'quitar' && (
         <p className="text-xs tinta-suave">
-          Los gastos ya anotados no cambian.
+          Lo ya anotado no cambia.
         </p>
       )}
 

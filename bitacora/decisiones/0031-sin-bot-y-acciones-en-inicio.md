@@ -18,3 +18,9 @@ Las acciones frecuentes quedaban a dos toques.
 Cobrar y Gasto tienen dos entradas.
 ## Descartado
 Botón flotante "+".
+
+## Ajuste (2026-12-03, pedido del dueño)
+- La nav queda en Inicio, Bolsillo y Ajustes: al Negocio se entra por su cartera (ajusta 0028).
+- En pantalla, el gasto del negocio se llama "costo"; el código sigue diciendo `gasto`.
+- Categorías iniciales del negocio: Transporte, Packaging, Herramientas y Arriendo.
+- Letra mínima 14 px.

@@ -17,6 +17,7 @@ const KILOS = [
   { valor: 100, etiqueta: '100 g' },
   { valor: 500, etiqueta: '500 g' },
   { valor: 1000, etiqueta: '1 kg' },
+  { valor: 2000, etiqueta: '2 kg' },
 ]
 
 export function Comprar() {
@@ -278,7 +279,7 @@ export function Comprar() {
           {guardando ? 'Guardando…' : `Guardar compra · ${clp(montoNumero)}`}
         </button>
         <p className="mt-1 text-center text-xs tinta-suave">
-          Sale de la caja del Negocio; entra al inventario y no es un gasto.
+          Sale de la caja del Negocio; entra al inventario y no es un costo del negocio.
         </p>
       </div>
     </div>

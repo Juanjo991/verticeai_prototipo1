@@ -357,7 +357,7 @@ export function Vender() {
 
         <div className="card mt-6 p-4">
           <div className="fila">
-            <span className="etiqueta">Costo</span>
+            <span className="etiqueta">Costo del tabaco</span>
             <span className="num">{clp(resultado.costo_total_clp)}</span>
           </div>
           <div className="fila mt-2">

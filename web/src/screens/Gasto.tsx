@@ -29,7 +29,7 @@ export function Gasto() {
   const volver = useVolver()
   async function guardar() {
     if (!Number.isInteger(montoNumero) || montoNumero <= 0) {
-      setError('Escribe lo que gastaste.')
+      setError('Escribe cuánto fue.')
       return
     }
     if (!categoria) {
@@ -87,7 +87,7 @@ export function Gasto() {
       <div className="aparece pb-10">
         <header className="fila">
           <BotonVolver />
-          <p className="etiqueta">Gasto guardado</p>
+          <p className="etiqueta">Costo guardado</p>
         </header>
 
         <div className="mt-10">
@@ -105,7 +105,7 @@ export function Gasto() {
             className="btn btn-primary btn-md"
             onClick={otroGasto}
           >
-            Otro gasto
+            Otro costo
           </button>
           <button
             type="button"
@@ -126,7 +126,7 @@ export function Gasto() {
         <p className="etiqueta">Negocio</p>
       </header>
 
-      <h1 className="text-h2 mt-6">Gasto del negocio</h1>
+      <h1 className="text-h2 mt-6">Costo del negocio</h1>
       <p className="mt-2 max-w-[34ch] text-sm tinta-suave">
         Baja la ganancia. No es una compra de inventario.
       </p>
@@ -184,10 +184,10 @@ export function Gasto() {
           onClick={() => void guardar()}
           disabled={guardando}
         >
-          {guardando ? 'Guardando…' : `Guardar gasto · ${clp(montoNumero)}`}
+          {guardando ? 'Guardando…' : `Guardar costo · ${clp(montoNumero)}`}
         </button>
         <p className="mt-1 text-center text-xs tinta-suave">
-          El gasto baja la ganancia; no es inventario.
+          El costo baja la ganancia; no es inventario.
         </p>
       </div>
     </div>

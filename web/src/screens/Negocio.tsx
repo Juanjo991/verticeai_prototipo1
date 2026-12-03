@@ -45,8 +45,8 @@ const OPERAR = [
   {
     ruta: '/gasto',
     icono: 'gasto' as const,
-    titulo: 'Gasto',
-    detalle: 'Transporte, packaging, otro.',
+    titulo: 'Costo',
+    detalle: 'Transporte, packaging, arriendo…',
   },
   {
     ruta: '/ajuste',
@@ -299,17 +299,17 @@ export function Negocio() {
               />
             </span>
             <p className="mt-1 text-micro tinta-suave">
-              Después de costo y gastos
+              Ventas menos tabaco y costos
             </p>
           </div>
           <div className="metrica">
-            <p className="etiqueta">Gastos y compras</p>
+            <p className="etiqueta">Costos y compras</p>
             <Monto
               valor={gastosTotales}
               className="mt-1 block text-mono-sm"
             />
             <p className="mt-1 text-micro tinta-suave">
-              Gastos {clp(empresa.ganancia.gastos)} · Compras {clp(caja.compras)}
+              Costos {clp(empresa.ganancia.gastos)} · Compras {clp(caja.compras)}
             </p>
           </div>
           <div className="metrica">
@@ -408,13 +408,13 @@ export function Negocio() {
       </Seccion>
 
       <Seccion
-        titulo="En qué se gastó"
+        titulo="Costos del negocio"
         className="mt-7"
         extra={<span className="text-micro tinta-suave">Mes en curso</span>}
       >
         <Reparto
           datos={empresa.gastos_categoria}
-          vacio="Sin gastos del negocio este mes."
+          vacio="Sin costos del negocio este mes."
         />
       </Seccion>
 
