@@ -40,3 +40,7 @@ graph TD
 - `App.tsx`: sesión y rutas. `api.ts`: llamadas y caché de 10 s. `types.ts`: contratos.
 - `screens/`: una por ruta. `components/`: piezas compartidas.
 - `index.css`: todo el sistema visual.
+
+## Verificar
+
+`./scripts/verificar.sh`. No hay pruebas automáticas de la PWA: las pantallas se revisan en el navegador.

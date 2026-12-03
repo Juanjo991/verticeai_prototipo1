@@ -15,13 +15,20 @@ Trabaja en un worktree aparte. Estado y pendientes: `bitacora/06-auditoria-produ
 ## Comandos
 
 ```bash
-./.venv/bin/python -m unittest discover -s tests -t .   # 224 pruebas
-(cd web && npm run build && npm run lint)               # lint: 28 avisos previos
-./.venv/bin/python crear_db.py                          # base nueva
-./.venv/bin/python scripts/migrar.py                    # actualiza una base (respalda antes)
+./scripts/verificar.sh                      # pruebas (224), compila sin publicar y lint (28 avisos previos)
+./.venv/bin/python crear_db.py              # base nueva
+./.venv/bin/python scripts/migrar.py        # actualiza una base (respalda antes)
+./.venv/bin/python scripts/datos_prueba.py  # datos inventados, solo en una base de prueba
 ```
 
-Un worktree no trae `.venv` ni `web/node_modules`: usa los del árbol principal.
+Para verificar usa `verificar.sh`, no `npm run build`: sirve en cualquier
+worktree y no pisa el `web/dist` que está en uso.
+
+## Dónde quedamos (2026-12-03)
+
+v1 en la rama `mejoras-produccion`, sin fusionar ni desplegar; espera la
+revisión del dueño. Pendiente: revocar el token del remoto git, vista previa,
+respaldo fuera del VPS y desplegar según el informe 06.
 
 ## Reglas de construcción
 
