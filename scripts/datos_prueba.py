@@ -7,7 +7,6 @@ Se niega a correr si ya hay ventas, para no duplicar. La base queda con los dato
 no los borra. El bot de Telegram lee esa misma base.
 """
 import sys
-from datetime import datetime
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent

@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta
 
 from bot import estados
-from reportes import fecha, gramos, mes_largo, parsear_fecha, parsear_gramos, parsear_monto, pesos
+from reportes import gramos, mes_largo, parsear_fecha, parsear_gramos, parsear_monto, pesos
 
 CANCELAR = ("cancelar", "❌ Cancelar")
 
@@ -105,7 +105,6 @@ def texto(n, estado, entrada):
 
 
 def boton(n, estado, callback):
-    d = estado["datos"]
 
     if callback in ("cancelar", "menu"):
         return estados.respuesta("", [], None)

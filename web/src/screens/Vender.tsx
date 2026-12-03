@@ -56,6 +56,7 @@ export function Vender() {
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [resultado, setResultado] = useState<VentaCreada | null>(null)
+  const [enCola, setEnCola] = useState(false)
   const [recalculo, setRecalculo] = useState(0)
   // La clave y la guardia viven en refs: dos toques seguidos no deben crear
   // dos ventas ni dos Idempotency-Key distintas.
@@ -104,11 +105,18 @@ export function Vender() {
     }
   }, [gramosNumero, montoManual, recalculo])
 
+  // Mientras llega la referencia de los gramos nuevos, el monto en pantalla
+  // todavía es el de la cantidad anterior: no se puede guardar con ese.
+  const esperandoReferencia =
+    !montoManual && gramosNumero > 0 && calculo?.gramos !== gramosNumero
+
   function elegirGramos(valor: number) {
     setGramosTexto(String(valor))
     setMontoManual(false)
     setMontoTexto('')
     setError('')
+    // Tocar el chip ya elegido también debe reponer el monto.
+    setRecalculo((n) => n + 1)
     claveOperacion.current = null
   }
 
@@ -151,7 +159,7 @@ export function Vender() {
   }
 
   async function guardar() {
-    if (guardandoRef.current) return
+    if (guardandoRef.current || esperandoReferencia) return
     const monto = Number(montoTexto)
     if (!gramosNumero || gramosNumero <= 0) {
       setError('Escribe los gramos.')
@@ -209,13 +217,18 @@ export function Vender() {
     guardandoRef.current = false
     setGuardando(false)
     
-    if (!resultado.ok) {
-      return
+    // Sin red la venta ya quedó en la cola. Dejar el formulario abierto
+    // invita a editarlo y guardarla dos veces.
+    if (!resultado.ok && resultado.error.codigo === 'red') {
+      guardarUltimaCantidad(gramosNumero)
+      setError('')
+      setEnCola(true)
     }
   }
 
   function nuevaVenta() {
     setResultado(null)
+    setEnCola(false)
     setGramosTexto(String(leerUltimaCantidad() || 1))
     setMontoTexto('')
     setMontoManual(false)
@@ -294,6 +307,38 @@ export function Vender() {
     )
   }
 
+  if (enCola) {
+    return (
+      <div className="aparece">
+        <header className="fila">
+          <BotonVolver />
+          <p className="etiqueta">Sin conexión</p>
+        </header>
+
+        <div className="mt-10">
+          <h1 className="text-h2">Venta por enviar</h1>
+          <Monto valor={Number(montoTexto)} cifra className="mt-2" />
+          <p className="mt-2 tinta-suave">
+            {gramos(gramosNumero)} · {alias} · {fechaCorta(fecha)}
+          </p>
+          <p className="aviso mt-4 text-sm" role="status">
+            Quedó guardada en este teléfono y se envía cuando vuelva la red.
+            No la registres de nuevo.
+          </p>
+        </div>
+
+        <div className="mt-6 grid grid-cols-2 gap-2">
+          <button className="btn btn-primary btn-md" onClick={nuevaVenta}>
+            Otra venta
+          </button>
+          <Link to="/pendientes" className="btn btn-ghost btn-md">
+            Ver pendientes
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
   if (resultado) {
     return (
       <div className="aparece">
@@ -352,13 +397,14 @@ export function Vender() {
   }
 
   return (
-    <div className="aparece pb-10">
+    <>
+    <div className="aparece pb-36">
       <header className="fila">
         <BotonVolver />
         <p className="etiqueta">Negocio · Venta rápida</p>
       </header>
 
-      <h1 className="text-h2 mt-6">¿Cuánto vendiste?</h1>
+      <h1 className="text-h2 mt-6 mb-4">¿Cuánto vendiste?</h1>
 
       <ChipSelector
         items={[
@@ -512,7 +558,8 @@ export function Vender() {
         <VentasRecientes />
       </section>
 
-      <div className="mt-6 border-t border-[var(--border)] pb-2 pt-3">
+    </div>
+      <div className="barra-accion barra-accion-baja">
         {error && (
           <p className="aviso mb-3 text-sm" role="alert">
             {error}
@@ -521,7 +568,7 @@ export function Vender() {
         <button
           className={`btn btn-lg w-full ${pago === 'fiado' ? 'btn-secondary' : 'btn-primary'}`}
           onClick={guardar}
-          disabled={guardando}
+          disabled={guardando || esperandoReferencia}
         >
           {guardando
             ? 'Guardando…'
@@ -532,7 +579,7 @@ export function Vender() {
           {PAGOS.find((p) => p.valor === pago)?.etiqueta ?? pago}
         </p>
       </div>
-    </div>
+    </>
   )
 }
 

@@ -9,7 +9,7 @@ no hay IA conversacional.
 
 ```bash
 ./.venv/bin/python crear_db.py                   # crea negocio.db
-./.venv/bin/python -m unittest discover -s tests -t . -v  # 274 pruebas
+./.venv/bin/python -m unittest discover -s tests -t . -v  # 275 pruebas
 ./.venv/bin/python -m bot.simular                # prueba la conversación sin Telegram
 ./.venv/bin/python -m bot.app --check            # valida configuración y base
 ./.venv/bin/python -m bot.app                    # arranca el bot

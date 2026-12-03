@@ -1,5 +1,4 @@
 """Pruebas de respaldos: copia local, rotación, credenciales y rutas."""
-import json
 import os
 import sqlite3
 import tempfile

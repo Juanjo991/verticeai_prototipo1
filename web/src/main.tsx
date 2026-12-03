@@ -6,12 +6,15 @@ import '@fontsource/ibm-plex-mono/500.css'
 import '@fontsource/ibm-plex-mono/600.css'
 import './index.css'
 import App from './App'
+import { Falla } from './components/Falla'
 import { aplicarTema, leerTema } from './preferencias'
 
 aplicarTema(leerTema())
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <Falla>
+      <App />
+    </Falla>
   </StrictMode>,
 )

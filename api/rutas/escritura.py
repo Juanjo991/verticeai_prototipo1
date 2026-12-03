@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
@@ -13,10 +14,14 @@ from nucleo import Nucleo
 
 router = APIRouter(dependencies=[Depends(require_sesion)])
 
+# Topes de cordura. El signo y las reglas del negocio los valida el núcleo.
+Monto = Annotated[int, Field(le=1_000_000_000)]
+Gramos = Annotated[int, Field(le=10_000_000)]
+
 
 class VentaIn(BaseModel):
-    gramos: int
-    monto_clp: int | None = None
+    gramos: Gramos
+    monto_clp: Monto | None = None
     persona_id: int | None = None
     forma_pago: str = "efectivo"
     fecha: str | None = None
@@ -24,15 +29,15 @@ class VentaIn(BaseModel):
 
 class PedidoIn(BaseModel):
     persona_id: int
-    gramos: int
-    monto_clp: int | None = None
+    gramos: Gramos
+    monto_clp: Monto | None = None
     fecha_entrega: str | None = None
     fecha: str | None = None
 
 
 class EditarPedidoIn(BaseModel):
-    gramos: int | None = None
-    monto_clp: int | None = None
+    gramos: Gramos | None = None
+    monto_clp: Monto | None = None
     persona_id: int | None = None
     fecha_entrega: str | None = None
     fecha: str | None = None
@@ -40,7 +45,7 @@ class EditarPedidoIn(BaseModel):
 
 
 class PagoIn(BaseModel):
-    monto_clp: int
+    monto_clp: Monto
     fecha: str | None = None
     medio: str | None = None
 
@@ -51,8 +56,8 @@ class ConfirmarIn(BaseModel):
 
 
 class CompraIn(BaseModel):
-    gramos: int
-    monto_clp: int
+    gramos: Gramos
+    monto_clp: Monto
     fecha: str | None = None
     proveedor: str | None = None
     nota: str | None = None
@@ -61,14 +66,14 @@ class CompraIn(BaseModel):
 class GastoIn(BaseModel):
     categoria: str
     categoria_detalle: str | None = None
-    monto_clp: int
+    monto_clp: Monto
     fecha: str | None = None
     nota: str | None = None
 
 
 class AjusteIn(BaseModel):
     tipo: str
-    gramos: int
+    gramos: Gramos
     motivo: str | None = None
     fecha: str | None = None
 
@@ -82,7 +87,7 @@ class ConfigIn(BaseModel):
 class IngresoIn(BaseModel):
     tipo: str
     categoria_detalle: str | None = None
-    monto_clp: int
+    monto_clp: Monto
     fecha: str | None = None
     nota: str | None = None
 
@@ -90,7 +95,7 @@ class IngresoIn(BaseModel):
 class GastoPersonalIn(BaseModel):
     categoria: str
     categoria_detalle: str | None = None
-    monto_clp: int
+    monto_clp: Monto
     fecha: str | None = None
     nota: str | None = None
 
@@ -99,7 +104,7 @@ class TransferenciaIn(BaseModel):
     desde: str
     hacia: str
     motivo: str
-    monto_clp: int
+    monto_clp: Monto
     fecha: str | None = None
     nota: str | None = None
 
@@ -109,10 +114,10 @@ class AnularIn(BaseModel):
 
 
 class AperturaIn(BaseModel):
-    bolsillo_clp: int | None = None
-    ahorro_clp: int | None = None
-    stock_gramos: int | None = None
-    stock_costo_clp: int | None = None
+    bolsillo_clp: Monto | None = None
+    ahorro_clp: Monto | None = None
+    stock_gramos: Gramos | None = None
+    stock_costo_clp: Monto | None = None
     cerrar: bool = False
 
 

@@ -62,7 +62,7 @@ def _restaurar(archivo: str) -> int:
     print("  2. Mueve la base actual a un lado, no la borres:")
     print(f"       mv {respaldo.ruta_base_datos()} "
           f"{respaldo.ruta_base_datos()}.antes-de-restaurar")
-    print(f"  3. Pon la copia en su lugar:")
+    print("  3. Pon la copia en su lugar:")
     print(f"       mv {destino} {respaldo.ruta_base_datos()}")
     print("  4. Arranca el servidor y revisa /api/v1/salud.")
     return 0

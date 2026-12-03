@@ -390,18 +390,6 @@ textarea:focus-visible,
   font-size: 1.125rem; /* 18 */
 }
 
-.text-lead {
-  font-size: 1.125rem; /* 18 */
-  line-height: 1.45;
-  letter-spacing: 0;
-}
-
-.text-body {
-  font-size: 1rem; /* 16 */
-  line-height: 1.5;
-  letter-spacing: 0;
-}
-
 .text-small {
   font-size: 0.875rem; /* 14 */
   line-height: 1.45;
@@ -491,22 +479,13 @@ html[data-tema="mono"] .negativo {
   margin-top: 8px;
 }
 
-
 /* ============================================================
    ESPACIADO — Escala rítmica (no uniforme)
    ============================================================ */
 
 .space-y-rhythm > * + * { margin-top: var(--space-5); }
-.space-y-rhythm-tight > * + * { margin-top: var(--space-3); }
-.space-y-rhythm-loose > * + * { margin-top: var(--space-6); }
 
-.gap-rhythm { gap: var(--space-4); }
-.gap-rhythm-tight { gap: var(--space-2); }
-.gap-rhythm-loose { gap: var(--space-5); }
-
-.p-section { padding-top: var(--space-6); }
 .p-card { padding: var(--space-4); }
-.p-card-tight { padding: var(--space-3); }
 
 /* ============================================================
    ELEVACIÓN / SOMBRA — Papel real
@@ -548,11 +527,6 @@ html[data-tema="mono"] .negativo {
     opacity: 1;
     transform: translateX(0) translateY(0);
   }
-}
-
-@keyframes toast-slide-out {
-  from { opacity: 1; transform: translateX(0); }
-  to { opacity: 0; transform: translateX(120%); }
 }
 
 @keyframes skeleton-pulse {
@@ -659,20 +633,7 @@ html[data-tema="mono"] .negativo {
 }
 
 /* Loading state */
-.btn-loading {
-  position: relative;
-  color: transparent !important;
-}
-.btn-loading::after {
-  content: "";
-  position: absolute;
-  width: 20px;
-  height: 20px;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: spin 0.6s linear infinite;
-}
+
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ----- CHIP / RADIO GROUP ----- */
@@ -734,9 +695,8 @@ html[data-tema="mono"] .negativo {
   border-color: var(--border);
 }
 
-.card-interactive:active { border-color: var(--border-strong); background: var(--ground-hover); }
 @media (hover: hover) {
-  .card-interactive:hover { border-color: var(--border-strong); background: var(--ground-hover); }
+  
 }
 
 /* ----- INPUT ----- */
@@ -861,18 +821,13 @@ html[data-tema="mono"] .negativo {
   animation: toast-slide-in var(--dur-200) var(--ease-sello) both;
 }
 
-.toast.exiting { animation: toast-slide-out var(--dur-fast) var(--ease-gentle) forwards; }
-
-.toast-success { border-left: 4px solid var(--positive); }
+.toast-exito { border-left: 4px solid var(--positive); }
 .toast-error { border-left: 4px solid var(--negative); }
 .toast-info { border-left: 4px solid var(--neutral-viz); }
-.toast-warning { border-left: 4px solid var(--pending); }
 
 .toast-icon { flex-shrink: 0; margin-top: 2px; color: var(--ink-muted); }
-.toast-content { flex: 1; min-width: 0; }
-.toast-title { font-weight: 600; color: var(--ink); font-size: 0.875rem; }
+
 .toast-message { color: var(--ink-muted); font-size: 0.8125rem; line-height: 1.4; margin-top: 2px; }
-.toast-action { flex-shrink: 0; margin-left: var(--space-2); }
 
 /* ----- EMPTY STATE ----- */
 .empty-state {
@@ -906,8 +861,6 @@ html[data-tema="mono"] .negativo {
   margin-bottom: var(--space-5);
 }
 
-.empty-state-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; justify-content: center; }
-
 /* ----- DATA VIZ: barras por transform, nunca por width/height ----- */
 .reparto-barra {
   display: block;
@@ -936,10 +889,9 @@ html[data-tema="mono"] .negativo {
   transition: transform var(--dur-520) var(--ease-sello);
 }
 .progress-fill-primary { background: var(--positive); }
-.progress-fill-warning { background: var(--pending); }
+
 .progress-fill-danger { background: var(--negative); }
-html[data-tema="mono"] .progress-fill-primary,
-html[data-tema="mono"] .progress-fill-warning {
+html[data-tema="mono"] .progress-fill-primary {
   background: repeating-linear-gradient(
     90deg,
     var(--ink) 0 2px,
@@ -962,8 +914,6 @@ html[data-tema="mono"] .progress-fill-danger {
 }
 
 /* ----- DIVIDERS & LINES ----- */
-.linea { border-bottom: 1px solid var(--border); }
-.linea-strong { border-bottom: 1px solid var(--border-strong); }
 
 .fila { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .fila-libro { border-bottom: 1px solid var(--border); }
@@ -998,14 +948,6 @@ html[data-tema="mono"] .progress-fill-danger {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
-}
-
-.punto {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--positive);
-  display: inline-block;
 }
 
 /* ============================================================
@@ -1146,16 +1088,8 @@ html[data-tema="mono"] .progress-fill-danger {
   transition: background var(--dur-140) var(--ease-salida);
 }
 
-.metrica-accionable {
-  cursor: pointer;
-}
-.metrica-accionable:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
-.metrica-accionable:active { background: var(--ground-hover); }
 @media (hover: hover) {
-  .metrica-accionable:hover { background: var(--ground-hover); border-color: var(--ink); }
+  
 }
 
 /* ============================================================
@@ -1236,31 +1170,6 @@ html[data-tema="mono"] .progress-fill-danger {
    OPACIÓN MOVER (radio en Mover plata)
    ============================================================ */
 
-.opcion-mover {
-  display: block;
-  width: 100%;
-  padding: 14px;
-  text-align: left;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  color: var(--ink);
-  cursor: pointer;
-  transition: background var(--dur-140) var(--ease-salida),
-              border-color var(--dur-140) var(--ease-salida);
-}
-
-.opcion-mover[aria-pressed="true"] {
-  border-color: var(--signal);
-  background: color-mix(in srgb, var(--signal) 8%, var(--surface));
-  box-shadow: inset 0 0 0 1px var(--signal);
-}
-
-.opcion-mover:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
-
 /* ============================================================
    ESQUELETO (skeleton loading)
    ============================================================ */
@@ -1280,12 +1189,9 @@ html[data-tema="mono"] .progress-fill-danger {
    ============================================================ */
 
 .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.text-balance { text-wrap: balance; }
-.text-pretty { text-wrap: pretty; }
 
 /* Max measure para lectura */
 .max-w-prose { max-width: 38ch; }
-.max-w-prose-wide { max-width: 52ch; }
 
 /* ============================================================
    HOME — "libreta de mostrador"
@@ -1428,4 +1334,9 @@ html[data-tema="mono"] .progress-fill-danger {
   .barra-accion {
     bottom: calc(79px + env(safe-area-inset-bottom));
   }
+}
+/* Pantallas sin nav inferior: la barra de acción se apoya abajo. */
+.barra-accion-baja {
+  bottom: 0;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom));
 }

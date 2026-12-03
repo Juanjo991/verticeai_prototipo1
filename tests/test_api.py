@@ -464,6 +464,18 @@ class Escritura(Base):
         self.assertEqual(r.json()["persona"]["contacto"], "@sofi")
 
 
+class Topes(Base):
+    def test_numero_absurdo_da_422_y_no_500(self):
+        self.entrar()
+        for ruta, cuerpo in (
+                ("/api/v1/compras", {"gramos": 10**30, "monto_clp": 1000}),
+                ("/api/v1/gastos", {"categoria": "otro", "monto_clp": 10**30}),
+        ):
+            r = self.cliente.post(ruta, json=cuerpo,
+                                 headers={"Idempotency-Key": ruta})
+            self.assertEqual(r.status_code, 422, ruta)
+
+
 class Errores(Base):
     def setUp(self):
         super().setUp()

@@ -9,7 +9,6 @@ nada. La migración es para bases creadas antes de la apertura simplificada.
 """
 import os
 import sqlite3
-import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent

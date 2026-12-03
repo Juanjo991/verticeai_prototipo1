@@ -46,6 +46,7 @@ Decisiones y sesiones de esta versión. La bitácora transversal está en
 | [03](03-ux-y-diseno.md) | 2026-11-24 | UX y diseño | parcial (Home, nav, tres temas, tipografía, Bolsillo y Negocio CRM hechos; faltan categorías propias y Stock) |
 | [04](04-arquitectura-frontend.md) | 2026-11-24 | Arquitectura frontend: deuda técnica | pendiente |
 | [05](05-backend-y-ops.md) | 2026-11-30 | Backend y operaciones: auditoría y deuda técnica | parcial (WAL, CSP, respaldos e instalador VPS/systemd hechos; falta CI y más) |
+| [06](06-auditoria-produccion.md) | 2026-12-03 | Auditoría para salir a producción y comparación con Catalina | abierta |
 
 ## Sesiones
 

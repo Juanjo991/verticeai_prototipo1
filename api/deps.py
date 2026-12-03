@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 import sqlite3
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import HTTPException, Request
 
 from nucleo import Nucleo
 
@@ -37,8 +37,3 @@ def require_sesion(request: Request) -> dict:
             status_code=401,
             detail={"codigo": "sesion", "mensaje": "No autorizado"})
     return payload
-
-
-def nucleo_y_sesion(n: Nucleo = Depends(get_nucleo),
-                    _: dict = Depends(require_sesion)):
-    return n

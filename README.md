@@ -9,7 +9,7 @@ conversacional.
 
 ```bash
 ./.venv/bin/python crear_db.py                       # crea negocio.db
-./.venv/bin/python -m unittest discover -s tests -t . -v  # 274 pruebas
+./.venv/bin/python -m unittest discover -s tests -t . -v  # 275 pruebas
 ./.venv/bin/python -m bot.simular                    # conversación sin Telegram
 ./.venv/bin/python scripts/datos_prueba.py           # datos de dos meses (una vez)
 ./.venv/bin/python scripts/respaldo.py               # copia local + sube a Drive si hay cuenta
@@ -299,7 +299,7 @@ agrega unos datos del día y deja la base con 43 filas de ventas (39 confirmadas
 
 ## Estado
 
-274 pruebas en verde. La PWA tiene login, Home con total de carteras, Vender
+275 pruebas en verde. La PWA tiene login, Home con total de carteras, Vender
 fijo y pendientes; Negocio como CRM (caja, Operar, deudas, pedidos, clientes,
 métricas, flujo y stock); Bolsillo como app de gastos personales; Ahorro;
 Movimientos con detalle y anulación; Clientes con ficha; Cobrar agrupado por
