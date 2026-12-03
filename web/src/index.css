@@ -1389,3 +1389,28 @@ html[data-tema="mono"] .progress-fill-danger {
   grid-template-columns: 2fr 1fr;
   gap: 8px;
 }
+
+/* Pestañas de una pantalla: canal hundido y la elegida en relieve. */
+.pestanas {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+  padding: 4px;
+  background: var(--sunken);
+  border-radius: var(--radius-sharp);
+}
+.pestana {
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sharp);
+  color: var(--ink-muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.pestana[aria-selected="true"] {
+  background: var(--raised);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.pestana:focus-visible { box-shadow: var(--shadow-focus); }

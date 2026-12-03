@@ -6,12 +6,14 @@ import { Esqueleto } from '../components/Esqueleto'
 import { Icono } from '../components/Icono'
 import { ModalGastoPersonal } from '../components/ModalGastoPersonal'
 import { ModalIngresoPersonal } from '../components/ModalIngresoPersonal'
+import { ListaMovimientos } from '../components/ListaMovimientos'
 import { Monto } from '../components/Monto'
+import { Pestanas, usePestana } from '../components/Pestanas'
 import { Reparto } from '../components/Reparto'
 import { Seccion } from '../components/Seccion'
 import { useRefrescarAlVolver } from '../hooks/useRefrescarAlVolver'
-import { fechaCorta, mesCorto } from '../formato'
-import type { BilleteraResumen, BilleteraMovimiento } from '../types'
+import { mesCorto } from '../formato'
+import type { BilleteraResumen } from '../types'
 
 const MESES = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
@@ -24,13 +26,13 @@ function mesLargo(periodo: string | undefined): string {
   return `${MESES[mes - 1] ?? mesCorto(periodo)} ${anio}`
 }
 
-function categoriaDe(movimiento: BilleteraMovimiento): string {
-  const corte = movimiento.detalle.indexOf('·')
-  if (corte < 0) return movimiento.detalle
-  return movimiento.detalle.slice(corte + 1).trim()
-}
+const PESTANAS = [
+  { valor: 'resumen', nombre: 'Resumen' },
+  { valor: 'movimientos', nombre: 'Movimientos' },
+] as const
 
 export function Bolsillo() {
+  const pestana = usePestana(PESTANAS.map((p) => p.valor))
   const [datos, setDatos] = useState<BilleteraResumen | null>(() =>
     cacheLeer<BilleteraResumen>('/cuentas/bolsillo/resumen?meses=6'),
   )
@@ -180,80 +182,35 @@ export function Bolsillo() {
         </button>
       </div>
 
-      <Seccion
-        titulo="En qué se fue"
-        className="mt-7"
-        extra={
-          <span className="text-micro tinta-suave">
-            {gastosMes > 0 ? `${gastos.length} categorías` : 'Sin gastos'}
-          </span>
-        }
-      >
-        <Reparto datos={gastos} vacio="Sin gastos personales este mes." />
-      </Seccion>
+      <Pestanas opciones={PESTANAS} etiqueta="Secciones del Bolsillo" className="mt-6" />
 
-      {ingresosMes > 0 && (
-        <Seccion titulo="De dónde vino" className="mt-7">
-          <Reparto datos={ingresos} vacio="Sin ingresos personales este mes." />
+      {pestana === 'resumen' ? (
+        <>
+        <Seccion
+          titulo="En qué se fue"
+          className="mt-5"
+          extra={
+            <span className="text-micro tinta-suave">
+              {gastosMes > 0 ? `${gastos.length} categorías` : 'Sin gastos'}
+            </span>
+          }
+        >
+          <Reparto datos={gastos} vacio="Sin gastos personales este mes." />
         </Seccion>
-      )}
 
-      <Seccion
-        titulo="Movimientos"
-        className="mt-7"
-        extra={
-          <Link
-            to="/movimientos"
-            className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
-          >
-            Ver todo
-          </Link>
-        }
-      >
-        {datos.movimientos.length === 0 ? (
-          <p className="vacio mt-3">Todavía no hay movimientos en el Bolsillo.</p>
-        ) : (
-          <ul className="mt-1">
-            {datos.movimientos.map((m) => (
-              <li key={`${m.tipo}-${m.origen_id}`}>
-                <Link
-                  to={`/movimientos/${m.tipo}/${m.origen_id}`}
-                  className="fila-dato"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold">
-                      {categoriaDe(m)}
-                    </span>
-                    <span className="block text-micro tinta-suave">
-                      {fechaCorta(m.fecha)}
-                      {m.tipo === 'gasto_personal'
-                        ? ' · gasto'
-                        : m.tipo === 'ingreso'
-                          ? ' · ingreso'
-                          : m.tipo === 'transferencia'
-                            ? ' · movimiento'
-                            : ''}
-                    </span>
-                  </span>
-                  <span className="flex shrink-0 items-center gap-2">
-                    <Monto
-                      valor={m.monto_clp}
-                      signo={m.signo > 0 ? '+' : '−'}
-                      className="text-mono-sm"
-                    />
-                    <Icono nombre="flecha" tamano={16} className="tinta-tenue" />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+        {ingresosMes > 0 && (
+          <Seccion titulo="De dónde vino" className="mt-7">
+            <Reparto datos={ingresos} vacio="Sin ingresos personales este mes." />
+          </Seccion>
         )}
-      </Seccion>
 
-      <p className="mt-6 text-micro tinta-suave">
-        Gastos e ingresos se anotan uno por uno. Las categorías propias
-        todavía se anotan como “Otro” con nombre libre.
-      </p>
+        </>
+      ) : (
+        <ListaMovimientos
+          movimientos={datos.movimientos}
+          vacio="Todavía no hay movimientos en el Bolsillo."
+        />
+      )}
 
       <ModalGastoPersonal
         abierto={gastoAbierto}
