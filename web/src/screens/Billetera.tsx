@@ -123,11 +123,11 @@ export function Billetera() {
 
       <div className="mt-5">
         <p className="etiqueta">Guardado</p>
-        <h1 className="text-h2 mt-1">Ahorro</h1>
-        <div className="mt-3 flex items-baseline justify-between gap-3 border-t-2 border-[var(--ink)] pt-3">
-          <span className="text-micro tinta-suave">Saldo hoy</span>
+        <h1 className="text-h1 mt-1">Ahorro</h1>
+        <div className="cartera cartera-grande mt-4" data-cuenta={datos.cuenta}>
+          <span className="etiqueta">Saldo hoy</span>
           <span className={datos.saldo_clp < 0 ? 'negativo' : ''}>
-            <Monto valor={datos.saldo_clp} cifra />
+            <Monto valor={datos.saldo_clp} cifra className="mt-1 block" />
           </span>
         </div>
       </div>

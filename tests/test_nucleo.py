@@ -99,6 +99,21 @@ class Ventas(Base):
         sin_compra = self.n.calcular_venta(100, 2000)
         self.assertFalse(sin_compra["hay_costo"])
 
+    def test_deudores_suma_por_cliente(self):
+        cami, nico = self.persona("Cami"), self.persona("Nico")
+        for pid, monto, fecha in ((cami, 2000, "2026-11-03"),
+                                  (cami, 3000, "2026-11-04"),
+                                  (nico, 4000, "2026-11-05")):
+            self.assertTrue(self.n.registrar_venta(
+                persona_id=pid, gramos=100, monto=monto,
+                forma_pago="fiado", fecha=fecha)["ok"])
+        self.assertTrue(self.n.registrar_pago(1, 1500, medio="efectivo")["ok"])
+        d = self.n.deudores()
+        self.assertEqual([(x["alias"], x["deuda_clp"], x["ventas"]) for x in d],
+                         [("Nico", 4000, 1), ("Cami", 3500, 2)])
+        self.assertEqual(d[1]["desde"], "2026-11-03")
+        self.assertEqual(len(self.n.deudores(limite=1)), 1)
+
     def test_fiado_exige_cliente(self):
         r = self.n.registrar_venta(gramos=300, monto=6000,
                                    forma_pago="fiado", fecha="2026-11-05")

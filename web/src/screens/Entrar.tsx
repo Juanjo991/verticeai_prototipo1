@@ -35,7 +35,7 @@ export function Entrar({
       <div className="aparece">
         <div className="mb-8 flex items-center gap-3">
           <span
-            className="grid h-11 w-11 place-items-center border border-[var(--ink)] text-xl font-bold"
+            className="grid h-11 w-11 place-items-center rounded-[14px] bg-[var(--surface-raised)] text-xl font-bold"
             aria-hidden="true"
           >
             V

@@ -24,6 +24,7 @@ def panel(n):
         "pedidos_pendientes_clp": n.pedidos_pendientes_clp(),
         "por_cobrar_pedidos_clp": n.por_cobrar_pedidos_clp(),
         "clientes_con_deuda": n.clientes_con_deuda(),
+        "deudores": n.deudores(),
         "stock": stock,
         "stock_venta_clp": stock["gramos"] * referencia,
         "deuda_total_clp": n.deudas_total(),

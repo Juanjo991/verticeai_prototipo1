@@ -15,7 +15,7 @@ Trabaja en un worktree aparte. Estado y pendientes: `bitacora/06-auditoria-produ
 ## Comandos
 
 ```bash
-./scripts/verificar.sh                      # pruebas (224), compila sin publicar y lint (28 avisos previos)
+./scripts/verificar.sh                      # pruebas (225), compila sin publicar y lint (28 avisos previos)
 ./.venv/bin/python crear_db.py              # base nueva
 ./.venv/bin/python scripts/migrar.py        # actualiza una base (respalda antes)
 ./.venv/bin/python scripts/datos_prueba.py  # datos inventados, solo en una base de prueba
@@ -76,10 +76,9 @@ respaldo fuera del VPS y desplegar según el informe 06.
 ## Reglas de la PWA
 
 - Nav: Inicio y Ajustes. Al Negocio y al Bolsillo se entra por su cartera en el Inicio. Sin botón "+".
-- Carteras con emoji (pedido del dueño): Negocio 🍀, Bolsillo 👛, Ahorro 🐷; el marco (lleno, doble, punteado) se mantiene.
+- Carteras con emoji (pedido del dueño): Negocio 🍀, Bolsillo 👛, Ahorro 🐷, cada una con su color (`.cartera[data-cuenta]`).
 - Negocio y Bolsillo se dividen con `Pestanas` (barra segmentada; la elegida vive en `?ver=` para que "atrás" vuelva a ella). Negocio: Resumen · Movimientos · Stock. Bolsillo: Resumen · Movimientos.
-- Inicio: total, acciones Cobrar/Gasto/Comprar/Pedido (ADR-0031, propuesta),
-  carteras, tira "Hoy", pendientes y abajo **Vender** (protagonista) + **Consumo** (`/consumo`: lo que fuma el dueño, un ajuste faltante con motivo "Consumo personal").
+- Inicio (ADR-0032): carteras grandes, **Te deben** (top 3 del núcleo `deudores()` + Cobrar), pedidos por entregar, Resumen; abajo **Vender** (protagonista) + **Consumo** (`/consumo`: lo que fuma el dueño, un ajuste faltante con motivo "Consumo personal"). Sin botones de operar: lo del negocio se hace en el Negocio.
 - Negocio: caja, Operar, deudas, pedidos, clientes, mes, flujo, stock. No repite Vender.
 - Las pantallas de operación vuelven a su origen (`volver`).
 - La fecha "hoy" viene del servidor, nunca del teléfono.
@@ -87,9 +86,7 @@ respaldo fuera del VPS y desplegar según el informe 06.
 - Sin red, la venta queda en cola (IndexedDB) y se envía al volver. La app no
   abre desde cero sin red. Crear categorías necesita red.
 - El service worker pregunta antes de actualizar.
-- Diseño en `web/src/index.css`: papel y tinta; rojo solo para deuda, pérdida y
-  anulación; temas claro, oscuro y blanco y negro (ADR-0029). Schibsted Grotesk
-  y cifras en IBM Plex Mono. Texto mínimo 14 px (`--text-xs`), chico 15 px; toques de 44 px.
+- Diseño en `web/src/index.css` (ADR-0032, "Mostrador de noche"): oscuro cálido por defecto, bloques teñidos sin borde, radios 14/20/24, botones y pestañas en píldora, un color por cartera; rojo solo para deuda, pérdida y anulación. Temas oscuro, claro y blanco y negro (este último sin color y con bordes). Schibsted Grotesk y cifras en IBM Plex Mono. Texto mínimo 14 px; toques de 44 px.
 - Un `position: fixed` no va dentro de `.aparece` (la animación lo ancla ahí).
 
 ## Trampas

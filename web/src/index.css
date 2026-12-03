@@ -9,91 +9,73 @@
 }
 
 /* avoid-ai-design-ignore-file: SD1 */
-/* Vértice — Design System Contract v1.2
-   Personaje: "libreta de mostrador". Papel y tinta; la cifra es el material.
-   Solo deuda, pérdida y atraso van en rojo. En el tema mono no hay color:
-   el estado se marca con signo, doble subrayado, trama o texto.
-   Tipografía: Schibsted Grotesk Variable (UI/titulares) + IBM Plex Mono (cifras).
-   Escala: 14 / 15 / 16 / 18 / 22 / 32 / 44. */
-
+/* Vértice — sistema de diseño v2 "Mostrador de noche" (ADR-0032)
+   Oscuro cálido por defecto: carbón tostado, no negro puro. Bloques teñidos
+   sin borde, esquinas redondas, botones en píldora. Cada cartera tiene su
+   color (Negocio salvia, Bolsillo miel, Ahorro azul); el rojo es solo deuda,
+   pérdida y anulación. El tema blanco y negro conserva bordes y no usa color.
+   Tipografía: Schibsted Grotesk (UI y títulos) + IBM Plex Mono (cifras).
+   Escala: 14 / 15 / 16 / 18 / 20 / 26 / 36 / 44. */
 :root {
-  /* Fonts */
   --font-display: "Schibsted Grotesk Variable", "Avenir Next", sans-serif;
   --font-body: "Schibsted Grotesk Variable", "Avenir Next", sans-serif;
   --font-mono: "IBM Plex Mono", "SFMono-Regular", monospace;
 
-  /* ── LIGHT: mostrador de día, luz cálida ── */
-  /* Dominante (60%) — papel craft */
-  --ground: #efece3;
-  --ground-hover: #e6e2d7;
-  --ground-pressed: #ddd9cb;
+  /* ── OSCURO (por defecto) ── */
+  --ground: #13110f;
+  --ground-hover: #1d1a17;
+  --ground-pressed: #262320;
+  --ink: #f3ece2;
+  --ink-muted: #b3a898;
+  --ink-faint: #81786d;
+  --surface: #1d1a17;
+  --surface-raised: #282420;
+  --sunken: #0d0c0a;
+  --border: #2d2925;
+  --border-strong: #423c35;
+  --card-border: transparent;
+  --signal: #efe2c8;
+  --signal-hover: #fff1d8;
+  --signal-pressed: #dccfb4;
+  --on-primary: #17130f;
+  --destructive: #ee8270;
+  --destructive-hover: #f59c8c;
+  --negocio: #8fc79d;
+  --bolsillo: #e3b462;
+  --ahorro: #8ab8e0;
+  --tinte: 15%;
+  --focus: #efe2c8;
+  --velo: rgba(0, 0, 0, 0.6);
+  --shadow-lifted: 0 18px 44px rgba(0, 0, 0, 0.5);
+  --shadow-pressed: inset 0 2px 6px rgba(0, 0, 0, 0.3);
+  --shadow-suave: 0 1px 2px rgba(0, 0, 0, 0.35);
 
-  /* Tinta (30%) — boli sobre papel */
-  --ink: #1a1612;
-  --ink-muted: #6b5e4d;
-  --ink-faint: #a89b88;
-
-  /* Acción principal — VENDER, confirmar. Tinta, no color: el contraste
-     ordena la pantalla y el tema blanco y negro deja de ser una versión
-     desaturada. */
-  --signal: var(--ink);
-  --signal-hover: #2b2620;
-  --signal-pressed: #000000;
-
-  /* Acción secundaria — comprar stock, entrada. Sin color: es tinta. */
-  --action-secondary: var(--ink);
-  --action-secondary-hover: var(--signal-hover);
-
-  /* Advertencia / Ajuste — antes naranja; ahora tinta. El rojo se reserva. */
-  --warning: var(--ink);
-  --warning-hover: var(--signal-hover);
-  --warning-pressed: var(--signal-pressed);
-
-  /* Único rojo permitido: deuda, pérdida, atraso, anulación. */
-  --destructive: #9c382a;
-  --destructive-hover: #822e23;
-
-  /* Acento neutro — también tinta; la jerarquía la hace la regla, no el color. */
-  --accent-neutral: var(--ink);
-  --accent-neutral-hover: var(--signal-hover);
-
-  /* Superficies */
-  --surface: #f7f5ec;
-  --surface-raised: #fcfbf3;
-  --border: #d4cfbf;
-  --border-strong: #c4bca6;
-
-  /* Focus */
-  --focus: var(--ink);
-
-  /* Alias del Contrato v1.1: un solo nombre para lo mismo. */
+  /* Alias: un nombre por idea; las pantallas usan estos. */
   --primary: var(--signal);
   --primary-hover: var(--signal-hover);
   --primary-pressed: var(--signal-pressed);
-  --on-primary: var(--ground);
+  --action-secondary: var(--ink);
+  --action-secondary-hover: var(--signal-hover);
+  --warning: var(--ink);
+  --warning-hover: var(--signal-hover);
+  --warning-pressed: var(--signal-pressed);
+  --accent-neutral: var(--ink);
+  --accent-neutral-hover: var(--signal-hover);
   --rule: var(--border);
   --rule-strong: var(--border-strong);
   --control: var(--ink-muted);
   --raised: var(--surface-raised);
-  --sunken: var(--ground-hover);
   --debt: var(--destructive);
   --warn: var(--warning);
   --accent: var(--focus);
-
-  /* Data viz: tinta y una sola trama. El rojo solo para pérdida. */
-  --positive: var(--ink);
-  --negative: #9c382a;
+  --positive: var(--negocio);
+  --negative: var(--destructive);
   --neutral-viz: var(--ink);
-  --pending: var(--ink);
+  --pending: var(--bolsillo);
+  --tab-negocio: var(--negocio);
+  --tab-bolsillo: var(--bolsillo);
+  --tab-ahorro: var(--ahorro);
 
-  /* Carteras: el tipo de marca diferencia, no el color. */
-  --tab-negocio: var(--ink);
-  --tab-bolsillo: var(--ink);
-  --tab-ahorro: var(--ink);
-
-  /* ── TOKENS LEGACY (mapeo a oficiales) — para compatibilidad TSX ── */
-
-  /* Spacing rhythm */
   --space-0: 0;
   --space-1: 4px;
   --space-2: 8px;
@@ -104,22 +86,18 @@
   --space-7: 48px;
   --space-8: 64px;
 
-  /* Radius: 2 px en todo lo impreso; 12 px solo en hojas inferiores. */
+  /* Radios: controles 14, bloques 20, hojas 24, botones en píldora. */
   --radius-none: 0;
-  --radius-sharp: 2px;
-  --radius-card: 2px;
-  --radius-sheet: 12px;
+  --radius-sharp: 14px;
+  --radius-card: 20px;
+  --radius-sheet: 24px;
   --radius-pill: 999px;
   --radius-full: 50%;
 
-  /* Shadows: ninguna en tarjetas. Una sola elevación para lo flotante. */
   --shadow-flat: none;
-  --shadow-paper: 0 1px 0 var(--border);
-  --shadow-lifted: 0 10px 30px rgba(26, 22, 18, 0.16);
-  --shadow-pressed: inset 0 2px 4px rgba(26, 22, 18, 0.12);
+  --shadow-paper: none;
   --shadow-focus: 0 0 0 3px var(--focus);
 
-  /* Motion: 90 / 140 / 200 / 280 / 520 ms. Solo transform y opacity. */
   --ease-salida: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-entrada: cubic-bezier(0.4, 0, 1, 1);
   --ease-sello: cubic-bezier(0.16, 1, 0.3, 1);
@@ -136,138 +114,70 @@
   --dur-normal: var(--dur-200);
   --dur-slow: var(--dur-280);
 
-  color-scheme: light;
-}
-
-html[data-tema="oscuro"] {
-  /* ── DARK: mostrador de noche, luz cálida ── */
-  --ground: #1a1612;
-  --ground-hover: #231d18;
-  --ground-pressed: #2d251e;
-
-  --ink: #f5f0e6;
-  --ink-muted: #c4b8a3;
-  --ink-faint: #8a7f6b;
-
-  --signal: var(--ink);
-  --signal-hover: #ffffff;
-  --signal-pressed: #e8e2d6;
-
-  --action-secondary: var(--ink);
-  --action-secondary-hover: #ffffff;
-
-  /* Advertencia / Ajuste — tinta; el rojo queda para deuda y pérdida. */
-  --warning: var(--ink);
-  --warning-hover: #ffffff;
-  --warning-pressed: #e8e2d6;
-
-  --destructive: #e87d68;
-  --destructive-hover: #f09a88;
-
-  --accent-neutral: var(--ink);
-  --accent-neutral-hover: #ffffff;
-
-  --surface: #231d18;
-  --surface-raised: #2d251e;
-  --border: #3a3228;
-  --border-strong: #4a4034;
-
-  --focus: var(--ink);
-
-  /* Alias del Contrato v1.1 */
-  --primary: var(--signal);
-  --primary-hover: var(--signal-hover);
-  --primary-pressed: var(--signal-pressed);
-  --on-primary: var(--ground);
-  --rule: var(--border);
-  --rule-strong: var(--border-strong);
-  --control: var(--ink-muted);
-  --raised: var(--surface-raised);
-  --sunken: var(--ground-hover);
-  --debt: var(--destructive);
-  --warn: var(--warning);
-  --accent: var(--focus);
-
-  --positive: var(--ink);
-  --negative: #e87d68;
-  --neutral-viz: var(--ink);
-  --pending: var(--ink);
-
-  --tab-negocio: var(--ink);
-  --tab-bolsillo: var(--ink);
-  --tab-ahorro: var(--ink);
-
-  /* ── TOKENS LEGACY (mapeo a oficiales) — para compatibilidad TSX ── */
-
-  --shadow-lifted: 0 10px 30px rgba(0, 0, 0, 0.5);
-  --shadow-pressed: inset 0 2px 6px rgba(0, 0, 0, 0.2);
-
   color-scheme: dark;
 }
 
-/* ── MONO: fotocopia sobre papel blanco.
-   No es el tema claro en gris: la identidad se sostiene sin color, con
-   bloques invertidos, reglas y marcas. Es el tema canónico del sistema. */
+/* ── CLARO: el mismo sistema, de día. ── */
+html[data-tema="claro"] {
+  --ground: #f2efe9;
+  --ground-hover: #e8e4dc;
+  --ground-pressed: #ddd8ce;
+  --ink: #1c1814;
+  --ink-muted: #675d50;
+  --ink-faint: #9d9385;
+  --surface: #fbf9f5;
+  --surface-raised: #ffffff;
+  --sunken: #e6e1d8;
+  --border: #e1dcd3;
+  --border-strong: #c9c2b6;
+  --signal: #1c1814;
+  --signal-hover: #2f2924;
+  --signal-pressed: #000000;
+  --on-primary: #f7f3ec;
+  --destructive: #a8402f;
+  --destructive-hover: #8e3426;
+  --negocio: #2f7d4a;
+  --bolsillo: #94650f;
+  --ahorro: #2b6595;
+  --tinte: 11%;
+  --focus: #1c1814;
+  --velo: rgba(28, 24, 20, 0.45);
+  --shadow-lifted: 0 14px 36px rgba(28, 24, 20, 0.16);
+  --shadow-pressed: inset 0 2px 4px rgba(28, 24, 20, 0.12);
+  --shadow-suave: 0 1px 2px rgba(28, 24, 20, 0.08);
+  color-scheme: light;
+}
+
+/* ── MONO: fotocopia. Sin color; los bloques vuelven a tener borde. ── */
 html[data-tema="mono"] {
   --ground: #fafaf8;
   --ground-hover: #f1f1ee;
   --ground-pressed: #e6e6e2;
-
   --ink: #0a0a0a;
   --ink-muted: #4a4a48;
   --ink-faint: #8a8a86;
-
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --sunken: #ededea;
+  --border: #c9c9c5;
+  --border-strong: #0a0a0a;
+  --card-border: #0a0a0a;
   --signal: #0a0a0a;
   --signal-hover: #262626;
   --signal-pressed: #000000;
-
-  --action-secondary: #0a0a0a;
-  --action-secondary-hover: #262626;
-
-  --warning: #0a0a0a;
-  --warning-hover: #262626;
-  --warning-pressed: #000000;
-
+  --on-primary: #ffffff;
   --destructive: #0a0a0a;
   --destructive-hover: #262626;
-
-  --accent-neutral: #0a0a0a;
-  --accent-neutral-hover: #262626;
-
-  --surface: #ffffff;
-  --surface-raised: #ffffff;
-  --border: #c9c9c5;
-  --border-strong: #0a0a0a;
-
+  --negocio: #0a0a0a;
+  --bolsillo: #0a0a0a;
+  --ahorro: #0a0a0a;
+  --tinte: 0%;
   --focus: #0a0a0a;
-
-  --primary: #0a0a0a;
-  --primary-hover: #262626;
-  --primary-pressed: #000000;
-  --on-primary: #ffffff;
-  --rule: #c9c9c5;
-  --rule-strong: #0a0a0a;
-  --control: #0a0a0a;
-  --raised: #ffffff;
-  --sunken: #f1f1ee;
-  --debt: #0a0a0a;
-  --warn: #0a0a0a;
-  --accent: #0a0a0a;
-
-  --positive: #0a0a0a;
-  --negative: #0a0a0a;
-  --neutral-viz: #0a0a0a;
-  --pending: #0a0a0a;
-
-  --tab-negocio: #0a0a0a;
-  --tab-bolsillo: #0a0a0a;
-  --tab-ahorro: #0a0a0a;
-
-  --shadow-paper: none;
+  --velo: rgba(10, 10, 10, 0.45);
   --shadow-lifted: 4px 4px 0 #0a0a0a;
   --shadow-pressed: inset 2px 2px 0 #0a0a0a;
+  --shadow-suave: none;
   --shadow-focus: 0 0 0 3px #0a0a0a;
-
   color-scheme: light;
 }
 
@@ -354,8 +264,6 @@ textarea:focus-visible,
   .tapa {
     margin: 24px auto;
     min-height: calc(100dvh - 48px);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-card);
   }
 }
 
@@ -379,23 +287,23 @@ textarea:focus-visible,
   font-weight: 750;
   line-height: 1;
   letter-spacing: -0.025em;
-  font-size: 2rem; /* 32 */
+  font-size: 2.25rem; /* 36 */
 }
 
 .text-h2 {
   font-family: var(--font-display);
-  font-weight: 720;
+  font-weight: 760;
   line-height: 1.1;
-  letter-spacing: -0.02em;
-  font-size: 1.375rem; /* 22 */
+  letter-spacing: -0.025em;
+  font-size: 1.625rem; /* 26 */
 }
 
 .text-h3 {
   font-family: var(--font-display);
-  font-weight: 680;
+  font-weight: 720;
   line-height: 1.2;
-  letter-spacing: -0.01em;
-  font-size: 1.125rem; /* 18 */
+  letter-spacing: -0.015em;
+  font-size: 1.25rem; /* 20 */
 }
 
 .text-small {
@@ -468,14 +376,7 @@ html[data-tema="mono"] .negativo {
 
 /* Regla doble: 2 px de tinta + 1 px de papel. Reemplaza al eyebrow. */
 .regla-doble {
-  border: 0;
-  height: 3px;
-  margin: 0;
-  background: linear-gradient(
-    to bottom,
-    var(--ink) 0 2px,
-    var(--ground) 2px 3px
-  );
+  display: none;
 }
 
 .seccion { padding-top: 4px; }
@@ -559,8 +460,8 @@ html[data-tema="mono"] .negativo {
   justify-content: center;
   gap: var(--space-2);
   border: 1px solid transparent;
-  border-radius: var(--radius-sharp);
-  font-weight: 650;
+  border-radius: var(--radius-pill);
+  font-weight: 680;
   cursor: pointer;
   transition: transform var(--dur-90) var(--ease-sello),
               background var(--dur-140) var(--ease-salida),
@@ -593,10 +494,8 @@ html[data-tema="mono"] .negativo {
 .btn-primary:active:not(:disabled) { background: var(--signal-pressed); border-color: var(--signal-pressed); }
 
 .btn-secondary {
-  /* Fiado y acciones secundarias: contorno doble, el mismo lenguaje que
-     la deuda. No compite con el bloque de tinta de Vender. */
-  background: transparent;
-  border: 3px double var(--ink);
+  background: var(--raised);
+  border-color: var(--card-border);
   color: var(--ink);
 }
 .btn-secondary:active:not(:disabled) {
@@ -612,15 +511,15 @@ html[data-tema="mono"] .negativo {
 .btn-destructive:active:not(:disabled) { background: var(--destructive); color: var(--ground); }
 
 .btn-outline {
-  background: transparent;
-  border-color: var(--control);
+  background: var(--raised);
+  border-color: var(--card-border);
   color: var(--ink);
 }
-.btn-outline:active:not(:disabled) { background: var(--ground-pressed); border-color: var(--ink); }
+.btn-outline:active:not(:disabled) { background: var(--ground-pressed); }
 
 .btn-ghost {
   background: transparent;
-  border-color: var(--border);
+  border-color: transparent;
   color: var(--ink);
 }
 .btn-ghost:active:not(:disabled) { background: var(--ground-pressed); }
@@ -636,7 +535,7 @@ html[data-tema="mono"] .negativo {
   .btn-primary:hover:not(:disabled) { background: var(--signal-hover); border-color: var(--signal-hover); }
   .btn-secondary:hover:not(:disabled) { background: var(--action-secondary-hover); border-color: var(--action-secondary-hover); }
   .btn-destructive:hover:not(:disabled) { background: var(--destructive); color: var(--ground); }
-  .btn-outline:hover:not(:disabled) { background: var(--ground-hover); border-color: var(--ink); }
+  .btn-outline:hover:not(:disabled) { background: var(--ground-hover); }
   .btn-ghost:hover:not(:disabled) { background: var(--ground-hover); }
 }
 
@@ -657,12 +556,12 @@ html[data-tema="mono"] .negativo {
   justify-content: center;
   min-height: 44px;
   padding: 0 14px;
-  border: 1px solid var(--control);
-  border-radius: var(--radius-sharp);
-  background: transparent;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-pill);
+  background: var(--raised);
   color: var(--ink);
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: 0.9375rem;
+  font-weight: 620;
   cursor: pointer;
   transition: background var(--dur-140) var(--ease-salida),
               border-color var(--dur-140) var(--ease-salida),
@@ -681,7 +580,7 @@ html[data-tema="mono"] .negativo {
 .chip.chip-activo {
   background: var(--signal);
   border-color: var(--signal);
-  color: var(--ground);
+  color: var(--on-primary);
 }
 
 .chip:active:not([aria-pressed="true"]):not(.chip-activo) {
@@ -691,11 +590,10 @@ html[data-tema="mono"] .negativo {
 
 /* ----- CARD ----- */
 .card {
-  border: 1px solid var(--border);
+  border: 1px solid var(--card-border);
   border-radius: var(--radius-card);
   background: var(--surface);
-  transition: border-color var(--dur-140) var(--ease-salida),
-              background var(--dur-140) var(--ease-salida);
+  transition: background var(--dur-140) var(--ease-salida);
 }
 
 .card-flat {
@@ -710,11 +608,11 @@ html[data-tema="mono"] .negativo {
 /* ----- INPUT ----- */
 .input {
   width: 100%;
-  min-height: 48px;
-  padding: 0 14px;
-  border: 1px solid var(--control);
+  min-height: 50px;
+  padding: 0 16px;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sharp);
-  background: var(--ground);
+  background: var(--surface);
   color: var(--ink);
   font-size: 1rem;
   line-height: 1.5;
@@ -759,7 +657,6 @@ html[data-tema="mono"] .negativo {
   margin: 0 auto;
   padding: 0;
   border: 0;
-  border-top: 2px solid var(--ink);
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   background: var(--surface-raised);
   color: var(--ink);
@@ -773,16 +670,15 @@ html[data-tema="mono"] .negativo {
 .hoja[open] { animation: entra-hoja var(--dur-200) var(--ease-sello) both; }
 
 .hoja::backdrop {
-  background: rgba(26, 22, 18, 0.45);
+  background: var(--velo);
 }
 
 .hoja-mango {
-  width: 36px;
-  height: 3px;
+  width: 40px;
+  height: 4px;
   margin: 10px auto 6px;
-  background: var(--ink);
-  opacity: 0.35;
-  border-radius: 2px;
+  background: var(--ink-faint);
+  border-radius: var(--radius-pill);
 }
 
 .hoja-cabecera {
@@ -821,9 +717,9 @@ html[data-tema="mono"] .negativo {
   align-items: flex-start;
   gap: var(--space-3);
   padding: 12px 14px;
-  border-radius: var(--radius-sharp);
+  border-radius: var(--radius-card);
   background: var(--surface-raised);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--card-border);
   box-shadow: var(--shadow-lifted);
   pointer-events: auto;
   animation: toast-slide-in var(--dur-200) var(--ease-sello) both;
@@ -883,15 +779,15 @@ html[data-tema="mono"] .negativo {
 .progress-bar {
   position: relative;
   height: 8px;
-  background: var(--border);
-  border-radius: 2px;
+  background: var(--sunken);
+  border-radius: var(--radius-pill);
   overflow: hidden;
 }
 .progress-fill {
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: 2px;
+  border-radius: var(--radius-pill);
   transform-origin: left center;
   transform: scaleX(var(--avance, 0));
   transition: transform var(--dur-520) var(--ease-sello);
@@ -899,6 +795,7 @@ html[data-tema="mono"] .negativo {
 .progress-fill-primary { background: var(--positive); }
 
 .progress-fill-danger { background: var(--negative); }
+html[data-tema="mono"] .pestana[aria-selected="true"] { border-color: var(--ink); }
 html[data-tema="mono"] .progress-fill-primary {
   background: repeating-linear-gradient(
     90deg,
@@ -929,19 +826,19 @@ html[data-tema="mono"] .progress-fill-danger {
 
 /* ----- AVISO / ALERT ----- */
 .aviso {
-  border: 1px solid color-mix(in srgb, var(--negative) 45%, var(--border));
-  padding: 10px 12px;
+  border: 1px solid var(--card-border);
+  padding: 12px 14px;
   border-radius: var(--radius-card);
-  background: color-mix(in srgb, var(--negative) 5%, var(--surface));
+  background: color-mix(in srgb, var(--negative) 14%, var(--surface));
   color: var(--ink);
   font-size: 0.9375rem;
 }
 
 /* ----- HELPERS ----- */
 .vacio {
-  border: 1px dashed var(--border);
   border-radius: var(--radius-card);
   padding: var(--space-5);
+  background: var(--surface);
   color: var(--ink-muted);
   text-align: center;
 }
@@ -974,7 +871,8 @@ html[data-tema="mono"] .progress-fill-danger {
   max-width: 520px;
   margin: 0 auto;
   padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
-  background: var(--ground);
+  background: color-mix(in srgb, var(--ground) 88%, transparent);
+  backdrop-filter: blur(14px);
   border-top: 1px solid var(--border);
 }
 
@@ -1029,9 +927,9 @@ html[data-tema="mono"] .progress-fill-danger {
   gap: 8px;
   margin-bottom: var(--space-4);
   padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--negative) 40%, var(--border));
+  border: 1px solid var(--card-border);
   border-radius: var(--radius-card);
-  background: color-mix(in srgb, var(--negative) 8%, var(--surface));
+  background: color-mix(in srgb, var(--negative) 16%, var(--surface));
   color: var(--ink);
   font-size: 0.9375rem;
   font-weight: 600;
@@ -1071,8 +969,7 @@ html[data-tema="mono"] .progress-fill-danger {
   padding: 12px;
   transform: translateX(-50%);
   background: var(--surface-raised);
-  border: 1px solid var(--border-strong);
-  border-left: 4px solid var(--signal);
+  border: 1px solid var(--card-border);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-lifted);
   animation: slide-down var(--dur-normal) var(--ease-standard) both;
@@ -1089,8 +986,8 @@ html[data-tema="mono"] .progress-fill-danger {
 }
 
 .metrica {
-  padding: var(--space-3);
-  border: 1px solid var(--border-strong);
+  padding: 14px;
+  border: 1px solid var(--card-border);
   border-radius: var(--radius-card);
   background: var(--surface);
   transition: background var(--dur-140) var(--ease-salida);
@@ -1108,11 +1005,7 @@ html[data-tema="mono"] .progress-fill-danger {
 .grilla-operar {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-  overflow: hidden;
-  background: var(--border);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sharp);
+  gap: 8px;
 }
 
 .celda-operar {
@@ -1120,8 +1013,10 @@ html[data-tema="mono"] .progress-fill-danger {
   align-items: center;
   gap: 10px;
   min-height: 68px;
-  padding: 12px 10px;
-  background: var(--raised);
+  padding: 12px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
   color: var(--ink);
   text-decoration: none;
   transition: background var(--dur-140) var(--ease-salida);
@@ -1136,10 +1031,11 @@ html[data-tema="mono"] .progress-fill-danger {
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--ink);
-  border-radius: 2px;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--negocio) 22%, var(--surface));
+  color: var(--negocio);
 }
 
 .celda-operar-titulo {
@@ -1180,18 +1076,17 @@ html[data-tema="mono"] .progress-fill-danger {
 
 .dato-card {
   display: block;
-  padding: 12px;
-  border: 1px solid var(--border-strong);
+  padding: 14px;
+  border: 1px solid var(--card-border);
   border-radius: var(--radius-card);
   background: var(--surface);
   text-decoration: none;
-  transition: background var(--dur-140) var(--ease-salida),
-              border-color var(--dur-140) var(--ease-salida);
+  transition: background var(--dur-140) var(--ease-salida), transform var(--dur-90) var(--ease-sello);
 }
 
-.dato-card:active { background: var(--ground-hover); border-color: var(--ink); }
+.dato-card:active { background: var(--ground-hover); transform: scale(0.98); }
 @media (hover: hover) {
-  .dato-card:hover { background: var(--ground-hover); border-color: var(--ink); }
+  .dato-card:hover { background: var(--ground-hover); }
 }
 
 /* ============================================================
@@ -1261,66 +1156,25 @@ html[data-tema="mono"] .progress-fill-danger {
   white-space: nowrap;
 }
 
-.canto {
-  border: 1px solid var(--border);
-  border-top: 2px solid var(--ink);
-  border-radius: var(--radius-card);
-  background: var(--surface-raised);
-}
 
-.fila-cartera {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 64px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--border);
-  color: var(--ink);
-  text-decoration: none;
-  transition: background var(--dur-fast) var(--ease-standard);
-}
 
-.fila-cartera:last-child { border-bottom: 0; }
-.fila-cartera:active { background: var(--ground-hover); }
 
-/* El tipo de regla también distingue la cartera, sin depender del color. */
-.fila-cartera[data-tipo="bolsillo"] {
-  border-bottom-style: double;
-  border-bottom-width: 3px;
-}
-.fila-cartera[data-tipo="ahorro"] {
-  border-bottom-style: dotted;
-}
-.fila-cartera[data-tipo="ahorro"]:last-child { border-bottom: 0; }
 
-.marca-cuenta {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--ink);
-  border-radius: 2px;
-  font-size: 1.25rem;
-  line-height: 1;
-}
 
-.marca-cuenta[data-tipo="empresa"] { border-width: 2px; }
 
-.marca-cuenta[data-tipo="bolsillo"] { border: 3px double var(--ink); }
-.marca-cuenta[data-tipo="ahorro"] { border-style: dotted; }
 
 .cinta-hoy {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 2px solid var(--ink);
-  border-bottom: 1px solid var(--border);
+  gap: 8px;
 }
 
-.cinta-hoy > div { min-width: 0; padding: 10px 0; }
-.cinta-hoy > div + div {
-  border-left: 1px solid var(--border);
-  padding-left: 8px;
+.cinta-hoy > div {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  background: var(--surface);
 }
 
 .fila-dato {
@@ -1348,9 +1202,8 @@ html[data-tema="mono"] .progress-fill-danger {
   bottom: calc(71px + env(safe-area-inset-bottom));
   max-width: 520px;
   margin: 0 auto;
-  padding: 8px 18px;
-  background: var(--ground);
-  border-top: 1px solid var(--border);
+  padding: 16px 18px 8px;
+  background: linear-gradient(to bottom, transparent, var(--ground) 18px);
 }
 
 @media (min-width: 760px) {
@@ -1366,13 +1219,7 @@ html[data-tema="mono"] .progress-fill-danger {
 
 /* ── Categorías y acciones: dibujo arriba, nombre abajo ── */
 .grilla-categorias,
-.acciones-inicio {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-.categoria,
-.accion {
+.categoria {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1380,8 +1227,8 @@ html[data-tema="mono"] .progress-fill-danger {
   gap: 6px;
   min-height: 76px;
   padding: 8px 4px;
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-sharp);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
   background: var(--surface);
   color: var(--ink);
   font-size: 0.875rem;
@@ -1391,15 +1238,14 @@ html[data-tema="mono"] .progress-fill-danger {
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.categoria:active,
-.accion:active { transform: scale(0.97); }
+.categoria:active { transform: scale(0.97); }
 .categoria[aria-pressed="true"] {
-  background: var(--ink);
-  border-color: var(--ink);
+  background: var(--signal);
+  border-color: var(--signal);
   color: var(--on-primary);
 }
 .categoria[data-quitar],
-.categoria-nueva { border-style: dashed; }
+.categoria-nueva { border: 1px dashed var(--border-strong); }
 .categoria-dibujo { min-height: 48px; }
 .grilla-categorias { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
@@ -1418,19 +1264,133 @@ html[data-tema="mono"] .progress-fill-danger {
   gap: 4px;
   padding: 4px;
   background: var(--sunken);
-  border-radius: var(--radius-sharp);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-pill);
 }
 .pestana {
   min-height: 44px;
   border: 1px solid transparent;
-  border-radius: var(--radius-sharp);
+  border-radius: var(--radius-pill);
   color: var(--ink-muted);
   font-size: 0.9375rem;
-  font-weight: 600;
+  font-weight: 620;
+  transition: background var(--dur-140) var(--ease-salida), color var(--dur-140) var(--ease-salida);
 }
 .pestana[aria-selected="true"] {
   background: var(--raised);
-  border-color: var(--ink);
   color: var(--ink);
+  box-shadow: var(--shadow-suave);
 }
 .pestana:focus-visible { box-shadow: var(--shadow-focus); }
+
+/* ============================================================
+   INICIO v2 — carteras, deudores y resumen
+   ============================================================ */
+
+.cartera {
+  --tono: var(--ink);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--tono) var(--tinte), var(--surface));
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform var(--dur-90) var(--ease-sello),
+              background var(--dur-140) var(--ease-salida);
+}
+.cartera:active { transform: scale(0.98); }
+.cartera[data-cuenta="empresa"] { --tono: var(--negocio); }
+.cartera[data-cuenta="bolsillo"] { --tono: var(--bolsillo); }
+.cartera[data-cuenta="ahorro"] { --tono: var(--ahorro); }
+.cartera-grande { padding: 20px; }
+
+.cartera-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cartera-emoji {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--tono) calc(var(--tinte) * 2), var(--surface));
+  font-size: 1.5rem;
+  line-height: 1;
+}
+html[data-tema="mono"] .cartera-emoji { border: 1px solid var(--ink); }
+
+.cartera-nombre {
+  display: block;
+  color: var(--tono);
+  font-size: 1.0625rem;
+  font-weight: 720;
+}
+html[data-tema="mono"] .cartera-nombre { color: var(--ink); }
+
+.cartera-pie {
+  margin-top: 6px;
+  color: var(--ink-muted);
+  font-size: 0.9375rem;
+}
+
+/* Lista en un bloque: filas separadas por línea fina, sin cajas sueltas. */
+.lista-bloque {
+  overflow: hidden;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.lista-bloque > li + li { border-top: 1px solid var(--border); }
+
+.fila-bloque {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 14px;
+  color: var(--ink);
+  text-decoration: none;
+  transition: background var(--dur-140) var(--ease-salida);
+}
+.fila-bloque:active { background: var(--ground-hover); }
+
+.avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--destructive) 18%, var(--surface));
+  color: var(--destructive);
+  font-weight: 720;
+}
+html[data-tema="mono"] .avatar { border: 1px solid var(--ink); }
+
+.bloque-aviso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  padding: 12px 16px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--bolsillo) var(--tinte), var(--surface));
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.metrica-enlace {
+  display: block;
+  color: var(--ink);
+  text-decoration: none;
+}
+.metrica-enlace:active { background: var(--ground-hover); }

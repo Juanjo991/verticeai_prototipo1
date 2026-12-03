@@ -32,7 +32,7 @@ import { Ajustes } from './screens/Ajustes'
 import { setHoyNegocio } from './tiempo'
 import { ToastProvider, useToast } from './ToastContext'
 import { inicializarToast, procesarCola } from './offlineQueue'
-import { inicializarTemaSistema, leerTema, aplicarTema } from './preferencias'
+import { leerTema, aplicarTema } from './preferencias'
 
 type Estado = 'cargando' | 'dentro' | 'fuera' | 'error'
 
@@ -47,13 +47,8 @@ function AppConToast() {
     procesarCola()
   }, [mostrarToast])
 
-  // Inicializar listener para cambios en la preferencia del sistema
   useEffect(() => {
-    // Aplicar tema guardado (o sistema si no hay guardado)
     aplicarTema(leerTema())
-    // Configurar listener para cambios del sistema
-    const limpiar = inicializarTemaSistema()
-    return limpiar
   }, [])
 
   const [estado, setEstado] = useState<Estado>('cargando')

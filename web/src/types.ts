@@ -97,6 +97,13 @@ export type Panel = {
   pedidos_pendientes_clp: number
   por_cobrar_pedidos_clp: number
   clientes_con_deuda: number
+  deudores: {
+    persona_id: number
+    alias: string
+    deuda_clp: number
+    ventas: number
+    desde: string
+  }[]
   stock: Stock
   stock_venta_clp: number
   deuda_total_clp: number

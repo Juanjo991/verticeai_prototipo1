@@ -1505,6 +1505,15 @@ class Nucleo:
             "WHERE v.fecha_entrega IS NOT NULL"
         ).fetchone()[0])
 
+    def deudores(self, limite=3):
+        """Quién debe más, sumando sus ventas impagas; para el Inicio."""
+        return [dict(f) for f in self.c.execute(
+            "SELECT persona_id, alias, SUM(saldo) AS deuda_clp, "
+            "       COUNT(*) AS ventas, MIN(fecha) AS desde "
+            "FROM v_por_cobrar WHERE persona_id IS NOT NULL "
+            "GROUP BY persona_id ORDER BY deuda_clp DESC, desde LIMIT ?",
+            (limite,))]
+
     def clientes_con_deuda(self):
         return int(self.c.execute(
             "SELECT COUNT(DISTINCT persona_id) FROM v_por_cobrar"

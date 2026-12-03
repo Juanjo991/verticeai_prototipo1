@@ -3,24 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#efece3" />
+    <meta name="theme-color" content="#13110f" />
     <meta name="description" content="Vértice: ventas, stock y plata del negocio y del bolsillo." />
     <script>
       // Se ejecuta antes del CSS y del módulo para no mostrar un destello claro.
       (function () {
         try {
           var guardado = localStorage.getItem('vertice.tema');
-          var tema = guardado === 'claro' || guardado === 'oscuro' || guardado === 'mono'
-            ? guardado
-            : (window.matchMedia('(prefers-color-scheme: dark)').matches
-                ? 'oscuro'
-                : 'claro');
+          var tema = guardado === 'claro' || guardado === 'mono' ? guardado : 'oscuro';
           document.documentElement.dataset.tema = tema;
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) {
-            meta.setAttribute('content', tema === 'oscuro'
-              ? '#1a1612'
-              : tema === 'mono' ? '#fafaf8' : '#efece3');
+            meta.setAttribute('content', tema === 'claro'
+              ? '#f2efe9'
+              : tema === 'mono' ? '#fafaf8' : '#13110f');
           }
         } catch (e) {}
       })();

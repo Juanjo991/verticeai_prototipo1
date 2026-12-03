@@ -24,3 +24,6 @@ Botón flotante "+".
 - En pantalla, el gasto del negocio se llama "costo"; el código sigue diciendo `gasto`.
 - Categorías iniciales del negocio: Transporte, Packaging, Herramientas y Arriendo.
 - Letra mínima 14 px.
+
+## Sin efecto (2026-12-03)
+Las acciones Cobrar, Costo, Comprar y Pedido del Inicio quedan sin efecto por 0032: lo del negocio se hace en el Negocio. La eliminación del bot sigue vigente.

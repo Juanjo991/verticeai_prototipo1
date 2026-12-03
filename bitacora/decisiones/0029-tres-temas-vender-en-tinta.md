@@ -2,7 +2,7 @@
 id: 0029
 fecha: 2026-12-02
 tipo: decision
-estado: aceptada
+estado: reemplazada por 0032
 ambito: verticeai_prototipo1
 tags: [tema, color, tipografia, accesibilidad, pwa]
 resumen: Tres temas (Papel, Pizarra y Fotocopia blanco y negro); Vender pasa a tinta sólida y el verde desaparece. El rojo queda solo para deuda, pérdida y anulación.
