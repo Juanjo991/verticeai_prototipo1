@@ -3,6 +3,8 @@
 Decisiones y sesiones de esta versión. La bitácora transversal está en
 `~/developer/bitacora/`.
 
+Mapa del código: `../MAPA.md`. Reglas: `../AGENTS.md`.
+
 ## Decisiones
 
 | # | Fecha | Título | Estado |

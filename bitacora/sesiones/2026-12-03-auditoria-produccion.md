@@ -27,3 +27,7 @@ resumen: Auditoría para producción; producción está desfasada y sin respaldo
 
 ## Segunda parte — v1 para revisión
 - Ver decisiones 0030 y 0031 y la actualización del informe 06. Nada desplegado.
+- Se reescribieron `AGENTS.md` y `README.md` sin lo antiguo y se creó `MAPA.md`.
+
+**Siguiente**
+- El dueño revisa la v1. Pendientes: vista previa, revocar token, fusionar y desplegar.

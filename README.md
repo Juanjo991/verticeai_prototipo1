@@ -1,24 +1,25 @@
 # Vértice — prototipo 1
 
-Registro de un negocio informal que compra y vende tabaco a granel: ventas,
-compras, gastos, fiado, stock y ganancia. La interfaz principal es una PWA
-conversacional.
+Registro de ventas, stock, gastos y plata para quien vende tabaco a granel.
+PWA para el teléfono, API FastAPI y una base SQLite.
 
-## Comandos
+- Cómo se construye y reglas: `AGENTS.md`
+- Mapa del código: `MAPA.md`
+- Por qué está así y qué falta: `bitacora/INDICE.md`
+
+## Arrancar en local
 
 ```bash
-./.venv/bin/python crear_db.py                       # crea negocio.db
-./.venv/bin/python -m unittest discover -s tests -t . -v  # 224 pruebas
-./.venv/bin/python scripts/datos_prueba.py           # datos de dos meses (una vez)
-./.venv/bin/python scripts/migrar.py               # actualiza una base existente
-./.venv/bin/python scripts/respaldo.py               # copia local + sube a Drive si hay cuenta
-./.venv/bin/python scripts/respaldo.py --lista       # respaldos disponibles
-./scripts/instalar_vps.sh                            # instala la app en un VPS (sin Docker)
+python3 -m venv .venv && ./.venv/bin/pip install -r requirements.lock
+./.venv/bin/python crear_db.py
+(cd web && npm install && npm run build)
+export VERTICE_CLAVE_HASH="$(...)"      # sale de: ./.venv/bin/python scripts/clave.py
+export VERTICE_SESION_SECRET=...        # secrets.token_hex(32)
+export VERTICE_COOKIE_SECURE=0          # solo en local
+./.venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
-`crear_db.py` se niega a sobrescribir una base existente. Para recrearla:
-`python3 crear_db.py --forzar`. La base queda con permisos 600. En producción,
-define `VERTICE_DATOS` para que viva fuera del código.
+Datos inventados: `./.venv/bin/python scripts/datos_prueba.py`.
 
 ## Instalación en un VPS (sin Docker)
 
@@ -77,36 +78,6 @@ tailscale serve --bg --https=8443 http://127.0.0.1:8000
 Para actualizar, se vuelve a correr el mismo comando: reutiliza el entorno,
 respeta el archivo de entorno y la base, y reinicia el servicio.
 
-## API
-
-La API es la fachada para la PWA. Usa la misma base y el mismo núcleo.
-
-```bash
-./.venv/bin/python scripts/clave.py       # genera VERTICE_CLAVE_HASH
-./.venv/bin/python -c "import secrets; print(secrets.token_hex(32))"  # VERTICE_SESION_SECRET
-# La API no lee ~/developer/.env sola: carga los secretos en la shell.
-set -a; source ~/developer/.env; set +a
-./.venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000
-```
-
-La documentación viva queda en `/api/docs` y el contrato en
-`/api/openapi.json`. `/api/v1/salud` es público y de solo lectura: comprueba
-base, configuración y esquema, e informa si falta el build de la PWA.
-Los errores del núcleo llevan código (`validacion`, `no_encontrado`,
-`conflicto`, `saldo`, `estado`) y la API los traduce a 422/404/409; el detalle
-de SQLite solo queda en el log. Las escrituras exigen `Idempotency-Key` y
-confirman la clave, la acción y la respuesta en una sola transacción.
-`/api/v1/apertura` permite cargar la apertura desde la PWA; reabrirla exige
-frase exacta y clave, y se rechaza si ya hay movimientos. `/api/v1/config`
-permite leer y editar el precio de venta por gramo y el stock mínimo; el precio
-nuevo no reescribe ventas. Una venta confirmada
-exige el par stock/costo de la apertura; si falta, la API responde 409 con
-código `estado`. La sesión es una cookie HttpOnly firmada; no hay tokens en
-localStorage. En producción, `VERTICE_COOKIE_SECURE=1` y el servicio se publica
-por Tailscale, nunca abierto a internet. En producción también se envían CSP y
-HSTS, y `/api/docs` exige sesión. `/api/v1/respaldo` (copia local, descarga y
-Google Drive) exige sesión: expone rutas del servidor.
-
 ## Respaldos
 
 La base vive en un solo archivo SQLite. El respaldo se hace con la API de
@@ -156,170 +127,3 @@ archivo y deja una copia lista:
 Luego, con el servidor detenido, se mueve la base actual a un lado y se pone la
 copia en su lugar (el script imprime los comandos exactos). Al arrancar, revisar
 `/api/v1/salud`.
-
-## PWA
-
-La interfaz vive en `web/` y consume la API. No tiene SQL. La nav inferior es
-Inicio, Negocio, Bolsillo y Ajustes; Movimientos se abre desde el Home y desde
-cada cartera. El Home concentra el día a día: “Total en tus carteras” (suma de
-las tres), las carteras en filas con su monto completo y una marca por cuenta,
-la tira “Hoy” (Vendido, Cobrado, Gramos), los pendientes (Te deben, Pedidos por
-entregar, Stock, Clientes) y **Vender fijo sobre la nav**. Vender es el único
-bloque de tinta primaria; el verde desapareció. Los pedidos se muestran con
-monto y cuántos son para hoy; si hay deuda que viene de pedidos, “Te deben” lo
-desglosa.
-**Negocio** es el CRM y el tablero: caja, Operar en cuatro celdas (Comprar,
-Gasto, Ajuste, Pedidos), Te deben, Pedidos por entregar, Clientes, Este mes
-(Ventas, Ganancia, Gastos y compras, Margen), flujo, stock con umbral e
-historial. No repite Vender. **Bolsillo** es la app de gastos personales:
-Registrar gasto, Ingreso, reparto por categoría con tramas y movimientos.
-**Ahorro** mantiene mover plata e historial. Registrar dejó de ser una
-pantalla; su ruta redirige a Negocio. Las pantallas de operación vuelven a su
-origen (Home, Negocio, Bolsillo o Ahorro).
-“Cobrar” agrupa las deudas por cliente en tarjetas expandibles; cada venta
-fiada tiene su botón Cobrar y el pago reciente se puede anular con motivo.
-Clientes busca mientras se escribe y cada cliente abre su ficha con compras,
-ticket promedio, deuda, última compra, historial y acciones Cobrar/Vender.
-La apertura se carga desde la PWA con bolsillo, ahorro, stock y costo; no pide
-capital ni muestra cuadre. Vender queda bloqueado hasta que el par stock/costo
-esté cargado; `0 g + $0` es válido como “no hay stock”. Gasto distingue
-Transporte, Packaging y Otro; “Otro” pide un nombre libre separado de la nota.
-Lo mismo aplica a gasto personal e ingreso. Todo transporte y combustible es
-gasto del negocio. El Bolsillo registra gasto e ingreso personal y muestra su
-reparto por categoría con tramas; Ahorro solo mover plata. Mover plata marca la
-opción elegida y “Retirar ganancia” reemplaza a “Retirar a mi bolsillo”. Ajustes
-permite elegir apariencia Claro, Oscuro o Blanco y negro (preferencia local); la
-interfaz usa Schibsted Grotesk y las cifras IBM Plex Mono. Las lecturas se
-cachean en memoria 10 s y la API comprime con gzip.
-
-```bash
-cd web
-npm install
-npm run dev      # http://127.0.0.1:5173 con proxy a la API
-npm run build    # genera dist/; FastAPI lo sirve en producción
-```
-
-## Estructura
-
-```
-esquema.sql         20 tablas, 18 vistas, 25 triggers
-datos_iniciales.sql configuración de arranque (Nico, tabaco, 2.000/g)
-crear_db.py         crea la base desde cero
-nucleo.py           la única puerta de lectura y escritura
-api/                FastAPI: auth, lectura y escritura; sin SQL
-servicios/          respuestas JSON para la API
-                    cobrar, gestión de pedidos y anular
-web/                PWA React/Vite/Tailwind; consume la API, sin SQL
-scripts/            datos de prueba, clave de API y prueba grande
-tests/              núcleo, apertura, informes, flujos, menú, sesión, API,
-                    estáticos y concurrencia
-bitacora/           por qué está así
-AGENTS.md           reglas para trabajar en este repo
-```
-
-## Datos de prueba
-
-`scripts/datos_prueba.py` llena la base con septiembre, octubre y noviembre de 2026:
-38 ventas confirmadas, 3 pedidos, compras, gastos, consumo personal, ingresos,
-retiros y ahorro. Es idempotente: si ya hay ventas, no agrega nada.
-
-agrega unos datos del día y deja la base con 43 filas de ventas (39 confirmadas y
-4 pedidos).
-
-## Reglas del modelo
-
-- Un solo producto: las cantidades van en gramos enteros.
-- Una venta es gramos + monto; el costo se congela al confirmar.
-- `fecha` es la fecha real de la venta; `fecha_entrega` es la promesa del pedido.
-- Venta: `borrador` editable, `confirmada` inmutable, `anulada` no cuenta.
-- La venta es ingreso; el pago es caja. Fiado exige cliente.
-- La compra no es gasto; el gasto personal no es gasto del negocio.
-- Todo transporte y combustible del vehículo es gasto del negocio, aunque el
-  viaje sea personal; no se ofrece Transporte en gastos personales.
-- `gastos.categoria` es transporte, packaging u otro; el nombre libre de “Otro”
-  vive en `gastos.categoria_detalle` y no se mezcla con la nota.
-- En gastos personales e ingresos, el nombre libre de “Otro” vive en
-  `categoria_detalle` (migración 10); la nota es aparte.
-- La merma y el consumo personal bajan el stock y se muestran aparte; no restan la
-  ganancia.
-- Todo movimiento de plata se anula con motivo; nada se borra. La base lo
-  impone: los movimientos no se editan, no se resucitan y no se borran.
-- La venta confirmada es inmutable también en identidad y auditoría; el número
-  de venta del mes se guarda y no cambia al anular otra.
-- Tres cuentas: Empresa, Bolsillo y Ahorro. Los saldos se derivan de
-  movimientos, nunca se guardan. Mover plata entre cuentas es una transferencia
-  que no crea ni destruye riqueza.
-- Una salida o una anulación puede dejar una cuenta en negativo: se permite,
-  pero devuelve una advertencia visible. Las transferencias nuevas sin saldo
-  siguen bloqueadas.
-- La apertura se carga desde la PWA con bolsillo, ahorro, stock y costo del
-  stock. No pide capital ni muestra cuadre. Puede quedar pendiente, pero
-  Vender exige el par stock/costo; `0 g + $0` es válido. Después del primer
-  movimiento real, los datos conocidos quedan congelados y solo se completan
-  los que faltaban.
-- El ahorro es personal. La inversión del dueño es capital aportado, no deuda.
-- El cuadre y el capital son diagnóstico interno: la PWA no los muestra ni los
-  pide en la apertura.
-- Cada compra (y la apertura) es un lote con sus gramos y su costo. Una venta
-  consume el lote más antiguo primero (FIFO); su costo es la suma de los lotes
-  consumidos. El stock es la suma de los lotes restantes. El promedio por gramo
-  solo se muestra en pantalla; no se usa para el margen.
-- Una venta de $0 no existe: un regalo o consumo propio va por Ajuste.
-- Una compra o un sobrante ya consumido no se anula: primero se anula la venta
-  o el ajuste que lo consumió.
-- Los sellos de tiempo (creación, edición, anulación) van en la zona horaria
-  del negocio, nunca en la del servidor.
-- El reparto es sobre la ganancia; la reinversión se deriva.
-
-## Estado
-
-224 pruebas en verde. La PWA tiene login, Home con total de carteras, Vender
-fijo y pendientes; Negocio como CRM (caja, Operar, deudas, pedidos, clientes,
-métricas, flujo y stock); Bolsillo como app de gastos personales; Ahorro;
-Movimientos con detalle y anulación; Clientes con ficha; Cobrar agrupado por
-cliente; Pedidos (lista, alta, edición, confirmación y descarte); Apertura,
-Ajustes y Respaldo. El ADR-0028 fijó la nav Inicio · Negocio · Bolsillo ·
-Ajustes; el ADR-0029 fijó los tres temas (Claro, Oscuro y Blanco y negro) con
-Vender en tinta. El ADR-0024 fijó que todo transporte y combustible es gasto
-del negocio y que “Otro” guarda un nombre libre en `categoria_detalle`
-(migraciones 9 y 10). La PWA usa Schibsted Grotesk + IBM Plex Mono, comprime,
-cachea lecturas 10 s, usa esqueletos y avisa cuando el service worker tiene una
-versión nueva en vez de recargar sola.
-
-falta confirmar que el token nuevo esté en `~/developer/.env` y que el bot
-arranque.
-
-Pendiente antes de entregar:
-
-- Instalador de VPS (`scripts/instalar_vps.sh`) probado en un directorio limpio:
-  entorno, frontend, base, entorno de secretos, systemd de usuario y cron. Falta
-  probarlo en un VPS real y publicar con Tailscale 8443. La subida a Google
-  Drive está implementada y probada con respuestas simuladas; falta crear el
-  cliente OAuth real y conectar la cuenta desde la PWA.
-- Migraciones reproducibles para otras bases.
-- Verificar el arranque con el token nuevo.
-- Decidir si se cargan deudas iniciales de clientes; hoy no existen.
-- Caché de lectura en disco/offline (hoy hay caché en memoria de 10 s y el
-  service worker cachea el shell).
-- Pruebas automatizadas del frontend.
-- Procedimiento aparte para corregir un dato conocido de la apertura.
-- Endurecimiento pendiente: rate limit, revocación de sesión, docs de API y
-  `Idempotency-Key` declarada como requerida. Las cabeceras de seguridad y
-  `Cache-Control: no-store` ya están.
-
-La base de prueba del repo tiene la apertura confirmada en cero y puede vender.
-Para probar el bloqueo de Vender hay que usar una base nueva o una copia con la
-apertura pendiente.
-
-El contexto para la siguiente etapa, auditoría y despliegue con systemd y
-Tailscale, está en
-`bitacora/sesiones/2026-11-23-traspaso-despliegue.md`.
-
-## Categorías de gasto (2026-12-03)
-
-- Viven en la tabla `categorias` (migración `migraciones/0011-categorias.sql`),
-  con dibujo, por ámbito `negocio` o `personal`. El dueño las crea y las quita
-  desde el selector; quitar archiva y no toca gastos ya anotados.
-- Con `codigo` se guardan por código; sin él, como `otro` + `categoria_detalle`.
-- Los dibujos permitidos están en `ICONOS_CATEGORIA` (núcleo) y en `Icono.tsx`.
-- El bot de Telegram se eliminó; las menciones a él en la bitácora son historia.
